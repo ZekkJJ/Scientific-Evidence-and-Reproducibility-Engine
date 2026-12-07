@@ -1,0 +1,42 @@
+[project]
+name = "ai-robotix-reviewer"
+version = "0.1.0"
+description = "Scientific Compiler: automated, traceable review and reproduction of scientific papers (AI Robotix Hackathon)"
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "anthropic>=1.0",
+    "openai>=3.65.0",
+    "openpyxl>=3.1.5",
+    "pandas>=3.1.2",
+    "pdfplumber>=0.11.11",
+    "pydantic>=2.14.4",
+    "pypdfium2>=5.15.2",
+    "python-calamine>=0.10.0",
+    "rdata>=1.1.0",
+    "scipy>=1.18.1",
+    "xlrd>=2.0.2",
+]
+
+[project.scripts]
+review = "reviewer.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "reviewer"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "starter: needs the local starter collection (skipped when absent)",
+    "slow: takes more than a few seconds",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

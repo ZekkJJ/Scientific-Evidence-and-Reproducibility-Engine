@@ -1,0 +1,631 @@
+"""LLM access. The provider is chosen at run time from whichever API key is set; a scripted client serves tests.
+
+Judges bring their own key. Setting ONE of these is enough:
+
+    OPENAI_API_KEY                  -> OpenAI, gpt-6.2-sol (Chat Completions)
+    ANTHROPIC_API_KEY               -> Anthropic, claude-sonnet-5-5 (native Messages API, anthropic SDK)
+    GEMINI_API_KEY or GOOGLE_API_KEY -> Google, gemini-4-hydrogen (Gemini's OpenAI-compatible endpoint)
+    NEURALWATT_API_KEY              -> Neuralwatt, deepseek-v4.1-flash (the development provider)
+
+With several keys set, the first in that order is used; REVIEWER_LLM_PROVIDER forces one. Every value can still
+be overridden per role with REVIEWER_LLM_* (main), VISION_* (image-only pages; defaults to the main model, which
+reads images on every provider) or CHEAP_* (used only when no main model is configured): PROVIDER, BASE_URL (any
+other OpenAI-compatible endpoint), MODEL, API_KEY, API_KEY_ENV, MAX_TOKENS and REASONING_EFFORT.
+
+Model choice is dynamic. Model names change faster than this code: the gpt-5 family shuts down on 2026-12-11 and
+gemini-2.5 shut down on 2026-12-01. So at the first call of a run the client lists the models the key can use (one
+request, no tokens) and takes the first preferred model on that list; if none is listed, the newest release of the
+same family (a later gpt-*-sol, claude-sonnet-*, gemini-*-hydrogen); if listing fails, the first preferred model. A
+call refused because the model does not exist or the key may not use it moves to the next candidate, and the whole
+run remembers that. An explicit *_MODEL is used as given.
+
+Reasoning: claim extraction and the blind re-check design the tests everything downstream depends on, so they run
+at medium effort; every other call runs at low effort. Reasoning tokens share the max_tokens budget with the answer;
+when it runs out (an empty reply, or JSON cut off mid-object) the client retries once at the provider's lowest
+effort and remembers the call type, so later calls of that type skip the expensive attempt; once that has happened
+for two papers, the rest of the run skips it too.
+
+Portability: each provider gets only the parameters it accepts (OpenAI: max_completion_tokens, no temperature;
+Gemini: no response_format, no temperature; Anthropic: output_config.effort, no sampling parameters). If an endpoint
+still rejects a parameter (HTTP 400/422 naming it), the client drops or adapts it and remembers that for every later
+call. Any other error is raised unchanged.
+
+Rule 6(b): no call ever declares a tool, so no web search or external retrieval is possible; the model sees only the
+evidence we put in the prompt. Keys come from the environment or a local `.env` file, never from the repository.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import re
+import threading
+import time
+from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
+from typing import Any, Protocol, TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+T = TypeVar("T", bound=BaseModel)
+ROLE_PREFIX = {"main": "REVIEWER_LLM", "cheap": "CHEAP", "vision": "VISION"}
+NO_REASONING = "none"
+MAX_RETRIES = 6  # SDK retries on 429/5xx/timeouts (honouring Retry-After): judges' keys may have low rate limits
+# claim extraction and the blind re-check design every test: they get more reasoning than the other calls
+HIGH_STAKES = {"compile": "medium", "recheck": "medium"}
+
+
+# ---------------------------------------------------------------- providers
+
+
+@dataclass(frozen=True)
+class Provider:
+    """One API provider: how to reach it, which models to prefer and which parameters it accepts. No secrets."""
+
+    name: str
+    key_envs: tuple[str, ...]
+    api: str  # "openai" (Chat Completions, also Gemini's compatible endpoint) or "anthropic" (Messages API)
+    base_url: str | None
+    models: tuple[str, ...]  # preference order
+    families: tuple[str, ...] = ()  # regexes for later releases found by listing (highest version first)
+    prices: dict[str, tuple[float, float]] = field(default_factory=dict, compare=False)  # USD per 1M tokens in/out
+    max_key: str = "max_tokens"
+    send_temperature: bool = True
+    json_mode: bool = True  # send response_format {"type": "json_object"}
+    effort: str | None = "low"
+    effort_by_kind: dict[str, str] = field(default_factory=dict, compare=False)
+    off_effort: str | None = NO_REASONING  # the lowest reasoning the provider accepts (some cannot switch it off)
+    # a ceiling, not a charge: claim extraction used 14.5k-27k tokens at low effort on the starter papers and once ran
+    # past 32k, and medium effort reasons longer; a model with a lower maximum names it and the client lowers to it
+    max_tokens: int = 64000
+    key_prefixes: tuple[str, ...] = ()  # to tell a bare REVIEWER_LLM_API_KEY's provider from its format
+
+
+# Listed prices in USD per million tokens (input, output), taken from the providers' pricing pages on 2026-12-07;
+# reasoning tokens bill as output. The cost in run_report.json is an estimate from these prices.
+PROVIDERS: dict[str, Provider] = {
+    "openai": Provider(
+        name="openai", key_envs=("OPENAI_API_KEY",), api="openai", base_url="https://api.openai.com/v1",
+        # gpt-6.2-sol: OpenAI's recommended starting point for most API work; reasoning models take
+        # max_completion_tokens and only the default temperature
+        models=("gpt-6.2-sol", "gpt-6.1-terra", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.1"),
+        families=(r"gpt-(\d+)(?:\.(\d{1,2}))?-sol",),
+        prices={"gpt-6.2-sol": (2.0, 10.0), "gpt-6.1-terra": (1.0, 5.0), "gpt-5.6-sol": (5.0, 30.0),
+                "gpt-5.6-terra": (2.0, 12.0), "gpt-5.1": (1.25, 10.0), "gpt-6.2-astra": (8.0, 40.0),
+                "gpt-6-luna": (0.10, 0.50)},
+        max_key="max_completion_tokens", send_temperature=False, effort="low", effort_by_kind=HIGH_STAKES,
+        off_effort="low", key_prefixes=("sk-",)),
+    "anthropic": Provider(
+        name="anthropic", key_envs=("ANTHROPIC_API_KEY",), api="anthropic", base_url=None,
+        models=("claude-sonnet-5-5", "claude-sonnet-5", "claude-haiku-5-5"),
+        families=(r"claude-sonnet-(\d+)(?:-(\d{1,2}))?",),
+        prices={"claude-sonnet-5-5": (2.0, 10.0), "claude-sonnet-5": (2.0, 10.0), "claude-haiku-5-5": (0.10, 0.50),
+                "claude-opus-5-5": (4.0, 20.0)},
+        send_temperature=False, json_mode=False, effort="low", effort_by_kind=HIGH_STAKES, off_effort="low",
+        key_prefixes=("sk-ant-",)),
+    "gemini": Provider(
+        name="gemini", key_envs=("GEMINI_API_KEY", "GOOGLE_API_KEY"), api="openai",
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        # gemini-4-hydrogen: fast, on the free and paid tiers, and where Google moves its older Flash models.
+        # The compatible endpoint documents neither JSON mode nor temperature; Gemini 3/4 cannot switch reasoning off.
+        models=("gemini-4-hydrogen", "gemini-3.8-flash", "gemini-flash-latest"),
+        families=(r"gemini-(\d+)(?:\.(\d{1,2}))?-hydrogen", r"gemini-(\d+)(?:\.(\d{1,2}))?-flash"),
+        # gemini-3.8-flash is $0.75/$3.75 until 2026-12-31, then $1.50/$7.50: the later (upper) price is used
+        prices={"gemini-4-hydrogen": (1.50, 7.50), "gemini-3.8-flash": (1.50, 7.50), "gemini-4-neon": (3.0, 15.0),
+                "gemini-4-carbon": (4.0, 20.0)},
+        send_temperature=False, json_mode=False, effort="low", effort_by_kind=HIGH_STAKES, off_effort="minimal",
+        key_prefixes=("AIza",)),
+    "neuralwatt": Provider(
+        name="neuralwatt", key_envs=("NEURALWATT_API_KEY",), api="openai", base_url="https://api.neuralwatt.com/v1",
+        # the model defaults to "high" effort, which can use a whole 16k budget before answering; at "low" its re-check
+        # still used the whole 32k budget on every paper of the 2026-12-07 cold run (87-107 s each) before the retry
+        # without reasoning answered in about 2 s, so the re-check runs without reasoning from the start
+        models=("deepseek-v4.1-flash",), prices={"deepseek-v4.1-flash": (0.15, 0.60)}, effort="low",
+        effort_by_kind={"recheck": NO_REASONING}),
+}
+DETECTION_ORDER = ("openai", "anthropic", "gemini", "neuralwatt")
+
+
+def listed_price(model: str | None) -> tuple[float, float] | None:
+    """The listed (input, output) USD price per million tokens of a known model, else None."""
+    if not model:
+        return None
+    model = model.removeprefix("models/")
+    for p in PROVIDERS.values():
+        if model in p.prices:
+            return p.prices[model]
+    return None
+
+
+def load_dotenv(path: str | Path = ".env") -> None:
+    """Minimal .env reader: KEY=VALUE lines; never overrides variables already set."""
+    p = Path(path)
+    if not p.is_file():
+        return
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+
+
+def _norm_url(url: str | None) -> str:
+    return (url or "").strip().rstrip("/").lower()
+
+
+def _getenv(name: str | None) -> str | None:
+    return ((os.environ.get(name) or "").strip() or None) if name else None
+
+
+def _effort(value: str | None) -> str | None:
+    if value is None:
+        return None
+    v = value.strip().lower()
+    return NO_REASONING if v in ("none", "off", "0", "false") else (v or None)
+
+
+def _call_kind(purpose: str) -> str:
+    """'recheck:retry:no-reasoning' -> 'recheck'; 'link:<paper>:entailment:retry' -> 'link:<paper>:entailment'."""
+    parts = purpose.split(":")
+    while len(parts) > 1 and parts[-1] in ("retry", "no-reasoning", "adapted"):
+        parts.pop()
+    return ":".join(parts)
+
+
+@dataclass(frozen=True)
+class LLMConfig:
+    role: str
+    base_url: str | None
+    model: str
+    api_key: str = field(repr=False)
+    max_tokens: int = 16000
+    temperature: float = 0.0
+    timeout_s: float = 600.0
+    reasoning_effort: str | None = None
+    provider: str = "custom"
+    api: str = "openai"
+    candidates: tuple[str, ...] = ()  # fallback models after `model`
+    families: tuple[str, ...] = ()
+    discover: bool = False  # list the key's models at the first call and choose from them
+    max_key: str = "max_tokens"
+    send_temperature: bool = True
+    json_mode: bool = True
+    effort_by_kind: dict[str, str] = field(default_factory=dict, compare=False)
+    off_effort: str | None = NO_REASONING
+
+    def effort_for(self, purpose: str) -> str | None:
+        return self.effort_by_kind.get(_call_kind(purpose).split(":")[0], self.reasoning_effort)
+
+    @classmethod
+    def from_env(cls, role: str = "main") -> "LLMConfig | None":
+        prefix = ROLE_PREFIX[role]
+        own = any(_getenv(f"{prefix}_{k}") for k in ("PROVIDER", "BASE_URL", "MODEL", "API_KEY", "API_KEY_ENV"))
+        if role == "vision" and not own:
+            main = cls.from_env("main")  # every default main model reads images: same provider and model
+            return None if main is None else replace(main, role="vision", max_tokens=min(main.max_tokens, 16000))
+        if role == "cheap" and not own:
+            return None
+        cfg = cls._resolve(role, prefix)
+        if cfg is None and role == "main":
+            cheap = cls.from_env("cheap")  # fall back to the cheap model when no main model is configured
+            return None if cheap is None else replace(cheap, role="main")
+        return cfg
+
+    @classmethod
+    def _resolve(cls, role: str, prefix: str) -> "LLMConfig | None":
+        env = lambda k: _getenv(f"{prefix}_{k}")  # noqa: E731
+        key = env("API_KEY") or _getenv(env("API_KEY_ENV"))
+        base, model, named = env("BASE_URL"), env("MODEL"), (env("PROVIDER") or "").lower() or None
+        if named and named not in PROVIDERS:
+            raise ValueError(f"{prefix}_PROVIDER={named!r} is not one of: {', '.join(PROVIDERS)}")
+        p = PROVIDERS[named] if named else None
+        if p is None and base:  # an explicit endpoint that happens to be a known provider keeps its settings
+            p = next((q for q in PROVIDERS.values() if q.base_url and _norm_url(q.base_url) == _norm_url(base)), None)
+        if p is None and not base and key:  # a bare key: tell the provider from the key's format
+            p = next((PROVIDERS[n] for n in ("anthropic", "gemini", "openai") if key.startswith(PROVIDERS[n].key_prefixes)), None)
+        if p is None and not base:  # otherwise the first provider whose own key variable is set
+            p = next((PROVIDERS[n] for n in DETECTION_ORDER if any(_getenv(k) for k in PROVIDERS[n].key_envs)), None)
+        explicit_effort = env("REASONING_EFFORT")
+        if p is None:  # any other OpenAI-compatible endpoint: standard parameters only, adapted on refusal
+            if not (base and model and key):
+                return None
+            return cls(role=role, base_url=base, model=model, api_key=key, max_tokens=int(env("MAX_TOKENS") or 16000),
+                       reasoning_effort=_effort(explicit_effort))
+        key = key or next((v for k in p.key_envs if (v := _getenv(k))), None)
+        if not key:
+            return None
+        return cls(role=role, base_url=base or p.base_url, model=model or p.models[0], api_key=key,
+                   max_tokens=int(env("MAX_TOKENS") or p.max_tokens),
+                   reasoning_effort=_effort(explicit_effort) if explicit_effort else p.effort,
+                   provider=p.name, api=p.api,
+                   candidates=() if model else p.models[1:], families=() if model else p.families,
+                   discover=not model and os.environ.get("REVIEWER_LLM_DISCOVER", "1") != "0",
+                   max_key=p.max_key, send_temperature=p.send_temperature, json_mode=p.json_mode,
+                   effort_by_kind={} if explicit_effort else dict(p.effort_by_kind), off_effort=p.off_effort)
+
+
+# ---------------------------------------------------------------- run-wide model choice
+
+_DISCOVERED: dict[tuple[str, str, str], list[str]] = {}  # (provider, base_url, key fingerprint) -> candidate order
+_UNAVAILABLE: set[tuple[str, str]] = set()  # (provider, model) refused during this run
+_OVERRUNS: dict[tuple[str, str, str], int] = {}  # (provider, model, call type) -> papers whose reasoning used the budget
+RUN_OVERRUNS = 2  # after this many papers' calls of one type overran, later papers skip the expensive attempt
+_LOCK = threading.Lock()
+
+
+def reset_model_cache() -> None:
+    with _LOCK:
+        _DISCOVERED.clear()
+        _UNAVAILABLE.clear()
+        _OVERRUNS.clear()
+
+
+def _version(m: re.Match) -> tuple[int, ...]:
+    return tuple(int(g) if g else 0 for g in m.groups())
+
+
+def choose_models(preferred: list[str] | tuple[str, ...], families: tuple[str, ...], listed: list[str] | None) -> list[str]:
+    """Candidate order: preferred models the key can use, then the newest listed releases of the same families,
+    then the unlisted preferred models (an alias may work without being listed)."""
+    if not listed:
+        return list(preferred)
+    ids = {m.removeprefix("models/") for m in listed}
+    out = [m for m in preferred if m in ids]
+    for fam in families:
+        rx = re.compile(fam)
+        hits = sorted((m for m in ids if rx.fullmatch(m)), key=lambda m: _version(rx.fullmatch(m)), reverse=True)
+        out += [m for m in hits if m not in out]
+    return out + [m for m in preferred if m not in out]
+
+
+_UNAVAILABLE_WORDS = ("not found", "does not exist", "not available", "unavailable", "not supported", "no access",
+                      "do not have access", "does not have access", "deprecated", "decommissioned", "retired",
+                      "invalid model", "unknown model", "not allowed", "permission")
+
+
+def _model_refused(exc: Exception) -> bool:
+    status = getattr(exc, "status_code", None)
+    msg = str(getattr(exc, "message", None) or exc).lower()
+    return status == 404 or (status in (400, 403) and "model" in msg and any(w in msg for w in _UNAVAILABLE_WORDS))
+
+
+# ---------------------------------------------------------------- clients
+
+
+@dataclass
+class LLMCallRecord:
+    purpose: str
+    model: str
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    seconds: float
+    ok: bool
+    error: str | None = None
+
+
+class LLMClient(Protocol):
+    model: str
+    records: list[LLMCallRecord]
+
+    def complete(self, system: str, user: str, *, purpose: str, images: list[bytes] | None = None,
+                 json_mode: bool = True) -> str: ...
+
+
+_LIMIT = re.compile(r"(?:at most|maximum(?: value)?(?: is| of)?|max(?:imum)? allowed(?: is)?|up to|less than or equal to|<=)"
+                    r"\D{0,30}?(\d{3,7})")
+MAX_ADAPTATIONS = 6  # per call: at most one or two per parameter we might send, plus model fallbacks
+
+
+class _ProviderClient:
+    """Shared logic: model choice, reasoning-overrun retries, parameter adaptation and call records."""
+
+    def __init__(self, config: LLMConfig):
+        self.config = config
+        self.model = config.model
+        self.records: list[LLMCallRecord] = []
+        self.adaptations: list[str] = []  # what the endpoint refused and how the client adapted
+        self._dropped: set[str] = set()
+        self._max_tokens = config.max_tokens
+        self._exhausted: set[str] = set()  # call types whose reasoning used the whole budget: later calls skip it
+        self._candidates: list[str] | None = None
+        self._last: dict[str, Any] = {}
+
+    # -- provider-specific
+    def _list_models(self) -> list[str]:
+        raise NotImplementedError
+
+    def _request(self, system: str, user: str, images: list[bytes] | None, json_mode: bool,
+                 effort: str | None) -> tuple[str, bool, int | None, int | None]:
+        raise NotImplementedError
+
+    def _adapt(self, exc: Exception) -> str | None:
+        return None
+
+    # -- model choice
+    def _resolve_models(self) -> None:
+        if self._candidates is not None:
+            return
+        cfg = self.config
+        order = [cfg.model, *cfg.candidates]
+        if cfg.discover:
+            ck = (cfg.provider, cfg.base_url or "", hashlib.sha256(cfg.api_key.encode()).hexdigest()[:12])
+            with _LOCK:
+                cached = _DISCOVERED.get(ck)
+            if cached is None:
+                try:
+                    listed = self._list_models()
+                except Exception as exc:  # listing is an optimisation: fall back to the preference order
+                    listed = None
+                    self.adaptations.append(f"model list unavailable ({type(exc).__name__}); trying {cfg.model} first")
+                cached = choose_models(order, cfg.families, listed)
+                with _LOCK:
+                    _DISCOVERED.setdefault(ck, cached)
+            order = list(cached)
+        with _LOCK:
+            order = [m for m in order if (cfg.provider, m) not in _UNAVAILABLE] or order
+        self._candidates = order
+        self.model = order[0]
+
+    def _next_model(self, exc: Exception) -> str | None:
+        if not _model_refused(exc) or not self._candidates:
+            return None
+        with _LOCK:
+            _UNAVAILABLE.add((self.config.provider, self.model))
+            rest = [m for m in self._candidates if (self.config.provider, m) not in _UNAVAILABLE]
+        if not rest:
+            return None
+        old, self.model = self.model, rest[0]
+        return f"model {old} unavailable (HTTP {getattr(exc, 'status_code', '?')}); switched to {self.model}"
+
+    # -- calls
+    def complete(self, system: str, user: str, *, purpose: str, images: list[bytes] | None = None, json_mode: bool = True) -> str:
+        self._resolve_models()
+        kind = _call_kind(purpose)
+        effort, off = self.config.effort_for(purpose), self.config.off_effort
+        can_switch = bool(effort) and effort != off and "reasoning_effort" not in self._dropped
+        run_key = (self.config.provider, self.model, kind.split(":")[0])
+        with _LOCK:
+            run_wide = _OVERRUNS.get(run_key, 0) >= RUN_OVERRUNS
+        if can_switch and (kind in self._exhausted or run_wide):
+            # this kind of call already ran out of budget while reasoning (e.g. a JSON retry): do not pay for it twice
+            return self._finish(purpose, *self._call(system, user, f"{purpose}:no-reasoning", images, json_mode, off))
+        text, truncated = self._call(system, user, purpose, images, json_mode, effort)
+        if truncated and can_switch:
+            # the reasoning used (nearly) the whole budget: ask again at the lowest effort
+            self._exhausted.add(kind)
+            with _LOCK:
+                _OVERRUNS[run_key] = _OVERRUNS.get(run_key, 0) + 1
+            text, truncated = self._call(system, user, f"{purpose}:no-reasoning", images, json_mode, off)
+        return self._finish(purpose, text, truncated)
+
+    def _finish(self, purpose: str, text: str, truncated: bool) -> str:
+        if truncated:
+            raise RuntimeError(f"{purpose}: the reply was cut off at max_tokens={self._max_tokens} before it was complete")
+        return text
+
+    def _call(self, system: str, user: str, purpose: str, images: list[bytes] | None, json_mode: bool,
+              effort: str | None) -> tuple[str, bool]:
+        for attempt in range(MAX_ADAPTATIONS + 1):
+            started = time.perf_counter()
+            model = self.model
+            try:
+                text, truncated, prompt_tokens, completion_tokens = self._request(system, user, images, json_mode, effort)
+                break
+            except Exception as exc:
+                note = (self._adapt(exc) or self._next_model(exc)) if attempt < MAX_ADAPTATIONS else None
+                self.records.append(LLMCallRecord(purpose, model, None, None, round(time.perf_counter() - started, 2), False,
+                                                  f"{type(exc).__name__}: {str(exc)[:300]}" + (f" [adapted: {note}]" if note else "")))
+                if note is None:
+                    raise
+                self.adaptations.append(note)
+                purpose = purpose if purpose.endswith(":adapted") else f"{purpose}:adapted"
+        error = None
+        if truncated:
+            # an empty reply, or a JSON reply cut off mid-object, is unusable: a retry at the same effort would
+            # only spend the same budget again
+            error = ("empty reply: finish_reason=length" if not text.strip()
+                     else f"reply cut off after {len(text)} characters: finish_reason=length")
+        self.records.append(LLMCallRecord(purpose, self.model, prompt_tokens, completion_tokens,
+                                          round(time.perf_counter() - started, 2), not truncated, error))
+        return text, truncated
+
+
+class OpenAICompatibleClient(_ProviderClient):
+    """Chat Completions: OpenAI, Gemini's compatible endpoint, Neuralwatt or any other compatible server."""
+
+    def __init__(self, config: LLMConfig):
+        from openai import OpenAI
+
+        super().__init__(config)
+        self._max_key = config.max_key
+        self._none_refused = False  # the endpoint takes reasoning_effort but not the value "none"
+        if not config.send_temperature:
+            self._dropped.add("temperature")
+        if not config.json_mode:
+            self._dropped.add("response_format")
+        self._client = OpenAI(base_url=config.base_url, api_key=config.api_key, timeout=config.timeout_s,
+                              max_retries=MAX_RETRIES)
+
+    def _list_models(self) -> list[str]:
+        return [m.id for m in self._client.models.list()]
+
+    def _request(self, system, user, images, json_mode, effort):
+        content: Any = user
+        if images:
+            content = [{"type": "text", "text": user}] + [
+                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(img).decode()}}
+                for img in images
+            ]
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
+        kwargs = self._last = self._kwargs(messages, json_mode, effort)
+        resp = self._client.chat.completions.create(**kwargs)  # no `tools`: web search is impossible
+        usage = getattr(resp, "usage", None)
+        choice = resp.choices[0]
+        text = choice.message.content or ""
+        truncated = getattr(choice, "finish_reason", None) == "length" and (json_mode or not text.strip())
+        return text, truncated, getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None)
+
+    def _kwargs(self, messages: list[dict[str, Any]], json_mode: bool, effort: str | None) -> dict[str, Any]:
+        kwargs: dict[str, Any] = {"model": self.model, "messages": messages}
+        if "temperature" not in self._dropped:
+            kwargs["temperature"] = self.config.temperature
+        if "max_tokens" not in self._dropped:
+            kwargs[self._max_key] = self._max_tokens
+        if json_mode and "response_format" not in self._dropped:
+            kwargs["response_format"] = {"type": "json_object"}
+        if effort == NO_REASONING and self._none_refused:
+            effort = "low"  # the lowest effort this endpoint accepts in place of "off"
+        if effort and "reasoning_effort" not in self._dropped:
+            kwargs["extra_body"] = {"reasoning_effort": effort}
+        return kwargs
+
+    def _adapt(self, exc: Exception) -> str | None:
+        """If the endpoint refused a parameter we sent (HTTP 400/422 naming it), change it for this and later calls."""
+        if getattr(exc, "status_code", None) not in (400, 422):
+            return None
+        kwargs = self._last
+        msg = f"{getattr(exc, 'param', None) or ''} {getattr(exc, 'message', None) or exc}".lower()
+        effort = (kwargs.get("extra_body") or {}).get("reasoning_effort")
+        if effort and "reasoning" in msg:
+            if effort == NO_REASONING and not self._none_refused:
+                self._none_refused = True  # try the lowest common value before giving the parameter up
+                return "reasoning_effort 'none' refused; trying 'low' instead"
+            self._dropped.add("reasoning_effort")
+            return "reasoning_effort refused; no longer sent"
+        if "response_format" in kwargs and any(k in msg for k in ("response_format", "json_object", "json mode")):
+            self._dropped.add("response_format")
+            return "response_format refused; JSON is requested in the prompt only"
+        if "temperature" in kwargs and "temperature" in msg:
+            self._dropped.add("temperature")
+            return "temperature refused; the endpoint default is used"
+        if self._max_key in kwargs and ("max_tokens" in msg or "max_completion_tokens" in msg):
+            if self._max_key == "max_tokens" and "max_completion_tokens" in msg:
+                self._max_key = "max_completion_tokens"
+                return "max_tokens refused; sending max_completion_tokens instead"
+            m = _LIMIT.search(msg)
+            if m and 0 < int(m.group(1)) < self._max_tokens:
+                self._max_tokens = int(m.group(1))
+                return f"{self._max_key} above the endpoint's limit; lowered to {self._max_tokens}"
+            self._dropped.add("max_tokens")
+            return f"{self._max_key} refused; the endpoint default is used"
+        return None
+
+
+class AnthropicClient(_ProviderClient):
+    """Anthropic's native Messages API through the official SDK, streamed (long JSON replies)."""
+
+    def __init__(self, config: LLMConfig):
+        import anthropic
+
+        super().__init__(config)
+        opts = {"base_url": config.base_url} if config.base_url else {}
+        self._client = anthropic.Anthropic(api_key=config.api_key, timeout=config.timeout_s, max_retries=MAX_RETRIES, **opts)
+
+    def _list_models(self) -> list[str]:
+        return [m.id for m in self._client.models.list(limit=100)]
+
+    def _request(self, system, user, images, json_mode, effort):
+        content: list[dict[str, Any]] = [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                         "data": base64.standard_b64encode(img).decode()}} for img in images or []]
+        content.append({"type": "text", "text": user})
+        sys_block: dict[str, Any] = {"type": "text", "text": system}
+        if "cache_control" not in self._dropped:
+            sys_block["cache_control"] = {"type": "ephemeral"}  # the same instructions open this call for every paper
+        kwargs: dict[str, Any] = {"model": self.model, "max_tokens": self._max_tokens, "system": [sys_block],
+                                  "messages": [{"role": "user", "content": content}]}
+        if effort and "reasoning_effort" not in self._dropped:
+            kwargs["output_config"] = {"effort": "low" if effort == NO_REASONING else effort}
+        self._last = kwargs
+        with self._client.messages.stream(**kwargs) as stream:  # no `tools`: web search is impossible
+            msg = stream.get_final_message()
+        if msg.stop_reason == "refusal":
+            raise RuntimeError("the model declined the request (stop_reason=refusal)")
+        text = "".join(getattr(b, "text", "") for b in msg.content if b.type == "text")
+        u = msg.usage
+        prompt = (u.input_tokens or 0) + (getattr(u, "cache_creation_input_tokens", None) or 0) + \
+                 (getattr(u, "cache_read_input_tokens", None) or 0)
+        truncated = msg.stop_reason == "max_tokens" and (json_mode or not text.strip())
+        return text, truncated, prompt, u.output_tokens
+
+    def _adapt(self, exc: Exception) -> str | None:
+        if getattr(exc, "status_code", None) not in (400, 422):
+            return None
+        msg = str(getattr(exc, "message", None) or exc).lower()
+        if "output_config" in self._last and ("effort" in msg or "output_config" in msg):
+            self._dropped.add("reasoning_effort")
+            return "effort refused; no longer sent"
+        if "cache_control" in msg:
+            self._dropped.add("cache_control")
+            return "prompt caching refused; no longer requested"
+        if "max_tokens" in msg:
+            m = _LIMIT.search(msg)
+            if m and 0 < int(m.group(1)) < self._max_tokens:
+                self._max_tokens = int(m.group(1))
+                return f"max_tokens above the model's limit; lowered to {self._max_tokens}"
+        return None
+
+
+class ScriptedLLM:
+    """Test double: returns queued responses in order and keeps every prompt it was sent."""
+
+    def __init__(self, responses: list[str | dict], model: str = "scripted"):
+        self.responses = [r if isinstance(r, str) else json.dumps(r) for r in responses]
+        self.model = model
+        self.records: list[LLMCallRecord] = []
+        self.prompts: list[dict[str, Any]] = []
+
+    def complete(self, system: str, user: str, *, purpose: str, images: list[bytes] | None = None, json_mode: bool = True) -> str:
+        self.prompts.append({"system": system, "user": user, "purpose": purpose, "n_images": len(images or [])})
+        if not self.responses:
+            raise RuntimeError("ScriptedLLM ran out of responses")
+        self.records.append(LLMCallRecord(purpose, self.model, len(system + user) // 4, 0, 0.0, True))
+        return self.responses.pop(0)
+
+
+def client_for(config: LLMConfig) -> LLMClient:
+    return AnthropicClient(config) if config.api == "anthropic" else OpenAICompatibleClient(config)
+
+
+def make_client(role: str = "main") -> LLMClient | None:
+    load_dotenv()
+    cfg = LLMConfig.from_env(role)
+    return client_for(cfg) if cfg else None
+
+
+_FENCE = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$")
+
+
+def parse_json(text: str) -> Any:
+    s = _FENCE.sub("", text.strip())
+    try:
+        return json.loads(s)
+    except json.JSONDecodeError:
+        start, end = s.find("{"), s.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(s[start:end + 1])
+        raise
+
+
+def complete_json(client: LLMClient, system: str, user: str, model_cls: type[T], *, purpose: str, retries: int = 1) -> T:
+    """Ask for JSON, validate it against `model_cls`; on failure resend once with the error."""
+    prompt = user
+    last: Exception | None = None
+    for attempt in range(retries + 1):
+        raw = client.complete(system, prompt, purpose=purpose if attempt == 0 else f"{purpose}:retry")
+        try:
+            return model_cls.model_validate(parse_json(raw))
+        except (json.JSONDecodeError, ValidationError) as exc:
+            last = exc
+            prompt = (user + "\n\nYour previous reply could not be used: " + str(exc)[:1500]
+                      + "\nReply again with one JSON object that follows the schema exactly.")
+    raise ValueError(f"{purpose}: no valid JSON after {retries + 1} attempts: {last}")
+
+
+def records_as_dicts(client: LLMClient | None) -> list[dict[str, Any]]:
+    return [asdict(r) for r in (client.records if client else [])]

@@ -1,0 +1,53 @@
+# Rule 4(c): competition data must never be published or redistributed.
+competition_data/
+*.zip
+AI_Robotix_Hackathon_Papers/
+dev_tests/
+
+# Rule 9(d): no credentials in shared files.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets*.json
+
+# Generated run outputs (dossiers quote competition papers)
+out/
+output/
+outputs/
+_artifacts/
+dossiers/
+collection_summary.*
+run_report*.json
+*.pkl
+*.log
+
+# Local working files (agent instructions with local paths, milestone scripts, internal planning notes,
+# a copy of the competition page)
+CLAUDE.md
+.claude/
+scripts/
+docs/competition_overview_and_rules.md
+docs/hackathon_master_plan.md
+docs/plan_critique.md
+docs/scientific_compiler_v2_playbook.md
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
