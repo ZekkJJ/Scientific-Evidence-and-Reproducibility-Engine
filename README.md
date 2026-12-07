@@ -212,7 +212,7 @@ Every one of these tests had passed the validator. The comparator was right that
 ## Tests
 
 ```bash
-uv run pytest            # the full suite (514 tests, all passing, on 2026-12-07)
+uv run pytest            # the full suite (515 tests, all passing on a fresh clone, 2026-12-07)
 uv run pytest -m "not slow"
 ```
 
