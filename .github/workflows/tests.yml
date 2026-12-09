@@ -1,0 +1,35 @@
+name: tests
+
+# Offline test suite: no API keys, no network calls from the tests. The starter-paper
+# regressions skip here because the competition data is never in the repository.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - name: Install (Python version from .python-version, locked dependencies)
+        run: uv sync --locked
+      - name: Run tests
+        run: uv run pytest -q

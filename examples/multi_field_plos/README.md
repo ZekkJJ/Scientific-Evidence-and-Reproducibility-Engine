@@ -4,6 +4,8 @@ Scientific Compiler generated these reports on December 9, 2026, using snapshot
 19 and Neuralwatt `deepseek-v4.1-flash` with five papers in parallel. The run
 wrote five full dossiers in 387.9 seconds for an estimated $0.316 in API
 charges. Across 38 main claims, 21 were Verified and 17 were Cannot be assessed.
+These outputs predate the later changes to the code (from the checked code lane onward),
+so a run on the current code can differ.
 
 Open [report.html](report.html) locally in a browser to inspect citations and
 recomputation receipts. See the [collection summary](collection_summary.md)

@@ -11,7 +11,7 @@
 [![Zero AGPL/GPL](https://img.shields.io/badge/AGPL%20%2F%20GPL-None-16A34A?style=for-the-badge)](#dependencies-licenses-and-credits)
 [![Managed by uv](https://img.shields.io/badge/Managed%20by-uv-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![Operators: 19 Deterministic](https://img.shields.io/badge/Operators-19%20Deterministic-0EA5E9?style=for-the-badge)](#built-in-deterministic-operators)
-[![Offline Tests: 685](https://img.shields.io/badge/Offline%20Tests-685%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](#test-suite)
+[![Offline Tests: 689](https://img.shields.io/badge/Offline%20Tests-689%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](#test-suite)
 
 [![OpenAI gpt-6.2-sol](https://img.shields.io/badge/OpenAI-gpt--6.2--sol-10A37F?style=flat-square&logo=openai&logoColor=white)](#providers-and-configuration)
 [![Anthropic claude-sonnet-5-5](https://img.shields.io/badge/Anthropic-claude--sonnet--5--5-D97757?style=flat-square&logo=anthropic&logoColor=white)](#providers-and-configuration)
@@ -34,19 +34,19 @@ Ask an ordinary LLM whether a paper's data support its claims and you get a flue
 
 1. **The language model only writes blind test specifications** — never grading its own work and never seeing the printed target inside the executor.
 2. **Nineteen built-in deterministic Python operators** recompute the paper's numbers directly from supplied CSV, Excel, and R (`.rda`/`.rds`) files, emitting hashed execution receipts.
-3. **One trusted comparator** meets the computed and printed values without rounding discrepancies away; every failed test is audited by a **target-masked blind re-check** before it can count against the paper.
+3. **One trusted comparator** meets the computed and printed values under stated tolerances (the printed digits, with a labelled one-unit allowance for values printed to one significant digit); every failed test is audited by a **target-masked blind re-check** before it can count against the paper.
 4. **Verdicts are bounded in code** (`Verified`, `Contradicted`, or `Cannot be assessed`), and an **assertion-level citation firewall** removes any claim or sentence whose anchor, quote, number, or entailment check fails.
 
 | Metric | Measured Result | Evidence |
 |---|---|---|
 | **Single command** | One paper folder or a full collection | `uv run review --input <dir> --output <dir>` |
 | **Papers tested end-to-end** | **30 papers** across 20+ scientific fields | 5 starter + 5 multi-field PLOS + 20 unseen PLOS |
-| **Speed per paper** *(5-paper parallel)* | **60–78 s** (dev, snapshot 19) · **47 s** (`claude-sonnet-5-5`, latest code) · snapshot 4: **14–32 s** (`claude-sonnet-5-5`), **68–100 s** (`gpt-6.2-sol`) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
-| **Cost per paper** | **\$0.053–\$0.063** (dev, snapshot 19) · **\$0.50** (`claude-sonnet-5-5`, latest code) · snapshot 4: **\$0.24–\$0.33** (`sonnet` / `sol`), **\$0.011** (`gpt-6-luna`) | Recorded per paper in `run_report.json` |
+| **Speed per paper** *(5-paper parallel)* | **60–78 s** (dev, snapshot 19) · **45 s** (`claude-sonnet-5-5`, latest code) · snapshot 4: **14–32 s** (`claude-sonnet-5-5`), **68–100 s** (`gpt-6.2-sol`) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
+| **Cost per paper** | **\$0.053–\$0.063** (dev, snapshot 19) · **\$0.48** (`claude-sonnet-5-5`, latest code, estimated) · snapshot 4: **\$0.24–\$0.33** (`sonnet` / `sol`), **\$0.011** (`gpt-6-luna`) | Recorded per paper in `run_report.json` |
 | **Built-in statistical operators** | **19 deterministic operators**, plus up to 8 confirm-only checked scripts per paper (supplied author code is never executed) | [`src/reviewer/execution/operators.py`](src/reviewer/execution/operators.py) |
 | **Pre-fix citation audit** | **0 fabricated citations** / **0 broken anchors** across 497 assertions & 905 anchors | [`docs/citation_audit.md`](docs/citation_audit.md) |
 | **False contradictions** | **0** in the latest runs (dev snapshot 19; `claude-sonnet-5-5` latest code), every verdict audited against the files | [Benchmarks and Live Results](#benchmarks-and-live-results) |
-| **Offline test suite** | **685 tests** passing (24 starter regressions auto-skip on a fresh clone without the data; no key or network needed) | [Test Suite](#test-suite) |
+| **Offline test suite** | **689 tests** passing with the starter data; on a fresh clone 665 pass and the 24 starter regressions skip (no key or network needed) | [Test Suite](#test-suite) |
 | **License & dependencies** | **MIT**; zero AGPL or GPL packages (all versions pinned in `uv.lock`) | [Dependencies, Licenses, and Credits](#dependencies-licenses-and-credits) |
 
 > [!IMPORTANT]
@@ -114,7 +114,7 @@ Inspect the five [open-access example dossiers and their run log](examples/multi
 > [!TIP]
 > **Which key should you use?**
 > - **`OPENAI_API_KEY` (`gpt-6.2-sol`) — Recommended for review quality.** Extracted the most claims across 10 papers (71 vs 42 for Sonnet), verified the most (25 vs 16), with **0 overclaims** on manual audit (~\$0.27–\$0.33/paper).
-> - **`ANTHROPIC_API_KEY` (`claude-sonnet-5-5`) — Fast alternative.** 14–32 s wall time/paper at ~\$0.24–\$0.30/paper on snapshot 4; on the latest code (more calls per paper: coverage and code rounds) one starter run took 47 s/paper at ~\$0.50/paper and verified 23 of 28 claims.
+> - **`ANTHROPIC_API_KEY` (`claude-sonnet-5-5`) — Fast alternative.** 14–32 s wall time/paper at ~\$0.24–\$0.30/paper on snapshot 4; on the latest code (more calls per paper: coverage and code rounds) one starter run took 45 s/paper at an estimated \$0.48/paper and verified 21 of 28 claims.
 > - **`REVIEWER_LLM_MODEL=gpt-6-luna` (with `OPENAI_API_KEY`) — Budget option.** ~\$0.011/paper, though more conservative (left 20 of 29 starter claims `Cannot be assessed`).
 
 ### Install and Run
@@ -290,7 +290,7 @@ flowchart TD
    - Executes every validated test specification using the **19 built-in operators** without ever receiving the paper's printed answer.
    - **Complete-case rates:** when an outcome column has blank rows, the rate operator also reports the rate over complete cases; a printed value that matches only that rate is `compatible_under_assumption`, with the denominator choice documented.
    - Emits an immutable `ExecutionReceipt` recording run ID, exact input anchors, parameters, **operator source-code hash**, execution status, and computed value.
-   - **Supplied code is never executed**; `.R`, `.py`, and `.ipynb` files are indexed for `file:Lstart-Lend` citations and listed under *could not be run* (`isolation_unavailable` when Docker is absent; a locked-down Docker lane is scaffolded in `sandbox.py` but intentionally disabled).
+   - **Supplied code is never executed in this version**; `.R`, `.py`, and `.ipynb` files are indexed as text for `file:Lstart-Lend` citations and listed under *could not be run* (reason `isolation_unavailable` without Docker, `execution_deferred` with it: the locked-down Docker lane in `sandbox.py` is built but never called).
    - **Checked code lane** (`execution/checked_code.py`): after the coverage round, a *code round* lets the model write up to **8 short Python scripts** (operation `python_code`) for printed values no built-in operator can test, such as a median across tumour types of a per-type share, or a set operation across sheets. Each script must pass a static allowlist (no imports; no file, network or process access; no names or attributes starting with an underscore; no `eval`/`exec`/`getattr`/`query`; it must assign `result`), and a script that holds its target value is rejected. It runs in a separate `python -I -B` process in an empty temporary folder, with every key-like environment variable removed, restricted builtins, a runtime audit hook that refuses file opens outside the Python install, writes, processes, network and non-numeric imports, and a 25 s limit; it gets one trial run and one repair. **This runs model-written code on the host in a restricted process, not a container; Docker is not used.** The report shows each script's code.
    - **Confirm-only:** a script's result can verify a printed value but never contradict it. A mismatch is reported under documented problems as an *unconfirmed discrepancy* (found only by a script the compiler wrote, which may not follow the paper's exact procedure), listed with the failed checks as not counting against the claim, and the claim defaults to `Cannot be assessed`. A script's p-value never verifies or refutes a printed p-value, because its test, sidedness and sample cannot be established.
 
@@ -506,12 +506,24 @@ All measurements below were recorded on **2026-12-09** on a Windows 11 laptop (`
 
 ### 1. Judges' Providers (10 Papers: 5 Starter + 5 Multi-Field PLOS)
 
-**Latest code, `claude-sonnet-5-5`, 5 starter papers:** 5/5 full dossiers, 0 errors, 37 model calls (6–8 per paper), 798k input / 88k output tokens. **23 Verified · 0 Contradicted · 5 Cannot be assessed** (28 claims). Wall time **234 s** (47 s/paper; papers 95–204 s each). Estimated cost **\$2.48** (**\$0.50/paper**, max \$0.99), from token counts at the listed \$2 / \$10 per million tokens. Two earlier runs of the same code verified 21 of 27 and 26 of 31 claims; claim extraction varies from run to run.
+**Latest code, `claude-sonnet-5-5`, 5 starter papers:** 5/5 full dossiers, 0 errors, 39 model calls (7–8 per paper, 2 for the collection), 744k input / 89k output tokens. **21 Verified · 0 Contradicted · 7 Cannot be assessed** (28 claims), 25 documented problems. Wall time **226 s** (45 s/paper; papers 119–190 s each). Estimated cost **\$2.38** (**\$0.48/paper**, max \$0.74), from token counts at the listed \$2 / \$10 per million tokens. Three runs of the code before the latest changes verified 21 of 27, 26 of 31 and 23 of 28 claims; claim extraction varies from run to run.
 
 > [!NOTE]
-> These calls went through a local test harness that routes the model calls via the Claude Code CLI on a subscription (not in the repository), not an API key; the pipeline code was the same as with a key. The run predates the last adjudicator-prompt change.
+> These calls went through a local test harness that routes the model calls via the Claude Code CLI on a subscription (not in the repository), not an API key; the pipeline code was the same as with a key.
 
-**Audit of a `claude-sonnet-5-5` starter run:** ten AI agents checked all 27 verdicts against the papers and data, with a second agent trying to refute each finding. They found **zero false `Verified` verdicts**; the errors were 4 claims left `Cannot be assessed` that should have been `Verified`. Fixes: a printed percent written as a proportion (`75%` as `0.75`) is restored instead of dropped; a row label cut short in the table summary selects its row when it begins exactly one row's label; lookups of a supplied table are worded "looked up", not "recomputed"; "a blind re-check found the test follows the paper's described method" is written only when the paper states the method (not when it only cites another paper); the scope sentence no longer claims observation-level data is missing; and the adjudicator never writes "all figures reproduce" while values went unchecked.
+**Latest changes** (measured by the run above):
+
+- The citation check judges a documented problem on the facts it rests on (the paper need not admit it), and rejects a "discrepancy" that the cited evidence itself explains, such as filtering steps, a possible versus an observed range, or parts that add up.
+- A repair may never claim that the paper "does not show" something; an unsupported part is left out instead.
+- Repair and check excerpts centre on the numbers an assertion states as well as on its quotes; missing numbers were the cause of most lost documented problems.
+- A number the compiler folds into a claim's paraphrase from another page no longer counts against the claim, which stops a false Contradicted.
+- A claim that states a trend or a shape ("rose to a maximum, then fell") is not Verified when only values beside it matched, such as a mean and an SD. Replayed over 248 saved claims, the rule changes exactly 2, both correctly.
+- The compiler prefers recomputation over reading a number back from a supplied table that copies the paper (Meigs: all three net reclassification improvements are recomputed from the Table 4 counts, and C statistics are checked against their confidence-interval midpoints), and before raising a discrepancy it checks that the paper does not explain it.
+- A supplied zip containing a README or other text file no longer crashes context building (it had left that paper with a minimal dossier); the documents block has a 36,000-character budget, READMEs first.
+
+A hand audit of this run, by independent AI agents reading each paper, rated its 25 documented problems as 17 correct, 5 correct but trivial, 2 overstated and 1 wrong (68% correct and 12% overstated or wrong, against 49% and 24% in the previously audited run). Of its 21 Verified verdicts, 14 were justified and 7 too generous, mostly a looked-up value counted as a check; none was too harsh (previously audited run: 15 justified, 13 too generous).
+
+**Audit of an earlier `claude-sonnet-5-5` starter run:** ten AI agents checked all 27 verdicts against the papers and data, with a second agent trying to refute each finding. They found **zero false `Verified` verdicts**; the errors were 4 claims left `Cannot be assessed` that should have been `Verified`. Fixes: a printed percent written as a proportion (`75%` as `0.75`) is restored instead of dropped; a row label cut short in the table summary selects its row when it begins exactly one row's label; lookups of a supplied table are worded "looked up", not "recomputed"; "a blind re-check found the test follows the paper's described method" is written only when the paper states the method (not when it only cites another paper); the scope sentence no longer claims observation-level data is missing; and the adjudicator never writes "all figures reproduce" while values went unchecked.
 
 **Snapshot 4, both judges' providers:**
 
@@ -664,7 +676,7 @@ Scientific-Evidence-and-Reproducibility-Engine/
 No test ever calls a live model or the network — provider keys are stripped and `.env` is ignored during test execution.
 
 ```bash
-uv run pytest                  # Full offline suite: 685 tests (24 starter regressions auto-skip without the data)
+uv run pytest                  # Full offline suite: 689 tests (24 starter regressions auto-skip without the data)
 uv run pytest -m "not slow"    # Fast feedback subset
 ```
 
@@ -692,10 +704,11 @@ uv run pytest -m "not slow"    # Fast feedback subset
 
 ### Known Limitations
 
-- **Supplied code is not executed:** `.R`, `.py`, and `.ipynb` files are indexed for line-accurate citation and static inspection, not run on the host.
+- **Supplied code is not executed:** Supplied code is never executed in this version; it is indexed as text for line citations.
 - **Model-written scripts run on the host:** the checked code lane uses a restricted separate process (allowlist, audit hook, no keys, time limit), not a container. Docker is not used. A value verified by a model-written script rests on that script's reading of the method, which the report shows but nothing checks independently. Scripts are confirm-only, and a script's p-value never counts.
 - **Evidence scope:** Errata checks read the paper and any corrections supplied in its input folder under Rule 5(a)(i). All evidence comes from that folder.
-- **Chart-only numbers:** Figures are transcribed only on image-only pages; numbers shown exclusively inside charts on text pages are reported as missing information.
+- **Chart-only numbers:** Figures are transcribed only on image-only pages; numbers shown exclusively inside charts on text pages are reported as missing information. Pages with a text layer are not sent to a vision model, so labels inside raster figures and plotted values are not read.
+- **One-digit tolerance:** A value printed to one significant digit gets a one-unit allowance (a printed 0.02 accepts 0.01 to 0.03). Such a match is labelled "close to, but does not round to" the printed value, and the review lists it.
 - **Operator coverage:** Complex statistical models outside the 19 built-in operators (e.g., mixed-effects or Cox/survival models) are checked via printed summary arithmetic where possible, otherwise marked `Cannot be assessed`.
 - **Testability decided at extraction:** Testability is decided when claims are extracted, so a claim that a summary table could test may still be marked untestable. In the audited `claude-sonnet-5-5` run, a Mathys claim that pathology-associated cell subpopulations are enriched with female cells was left Cannot be assessed (as in each of four such runs), although, according to the audit, the FDR-corrected Fisher p-values of supplementary Table 5 would check it at summary level, and the same table shows an exception (Opc1 is male-enriched).
 - **Interpretation errors:** Problem-finding misses interpretation errors that the numbers do not reveal. Meigs et al. describe the net reclassification improvement as having "appropriately reclassified 4.1% of the participants", but an NRI is the sum of two within-group net proportions (among cases and among non-cases), not a share of participants. The review verified the 4.1% value, correctly, but did not flag the wording.
@@ -725,10 +738,9 @@ This project is released under the [**MIT License**](LICENSE) (OSI-approved, no 
 
 *Transitive dependencies include `numpy` (BSD-3-Clause), `pdfminer.six` (MIT), and `xarray` (Apache-2.0); environment managed with `uv`.*
 
-### Models, Data, and Development Assistance
+### Models and Data
 
 - **Models evaluated:** DeepSeek V4.1 Flash (Neuralwatt, development & 20-paper batch), OpenAI (`gpt-6.2-sol`, `gpt-6-luna`), Anthropic (`claude-sonnet-5-5`, `claude-haiku-5-5`), and Google (`gemini-4-hydrogen`). No model was trained or fine-tuned.
-- **Development assistance:** An AI coding assistant (Anthropic's Claude Code) was used during development to help write code, tests, and documentation; it is not part of the submitted runtime system, which calls only the configured provider APIs above.
 - **Data policy:** No competition papers or data are redistributed in this repository. `examples/multi_field_plos/` holds generated reviews of five CC BY PLOS ONE articles, with attributed excerpts and DOI links; corresponding-author email addresses are removed. All third-party papers retain their original licenses.
 
 <details>

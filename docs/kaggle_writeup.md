@@ -9,7 +9,7 @@
 [![AGPL / GPL: none](https://img.shields.io/badge/AGPL%20%2F%20GPL-None-16A34A?style=for-the-badge)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/blob/main/pyproject.toml)
 [![Managed by uv](https://img.shields.io/badge/Managed%20by-uv-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![Operators: 19 deterministic](https://img.shields.io/badge/Operators-19%20Deterministic-0EA5E9?style=for-the-badge)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/blob/main/src/reviewer/execution/operators.py)
-[![Offline tests: 685 passing](https://img.shields.io/badge/Offline%20Tests-685%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/tree/main/tests)
+[![Offline tests: 689 passing](https://img.shields.io/badge/Offline%20Tests-689%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/tree/main/tests)
 
 [![OpenAI gpt-6.2-sol](https://img.shields.io/badge/OpenAI-gpt--6.2--sol-10A37F?style=flat-square)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine#providers-and-configuration)
 [![Anthropic claude-sonnet-5-5](https://img.shields.io/badge/Anthropic-claude--sonnet--5--5-D97757?style=flat-square&logo=anthropic&logoColor=white)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine#providers-and-configuration)
@@ -33,12 +33,12 @@ Scientific Compiler reviews one paper folder, or a whole collection, from a sing
 |---|---|
 | **Input** | One paper folder or a collection of them, one command: `uv run review --input <dir> --output <dir>` |
 | **Papers run end to end** | **30**: the 5 starter papers, a 5-paper multi-field PLOS collection and 20 more open-access PLOS papers |
-| **Wall time per paper** *(5 in parallel)* | **60–78 s** development model (snapshot 19) · **47 s** `claude-sonnet-5-5` (latest code) · on snapshot 4: **14–32 s** `claude-sonnet-5-5`, **68–100 s** `gpt-6.2-sol` |
-| **Cost per paper** | **\$0.053–0.063** development model · **\$0.50** `claude-sonnet-5-5` (latest code) · on snapshot 4: **\$0.24–0.33** `claude-sonnet-5-5` and `gpt-6.2-sol`, **\$0.011** `gpt-6-luna` |
+| **Wall time per paper** *(5 in parallel)* | **60–78 s** development model (snapshot 19) · **45 s** `claude-sonnet-5-5` (latest code) · on snapshot 4: **14–32 s** `claude-sonnet-5-5`, **68–100 s** `gpt-6.2-sol` |
+| **Cost per paper** | **\$0.053–0.063** development model · **\$0.48** `claude-sonnet-5-5` (latest code, estimated) · on snapshot 4: **\$0.24–0.33** `claude-sonnet-5-5` and `gpt-6.2-sol`, **\$0.011** `gpt-6-luna` |
 | **Recomputation** | **19 deterministic operators**, plus up to 8 checked scripts per paper that can confirm a value but never refute one; supplied code is never executed |
 | **False contradictions** | **0** in the latest runs (development model, snapshot 19; `claude-sonnet-5-5`, latest code), each verdict audited against the files |
 | **Citations** | **0 fabricated, 0 unresolved** among 905 anchors behind 497 assertions, in a separate audit |
-| **Tests** | **669**, offline, with starter regressions when the local collection is present |
+| **Tests** | **689**, offline; 665 pass on a fresh clone, and 24 starter regressions run when the local collection is present |
 | **License** | **MIT**, with no AGPL or GPL dependency |
 
 How a paper is reviewed, in four lines:
@@ -103,7 +103,7 @@ The [five open-access example dossiers and run log](https://github.com/ZekkJJ/Sc
 | **Traceability** | 25 | Step 7; the screenshots above; *A Separate Check of the Citations* |
 | **Judgment under uncertainty** | 10 | Step 6 and its verdict table; *Guards Against Our Own Errors*; the Strittmatter example |
 | **Speed** and **Cost** | 10 + 10 | *Speed and Cost per Paper* |
-| **Reproducibility** | 10 | *Running It*: one command, any paper folder, 685 tests that need no key |
+| **Reproducibility** | 10 | *Running It*: one command, any paper folder, 689 tests that need no key |
 | **Writeup clarity** | 5 | *Design Choices and Why*; *Documented Failure* |
 
 ---
@@ -218,7 +218,7 @@ Five papers ran in parallel from one command. "Wall time per paper" is the run's
 | Model (provider) | Code | Wall time per paper | Each paper's pipeline | Cost per paper |
 |---|---|---|---|---|
 | `gpt-6.2-sol` (OpenAI, **recommended**) | snapshot 4 | **68 s** starter (341 s run), **100 s** multi-field (499 s) | 184–458 s | **\$0.27**, **\$0.33** |
-| `claude-sonnet-5-5` (Anthropic) | latest code, starter only* | **47 s** (234 s run) | mean 132 s, at most 204 s | **\$0.50** (at most \$0.99) |
+| `claude-sonnet-5-5` (Anthropic) | latest code, starter only* | **45 s** (226 s run) | mean 147 s, at most 190 s | **\$0.48** (at most \$0.74) |
 | `claude-sonnet-5-5` (Anthropic, **fast**) | snapshot 4 | **14 s** (71 s), **32 s** (158 s) | 37–48 s; 141 s for one theory paper | **\$0.24**, **\$0.30** |
 | `gpt-6-luna` (OpenAI, budget) | earlier | **25 s**, starter only (124 s) | | **\$0.011** |
 | `gemini-4-hydrogen` (Google) | earlier, before rate-limit back-off | **50 s**, starter only (252 s) | | **\$0.131** |
@@ -226,7 +226,7 @@ Five papers ran in parallel from one command. "Wall time per paper" is the run's
 
 > Snapshots after 4 added operators, judgment rules, the coverage round and the HTML report; the checked code lane came after snapshot 19. `gpt-6.2-sol` was not re-run after snapshot 4.
 >
-> \* The latest-code `claude-sonnet-5-5` run used the pipeline code unchanged, but its model calls went through a local test harness that routes them via the Claude Code CLI on a subscription, not an API key, and it ran before the last adjudicator-prompt change. Its cost is estimated from its token counts (798k in, 88k out) at the listed \$2 / \$10 per million tokens. More model calls per paper than on snapshot 4 (coverage and code rounds) explain the higher cost.
+> \* The latest-code `claude-sonnet-5-5` run used the pipeline code unchanged, but its model calls went through a local test harness that routes them via the Claude Code CLI on a subscription, not an API key. Its cost is an estimate from its token counts (744k in, 89k out) at the listed \$2 / \$10 per million tokens. More model calls per paper than on snapshot 4 (coverage and code rounds) explain the higher cost.
 
 The Gemini key had a low quota: 6 of 19 calls were rate-limited, so 3 of 5 dossiers were deterministic fallbacks; the back-off added since makes a low quota slower, not worse. Machine: Windows 11 laptop, AMD Ryzen 7 8845HS (8 cores), 15 GB RAM, Python 3.12, 2026-12-09.
 
@@ -235,14 +235,14 @@ The Gemini key had a low quota: 6 of 19 calls were rate-limited, so 3 of 5 dossi
 | Run | Claims | ![Verified](https://img.shields.io/badge/Verified-22C55E?style=flat-square) | ![Contradicted](https://img.shields.io/badge/Contradicted-DC2626?style=flat-square) | ![Cannot be assessed](https://img.shields.io/badge/Cannot%20be%20assessed-6B7280?style=flat-square) |
 |---|---|---|---|---|
 | `gpt-6.2-sol`, starter / multi-field | 37 / 34 | 10 / 15 | 0 / 0 | 27 / 19 |
-| `claude-sonnet-5-5`, latest code, starter | 28 | 23 | 0 | 5 |
+| `claude-sonnet-5-5`, latest code, starter | 28 | 21 | 0 | 7 |
 | `claude-sonnet-5-5`, snapshot 4, starter / multi-field | 21 / 21 | 11 / 5 | 0 / 0 | 10 / 16 |
 | `gpt-6-luna`, starter | 29 | 9 | 0 | 20 |
 | `deepseek-v4.1-flash`, snapshot 19, starter / multi-field | 39 / 38 | 18 / 21 | 0 / 0 | 21 / 17 |
 
 All 35 dossiers of the runs in this table were full, none degraded. We audited every Verified claim by hand. Of `gpt-6.2-sol`'s 25, about 20 are sound and 5 partial (a multi-part claim with one part checked, and the rationale says so), and **none overclaims**. Of `claude-sonnet-5-5`'s 16, 11 are sound, 4 partial and 1 overclaims (Herbicide claim 5: only the leaching figure was recomputed).
 
-Every verdict of the latest runs was audited against the files, and **no false contradiction remains**. Claim selection varies between runs: three consecutive starter runs of the development model (snapshots 17 to 19) gave 22, 21 and 18 Verified, and three `claude-sonnet-5-5` starter runs on the latest code gave 21 of 27, 26 of 31 and 23 of 28, with 0 contradictions every time; the spread comes from which claims the model selects, not from the checks. In the snapshot-19 starter run, 12 of the 21 Cannot be assessed are claims the folder cannot test: model estimates that need participant-level data not supplied, results shown only as images, and outside facts.
+Every verdict of the latest runs was audited against the files, and **no false contradiction remains**. Claim selection varies between runs: three consecutive starter runs of the development model (snapshots 17 to 19) gave 22, 21 and 18 Verified, and four `claude-sonnet-5-5` starter runs since the checked code lane gave 21 of 27, 26 of 31, 23 of 28 and, on the latest code, 21 of 28, with 0 contradictions every time; the spread comes from which claims the model selects, not from the checks. In the snapshot-19 starter run, 12 of the 21 Cannot be assessed are claims the folder cannot test: model estimates that need participant-level data not supplied, results shown only as images, and outside facts.
 
 > Every main claim is listed, 38 to 39 per collection; those the folder cannot test are marked Cannot be assessed.
 
@@ -256,7 +256,21 @@ The firewall checks its own output, so its counts are not independent evidence. 
 | **Meaning** (seeded sample of 115 assertions, read one by one) | **79** correct · **20** right location, weak support · **2** wrong location · **14** unsupported (the cited evidence does not back the assertion) |
 | **Causes** | 14 of the 16 failures came from five defects in tests or adjudication, which produced three false contradictions: a denominator bound to a single row, group labels not checked against the data, the sign of "reduced by X%", an adjudicator that saw only the start of each page, and a value matched in a neighbouring cell. **Each is fixed in the submitted code, with a unit test.** |
 
-### An Audit of a `claude-sonnet-5-5` Run
+### Latest Changes
+
+After snapshot 19 and the earlier `claude-sonnet-5-5` runs, these general changes went in; the latest-code `claude-sonnet-5-5` rows above measure them.
+
+- The citation check judges a documented problem on the facts it rests on (the paper need not admit it), and rejects a "discrepancy" that the cited evidence itself explains, such as filtering steps, a possible versus an observed range, or parts that add up.
+- A repair may never claim that the paper "does not show" something; an unsupported part is left out instead.
+- Repair and check excerpts centre on the numbers an assertion states as well as on its quotes; missing numbers were the cause of most lost documented problems.
+- A number the compiler folds into a claim's paraphrase from another page no longer counts against the claim, which stops a false Contradicted.
+- A claim that states a trend or a shape ("rose to a maximum, then fell") is not Verified when only values beside it matched, such as a mean and an SD. Replayed over 248 saved claims, the rule changes exactly 2, both correctly.
+- The compiler prefers recomputation over reading a number back from a supplied table that copies the paper (Meigs: all three net reclassification improvements are recomputed from the Table 4 counts, and C statistics are checked against their confidence-interval midpoints), and before raising a discrepancy it checks that the paper does not explain it.
+- A supplied zip containing a README or other text file no longer crashes context building (it had left that paper with a minimal dossier); the documents block has a 36,000-character budget, READMEs first.
+
+A hand audit of this run, by independent AI agents reading each paper, rated its 25 documented problems as 17 correct, 5 correct but trivial, 2 overstated and 1 wrong (68% correct and 12% overstated or wrong, against 49% and 24% in the previously audited run). Of its 21 Verified verdicts, 14 were justified and 7 too generous, mostly a looked-up value counted as a check; none was too harsh (previously audited run: 15 justified, 13 too generous).
+
+### An Audit of an Earlier `claude-sonnet-5-5` Run
 
 A further audit checked all 27 verdicts of one `claude-sonnet-5-5` starter run against the papers and data. It was done by ten AI agents, and a second agent tried to refute each finding. It found **no false Verified verdict**. The errors went the other way: 4 claims left as Cannot be assessed should have been Verified. The fixes are general:
 
@@ -374,15 +388,16 @@ uv run review --input /path/to/paper_folder --output /path/to/output
 | **Exit status** | 0 only when every paper has a valid dossier |
 | **Without a model** | `--no-llm` runs the deterministic stages only |
 | **Report** | `uv run review-report <output folder>` rebuilds `report.html` from a finished run |
-| **Tests** | 685, no key or network: unit tests, end-to-end runs with a fake model, a 14-case adversarial matrix, and 24 starter-collection regressions when the data are present |
+| **Tests** | 689, no key or network: unit tests, end-to-end runs with a fake model, a 14-case adversarial matrix, and 24 starter-collection regressions when the data are present |
 
 ---
 
 ## Limitations
 
-- Supplied code is indexed and cited but not executed, and public datasets a paper cites are not downloaded.
+- Supplied code is never executed in this version; it is indexed as text for line citations. Public datasets a paper cites are not downloaded.
 - Model-written scripts run on the host in a restricted separate process (an allowlist, an audit hook, no keys, a time limit), not in a container. Docker is not used. A value verified by a model-written script rests on that script's reading of the method, which the report shows but nothing checks independently. Scripts are confirm-only, and a script's p-value never counts.
-- Figures are read only on image-only pages; numbers shown only in a chart become missing information.
+- Figures are read only on image-only pages; numbers shown only in a chart become missing information. Pages with a text layer are not sent to a vision model, so labels inside raster figures and plotted values are not read.
+- A value printed to one significant digit gets a one-unit allowance (a printed 0.02 accepts 0.01 to 0.03). Such a match is labelled "close to, but does not round to" the printed value, and the review lists it.
 - Analyses the operators cannot express (mixed or survival models, for example) are checked through printed numbers where possible, otherwise Cannot be assessed.
 - Testability is decided when claims are extracted, so a claim that a summary table could test may still be marked untestable. In the audited `claude-sonnet-5-5` run, a Mathys claim that pathology-associated cell subpopulations are enriched with female cells was left Cannot be assessed (as in each of four such runs), although, according to the audit, the FDR-corrected Fisher p-values of supplementary Table 5 would check it at summary level, and the same table shows an exception (Opc1 is male-enriched).
 - Problem-finding misses interpretation errors that the numbers do not reveal. Meigs et al. describe the net reclassification improvement as having "appropriately reclassified 4.1% of the participants", but an NRI is the sum of two within-group net proportions (among cases and among non-cases), not a share of participants. The review verified the 4.1% value, correctly, but did not flag the wording.
@@ -416,5 +431,3 @@ Transitive dependencies include numpy (BSD-3-Clause), pdfminer.six (MIT) and xar
 **Models.** DeepSeek V4.1 Flash, served by Neuralwatt, for development and the collection runs; Gemini (`gemini-4-hydrogen`) for one live run; OpenAI (`gpt-6-luna`, `gpt-6.2-sol`) and Anthropic (`claude-sonnet-5-5`, `claude-haiku-5-5`) for the per-model measurements. No model was trained or fine-tuned.
 
 **Data.** The competition's five starter papers (Meigs et al. 2008; Cohen et al. 2018; Strittmatter et al. 1993; Parsons et al. 2008; Mathys et al. 2019), with their data and supplements, used for development and regression tests. 25 open-access PLOS papers (Creative Commons licenses) with their supplementary files, used only for the generalization check, the saved example reviews of five of them in the repository's `examples` folder (with attributed excerpts) and, for one of them (10.1371/journal.pone.0278651), the screenshots above: 10.1371/journal.pone.0354236, 10.1371/journal.pone.0134616, 10.1371/journal.pone.0131200, 10.1371/journal.pone.0343055, 10.1371/journal.pone.0278651, 10.1371/journal.pone.0222321, 10.1371/journal.pone.0237515, 10.1371/journal.pone.0346251, 10.1371/journal.pone.0309689, 10.1371/journal.pone.0253404, 10.1371/journal.pbio.2002731, 10.1371/journal.pone.0229130, 10.1371/journal.pone.0146310, 10.1371/journal.pone.0299196, 10.1371/journal.pone.0245261, 10.1371/journal.pone.0195907, 10.1371/journal.pone.0251346, 10.1371/journal.pone.0288548, 10.1371/journal.pone.0326146, 10.1371/journal.pone.0264695, 10.1371/journal.pone.0288453, 10.1371/journal.pone.0255597, 10.1371/journal.pone.0161327, 10.1371/journal.pone.0353469 and 10.1371/journal.pone.0234688. All keep their own licenses and none is in the repository. No other datasets were used.
-
-**Development assistance.** An AI coding assistant (Anthropic's Claude Code) was used during development to help write code, tests and documentation; it is not part of the submitted system, which calls only the models listed under *Models and Providers*.
