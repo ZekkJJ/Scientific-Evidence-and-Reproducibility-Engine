@@ -98,3 +98,23 @@ def test_each_excerpt_window_shows_its_whole_quote():
     ctx = SimpleNamespace(receipts={}, store=SimpleNamespace(resolve=lambda eid: SimpleNamespace(content_excerpt=text)))
     excerpt = evidence_excerpt("p", ctx, ["short focus here", long_quote, "short focus here."])
     assert "short focus here" in excerpt and "was 0.15" in excerpt
+
+
+def test_documented_problems_go_to_the_semantic_check_as_critiques(run):
+    asm = deterministic_dossier(run["compiled"], run["execution"], run["errata"], run["assessments"], run["ctx"])
+    problem = Assertion(assertion_id="P9", text="The paper gives a pooled count of 6 of 10 responders.", evidence_ids=[P1],
+                        evidence_role="direct_measurement", quote="In total 6 of 10 treated patients responded.")
+    d = asm.dossier.model_copy(update={
+        "reporting_gaps": asm.dossier.reporting_gaps.model_copy(update={"documented_problems": [problem]})})
+    seen = {}
+
+    def semantic(system, user):
+        items = json.loads(user)["items"]
+        seen.update({i["id"]: i.get("critique", False) for i in items})
+        return {"results": [{"id": i["id"], "supported": True} for i in items]}
+
+    llm = RoutedLLM({"link:*:entailment*": semantic, "link:*:repair*": {"assertions": [], "dropped": []}})
+    firewall_dossier(d, run["ctx"], llm, trusted=asm.trusted, fallback_summary=asm.fallback_summary,
+                     fallback_rationale=asm.fallback_rationale, fallback_justification=asm.fallback_justification,
+                     quoted={"P9"})
+    assert seen["P9"] is True and seen.get("summary") is False

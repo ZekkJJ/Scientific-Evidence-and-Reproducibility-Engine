@@ -95,6 +95,7 @@ class ClaimAssessment:
     unconfirmed: list[Pair] = field(default_factory=list)  # failed comparisons of a corrected test: never counted
     failed_twice: list[Pair] = field(default_factory=list)  # ... unless the original test failed on the same side
     sample_only: bool = False  # the claim states a relationship, but every match only describes the sample
+    context_only: bool = False  # the claim states a trend, but every match is a number beside it, not one it states
     coverage: list[Pair] = field(default_factory=list)  # record counts that differ from a printed total: never counted
     outside: list[Pair] = field(default_factory=list)  # failed values the claim's statement does not print: never counted
     systematic: list[Pair] = field(default_factory=list)  # raw-data failures sharing one factor: claim not verified
@@ -264,8 +265,12 @@ def printed_in_claim(rv: ReportedValue, claim: CompiledClaim) -> bool:
     A claim is judged on what it states. Values bound to it from the same table or paragraph (a mean beside a test
     result, a neighbouring cell) give context; they are checked and reported, but a failure there is not a failure
     of the claim. Digit grouping ('2,434', '2 434') and signs are ignored, digits of a label ('H1', 'TD2') are not a
-    number, and a value whose text holds no digits counts as printed (nothing to look for)."""
-    text = _GROUPED.sub("", f"{claim.statement or ''} {claim.quote or ''}")
+    number, and a value whose text holds no digits counts as printed (nothing to look for). A value printed on another
+    page than the claim's verified quote counts only if that quote prints it: a number the compiler folded into its
+    paraphrase from elsewhere ('summarised in the Discussion as 40') is a value beside the claim, not one it states."""
+    elsewhere = (claim.quote and getattr(claim, "quote_verified", False) and rv.anchor and claim.anchor
+                 and rv.anchor != claim.anchor)
+    text = _GROUPED.sub("", claim.quote if elsewhere else f"{claim.statement or ''} {claim.quote or ''}")
     nums = _NUMBER.findall(_GROUPED.sub("", rv.text or ""))
     if not nums:
         return True
@@ -495,11 +500,48 @@ def assess_claim(claim: CompiledClaim, compiled: CompiledPaper, execution: Paper
         a.sample_only = True
         a.reasons.append("the claim states a relationship, and the values that matched only describe the sample or the "
                          "design (counts, sample sizes, the range of a variable), so the relationship itself is unchecked")
+    if (not a.contradictions and not a.sample_only and specs
+            and only_context(claim, a.matches + a.compatible, specs)):
+        a.context_only = True
+        a.reasons.append("the claim states a trend or a shape, and none of the values that matched is a number the claim "
+                         "itself states or a check of the trend: they are values beside the claim, so the trend is unchecked")
     a.allowed, a.default = _bounds(a)
-    if a.sample_only:
+    if a.sample_only or a.context_only:
         a.allowed = tuple(v for v in a.allowed if v != "Verified") or ("Cannot be assessed",)
         a.default = "Cannot be assessed" if a.default == "Verified" else a.default
     return a
+
+
+_TREND = re.compile(r"(?i)\b(?:trends?|monoton\w*|linear(?:ly)?|peak\w*|maxim\w*|minim\w*|rose|rising|fell|steadily|consistently|progressively|dose[- ]response|gradient)\b")
+TREND_OPS = INFERENTIAL_OPS | {"sign_consistency", "python_code"}  # checks that can carry a trend themselves
+
+
+def _stated(rv: ReportedValue, spec: SIRTestSpec | None, claim: CompiledClaim) -> bool:
+    """The claim's statement or quote prints this value, or a printed number the check took as an input."""
+    text = _GROUPED.sub("", f"{claim.statement or ''} {claim.quote or ''}")
+    nums = set(_NUMBER.findall(_GROUPED.sub("", rv.text or "")))
+    if spec is not None:
+        nums |= {f"{x:g}" for x in _literals(spec.parameters)}
+    return not nums or any(re.search(r"(?<![A-Za-z\d.])" + re.escape(n) + r"(?!\d)", text) for n in nums)
+
+
+def only_context(claim: CompiledClaim, pairs: list[Pair], specs: dict[str, SIRTestSpec]) -> bool:
+    """Whether a claim about a trend or a shape matched only values beside it: no match is a number its statement or
+    quote prints (nor a check fed by one), and none is a check that can carry a trend (a test, a regression, a sign
+    check, a script).
+
+    The mirror of a failed value outside the claim, which never contradicts it: a mean and an SD checked for 'the
+    error rose to a maximum at TD6 and then fell' leave the rise and fall unchecked. Comparisons are left out on
+    purpose: when a claim compares two groups, the matched group values are its own quantities even when the
+    statement paraphrases them without digits."""
+    statement = claim.statement or ""
+    if not pairs or not _TREND.search(statement):
+        return False
+    for rv, cmp in pairs:
+        spec = specs.get(cmp.test_id)
+        if _stated(rv, spec, claim) or (spec is not None and (spec.operation in TREND_OPS or inferential(spec, rv))):
+            return False
+    return True
 
 
 _EFFECT = re.compile(

@@ -376,12 +376,9 @@ def evidence_excerpt(eid: str, ctx: LinkContext, focus: str | list[str] | None =
         text = normalize(text)
         low = text.casefold()
         for f in focuses:
-            nf = normalize(f).casefold()
-            for probe in (nf[:60], nf[:30], nf[:15]):
-                pos = low.find(probe) if probe else -1
-                if pos != -1:
-                    found.append((pos, len(nf)))
-                    break
+            pos, _ = _focus_position(low, f)  # a short focus such as '64' matches whole numbers only
+            if pos != -1:
+                found.append((pos, len(normalize(f))))
     if not found:
         return text[:width] + " [...]"
     # one window per focus, each showing its whole focus text: a quote's number is at its end as often as its start

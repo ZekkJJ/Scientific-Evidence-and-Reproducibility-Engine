@@ -20,6 +20,8 @@ from reviewer.textnorm import normalize
 MAX_PAGE_CHARS = 16000
 MAX_TEXT_CHARS = 160_000
 MAX_DOC_CHARS = 6000
+MAX_DOCS_CHARS = 36_000  # all documents together (README, notes, text files unpacked from supplied archives)
+MAX_DOC_LINE_CHARS = 2000  # one-line JSON or XML would otherwise fill the prompt
 MAX_MANIFEST_CHARS = 50_000
 MAX_CODE_CHARS = 24_000  # the authors' analysis code, shown as text (never run)
 MAX_CODE_LINE_CHARS = 300
@@ -86,21 +88,36 @@ def build_text_block(store: EvidenceStore, paper_id: str, ctx: PaperContext) -> 
     return "\n\n".join(parts)
 
 
-def build_docs_block(store: EvidenceStore, paper_id: str) -> str:
+def build_docs_block(store: EvidenceStore, paper_id: str, budget: int = MAX_DOCS_CHARS) -> str:
+    """The folder's documents by line (cite `<paper>:<file>:L<n>`).
+
+    A document unpacked from a supplied archive is read where ingestion put it. Very long lines are cut, each document
+    stops after MAX_DOC_CHARS and the whole block after `budget` characters, naming what it left out; a document that
+    cannot be read is skipped, so one bad file never costs the paper its review."""
     index = store.indexes[paper_id]
-    parts = []
-    for f in index.files:
-        if f.kind != "doc":
+    parts, left_out, total = [], [], 0
+    docs = sorted((f for f in index.files if f.kind == "doc"),  # READMEs describe the data: they go first
+                  key=lambda f: not Path(f.source_path).name.lower().startswith("readme"))
+    for f in docs:
+        if total >= budget:
+            left_out.append(f.source_path)
             continue
-        lines = read_text_lines(Path(index.root_dir) / f.source_path)
+        try:
+            lines = read_text_lines(f.on_disk(index.root_dir))
+        except (OSError, ValueError):
+            continue
         body, used = [], 0
         for i, line in enumerate(lines, start=1):
-            if used > MAX_DOC_CHARS:
+            if used > min(MAX_DOC_CHARS, budget - total):
                 body.append(f"[... {len(lines) - i + 1} more lines]")
                 break
-            body.append(f"L{i}: {line}")
-            used += len(line)
+            body.append(f"L{i}: {line[:MAX_DOC_LINE_CHARS]}")
+            used += len(body[-1]) + 1
+        total += used
         parts.append(f"=== DOCUMENT {paper_id}:{f.source_path} (cite lines as {paper_id}:{f.source_path}:L<n>)\n" + "\n".join(body))
+    if left_out:
+        shown = ", ".join(left_out[:10]) + (f" and {len(left_out) - 10} more" if len(left_out) > 10 else "")
+        parts.append(f"[documents not shown, over the length budget: {shown}]")
     return "\n\n".join(parts)
 
 

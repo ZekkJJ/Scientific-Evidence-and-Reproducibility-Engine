@@ -58,3 +58,21 @@ def test_a_broken_archive_is_a_warning_not_a_failure(tmp_path):
     paper = build_paper(paper_dir, "p")
     notes = expand_archives(paper, tmp_path / "cache")
     assert notes and "not readable" in notes[0] and not any(f.in_archive for f in paper.files)
+
+
+def test_a_document_inside_a_supplied_archive_reaches_the_prompt(tmp_path):
+    from reviewer.compiler.context import MAX_DOCS_CHARS, build_context
+
+    paper_dir = tmp_path / "in" / "paper_two"
+    paper_dir.mkdir(parents=True)
+    (paper_dir / "paper.pdf").write_bytes(b"%PDF-1.4\n%%EOF\n")
+    (paper_dir / "meta.json").write_text('{"k": "' + "x" * 300_000 + '"}', encoding="utf-8")  # one huge line
+    for i in range(30):
+        (paper_dir / f"note{i}.md").write_text("A note line.\n" * 400, encoding="utf-8")
+    with zipfile.ZipFile(paper_dir / "S1_Data.zip", "w") as zf:
+        zf.writestr("README.txt", "Column rate is in mM per minute.\n")
+        zf.writestr("table.csv", "buffer,rate\nA,1.5\nB,2.5\n")
+    result = ingest_collection(paper_dir, tmp_path / "out", max_workers=1)
+    ctx = build_context(result.store, "paper_two")
+    assert "paper_two:S1_Data.zip/README.txt:L1" in ctx.text_block or "S1_Data.zip/README.txt" in ctx.text_block
+    assert len(ctx.text_block) < MAX_DOCS_CHARS + 10_000

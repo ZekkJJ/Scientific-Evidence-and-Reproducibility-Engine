@@ -91,9 +91,10 @@ Rules
    when the code computes it with a step the operators cannot reproduce. When the method is ambiguous,
    add an alternative test with `alternative_to` set to the primary test_id and an `assumptions` entry
    explaining it. Prefer tests on raw supplied data. When only summaries are supplied, check what they
-   allow: look up the same statistic in a supplied table (lookup_value), recompute a percentage, ratio,
-   difference or total from its printed parts (formula, sum_check), or a test statistic from printed counts
-   or from printed estimates and their standard errors. Whenever a claim prints a test statistic (z, t, F,
+   allow: recompute a percentage, ratio, difference or total from its printed parts (formula, sum_check), or a
+   test statistic from printed counts or from printed estimates and their standard errors. Looking the same
+   number up in a supplied table (lookup_value) only shows that the file agrees with the paper, and nothing when
+   the file copies the paper's tables: add a recomputation whenever the printed numbers allow one. Whenever a claim prints a test statistic (z, t, F,
    chi-square) or a p-value, add the test that produces it, from the observation-level data when supplied, else
    from the printed counts or estimates and their standard errors, and bind the printed statistic or p-value to
    it: it is the one check of the claim's significance result, and testing the compared rates or means alone
@@ -131,7 +132,10 @@ Rules
    supplied data or code). Rank them by how much they matter to the main claims. When the problem involves values printed in more than
    one place (two totals that disagree, a count in the text and another in a table, cases and controls), quote
    each further place under `more` as {{"quote", "anchor"}} (at most 2), so that every number in the
-   description is in one of the quotes. Never invent problems; an empty list is fine.
+   description is in one of the quotes. Before raising a discrepancy, check that the paper does not explain it
+   (successive filtering steps, a possible range against an observed one, a subset described elsewhere, a journal's
+   editorial summary rather than the authors' abstract), and state each fact exactly as printed (group sizes,
+   which analysis used which sample). Never invent problems; an empty list is fine.
 
 Anchor grammar: <paper>:<file>:p<page> (PDF page), <paper>:<file>:<sheet> (sheet table),
 <paper>:<file>:<sheet>!<cell> (cell), <paper>:<file> (CSV table), <paper>:<file>:<object> (R data frame),

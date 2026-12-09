@@ -1150,3 +1150,44 @@ def test_a_rate_reproduced_on_complete_cases_is_compatible_not_contradicted():
     assert compare_bound(r, [printed])[0].match_status == "compatible_under_assumption"
     other = printed.model_copy(update={"text": "25.0%", "value": 25.0})
     assert compare_bound(r, [other])[0].match_status == "mismatch"  # neither reading reproduces it
+
+
+def test_a_number_folded_into_the_paraphrase_from_another_page_is_not_the_claims_own():
+    from reviewer.adjudication.uncertainty import printed_in_claim
+    from reviewer.compiler.claims import CompiledClaim
+    from reviewer.execution.receipts import ReportedValue
+
+    claim = CompiledClaim(claim_id=4, statement="Sub-clustering gave 13, 12, 4, 5, 3 and 4 subpopulations, summarised in "
+                          "the Discussion as 40 distinct subpopulations.", quote="resulting in 13 Ex, 12 In, 4 Ast, 5 Oli, "
+                          "3 Opc and 4 Mic sub-clusters", anchor="p:paper.pdf:p3", quote_verified=True, testable=True)
+    on = lambda text, page: ReportedValue(claim_id=4, text=text, value=1.0, anchor=f"p:paper.pdf:p{page}")  # noqa: E731
+    assert not printed_in_claim(on("40 distinct subpopulations", 5), claim)  # the Discussion's number, page 5
+    assert printed_in_claim(on("13", 5), claim) and printed_in_claim(on("40", 3), claim)
+
+
+def test_matches_beside_a_claim_never_verify_its_stated_result():
+    # seen live: only the mean and SD of the MSE values matched for 'the MSE rose to a maximum at TD6 and then fell'
+    from reviewer.adjudication.uncertainty import only_context
+    from reviewer.compiler.claims import CompiledClaim
+    from reviewer.execution.receipts import ComparisonResult
+
+    def pair(tid, text, op, params):
+        rv = ReportedValue(claim_id=1, text=text, value=float(text), unit="raw", relation="=", anchor=P1)
+        cmp = ComparisonResult(test_id=tid, claim_id=1, receipt_run_id="R" + tid, reported_value=float(text),
+                               reported_anchor=P1, recomputed_value=float(text), match_status="exact_match")
+        return (rv, cmp), SIRTestSpec(test_id=tid, claim_id=1, operation=op, input_evidence=[P1], parameters=params)
+
+    claim = lambda statement, quote="": CompiledClaim(claim_id=1, statement=statement, quote=quote, anchor=P1,  # noqa: E731
+                                                      quote_verified=bool(quote), testable=True)
+    mean, s1 = pair("T001", "0.1546", "grouped_aggregate", {"column": "MSE", "statistic": "mean"})
+    rate, s2 = pair("T002", "0.21", "formula", {"expression": "a/b", "a": {"literal": 21, "anchor": P1}})
+    corr, s3 = pair("T003", "0.44", "correlation", {"x": "a", "y": "b"})
+    specs = {"T001": s1, "T002": s2, "T003": s3}
+    assert only_context(claim("The MSE rose to a maximum at TD6 and then fell towards TD10"), [mean], specs)
+    assert not only_context(claim("The MSE rose to a maximum of 0.1546 at TD6"), [mean], specs)  # the claim states it
+    assert not only_context(claim("Rates rose in 21 of 100 sites"), [rate], specs)  # fed by a number the claim states
+    assert not only_context(claim("Yield rose steadily with rainfall"), [corr], specs)  # a check of the trend
+    assert not only_context(claim("The mean MSE was reported"), [mean], specs)  # no trend stated
+    # a comparison whose two sides matched is carried by them, even when the statement prints no digits
+    assert not only_context(claim("The mean MSE was lower for the new model than for the old one"), [mean], specs)
+    assert not only_context(claim("The MSE rose at TD6", quote="MSE peaked (0.1546) at TD6"), [mean], specs)
