@@ -22,7 +22,10 @@ from reviewer.evidence.store import EvidenceStore
 from reviewer.ingestion.ingest import ingest_collection
 from reviewer.llm import LLMConfig, load_dotenv, make_client, records_as_dicts
 from reviewer.pipeline import LLMFactory, PaperOutcome, _write_json, fallback_outcome, now, review_paper, summarize_collection
+from reviewer.linker.citations import LinkContext
 from reviewer.renderer import render_collection, render_dossier
+from reviewer.report_html import REPORT_NAME, write_report
+from reviewer.sources import cited_sources, firewall_sentence
 from reviewer.telemetry import Telemetry
 
 ARTIFACTS = "_artifacts"
@@ -71,9 +74,23 @@ def _configs(use_llm: bool) -> dict[str, LLMConfig | None]:
     return {"main": LLMConfig.from_env("main"), "vision": LLMConfig.from_env("vision")}
 
 
-def write_dossier(out: Path, d: PaperDossier) -> None:
+def _reader_aids(doc, store: EvidenceStore | None, paper_ids: list[str], executions: list, firewall: dict | None):
+    """The citation-check sentence and the sources table for a Markdown view; empty if anything goes wrong."""
+    if store is None:
+        return "", None
+    try:
+        ctx = LinkContext.for_papers(store, paper_ids, executions)
+        return firewall_sentence(firewall), cited_sources(doc, ctx)
+    except Exception:
+        return "", None
+
+
+def write_dossier(out: Path, d: PaperDossier, store: EvidenceStore | None = None,
+                  outcome: PaperOutcome | None = None) -> None:
     _write_json(out / "dossiers" / f"{d.paper_id}.json", d.model_dump(mode="json"))
-    (out / "dossiers" / f"{d.paper_id}.md").write_text(render_dossier(d), encoding="utf-8")
+    note, rows = _reader_aids(d, store, [d.paper_id], [outcome.execution] if outcome else [],
+                              outcome.firewall if outcome else None)
+    (out / "dossiers" / f"{d.paper_id}.md").write_text(render_dossier(d, note, rows), encoding="utf-8")
 
 
 def run(opts: RunOptions) -> RunResult:
@@ -133,7 +150,7 @@ def run(opts: RunOptions) -> RunResult:
         if pid not in outcomes:
             outcomes[pid] = PaperOutcome(pid, minimal_dossier(store, pid, "not reviewed"), "minimal", ["not reviewed"])
         try:
-            write_dossier(out, outcomes[pid].dossier)
+            write_dossier(out, outcomes[pid].dossier, store, outcomes[pid])
         except Exception as exc:
             errors.append(f"{pid}: writing the dossier failed ({exc}); minimal dossier written")
             write_dossier(out, minimal_dossier(store, pid, "dossier could not be written"))
@@ -144,7 +161,8 @@ def run(opts: RunOptions) -> RunResult:
     summary, coll_info = summarize_collection(dossiers, [outcomes[p].execution for p in pids], store, coll_llm, tel)
     tel.add_calls("_collection", records_as_dicts(coll_llm), "main")
     _write_json(out / "collection_summary.json", summary.model_dump(mode="json"))
-    (out / "collection_summary.md").write_text(render_collection(summary), encoding="utf-8")
+    note, rows = _reader_aids(summary, store, pids, [outcomes[p].execution for p in pids], coll_info.get("firewall"))
+    (out / "collection_summary.md").write_text(render_collection(summary, note, rows), encoding="utf-8")
 
     # verify the outputs on disk
     missing = []
@@ -173,12 +191,18 @@ def run(opts: RunOptions) -> RunResult:
         "stragglers": stragglers,
     })
     _write_json(out / "run_report.json", report)
+    # a reader's view of everything above; never allowed to cost a run its outputs
+    try:
+        write_report(out, store, {p: outcomes[p].execution for p in pids}, report)
+    except Exception as exc:
+        report["errors"].append(f"report.html could not be written ({type(exc).__name__}: {exc})")
+        _write_json(out / "run_report.json", report)
     return RunResult(report, outcomes, stragglers)
 
 
 def clean_output(out: Path) -> None:
     """Remove previous outputs (not the evidence cache) before a fresh, non-resumed run."""
-    for name in ("dossiers", "collection_summary.json", "collection_summary.md", "run_report.json"):
+    for name in ("dossiers", "collection_summary.json", "collection_summary.md", "run_report.json", REPORT_NAME):
         target = out / name
         if target.is_dir():
             shutil.rmtree(target, ignore_errors=True)

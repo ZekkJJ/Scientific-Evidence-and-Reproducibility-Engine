@@ -16,6 +16,7 @@ forward slashes. Excel forbids ':' in sheet names, so ':' is a safe separator.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -127,7 +128,7 @@ class EvidenceAnchor(BaseModel):
     @model_validator(mode="after")
     def _id_matches_source(self) -> "EvidenceAnchor":
         prefix = f"{self.paper_id}:{self.source_path}"
-        if self.anchor_id != prefix and not self.anchor_id.startswith(prefix + ":"):
+        if self.anchor_id != prefix and not self.anchor_id.startswith((prefix + ":", prefix + "!")):  # "!": a CSV cell
             raise ValueError(f"anchor_id must start with '{prefix}'")
         return self
 
@@ -168,6 +169,10 @@ class SourceFile(BaseModel):
     kind: str
     size_bytes: int = Field(ge=0)
     sha256: str
+    disk_path: str | None = None  # where a member of a supplied .zip was extracted; None: root_dir / source_path
+
+    def on_disk(self, root_dir: str) -> Path:
+        return Path(self.disk_path) if self.disk_path else Path(root_dir) / self.source_path
 
 
 class PaperEvidenceIndex(BaseModel):

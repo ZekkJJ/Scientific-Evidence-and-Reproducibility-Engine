@@ -15,10 +15,12 @@ from reviewer.adjudication.models import Assertion, EvidenceRole
 from reviewer.adjudication.uncertainty import COMPATIBLE, CONTRA, MATCH, RECORD_COUNTS, ClaimAssessment
 from reviewer.compiler.claims import CompiledPaper, ConcernItem, ErratumItem
 from reviewer.compiler.ir import SIRTestSpec
+from reviewer.execution.comparator import WRONG_CELL
 from reviewer.execution.receipts import ComparisonResult, ExecutionReceipt, RecheckResult, ReportedValue
 from reviewer.execution.run import PaperExecution
 
 _ALT = re.compile(r"alternative (T\d{3,})")
+_ELSEWHERE = re.compile(r"appears in the same table at (\S+)")
 PHRASE = {
     "exact_match": "matches the printed",
     "tolerance_match": "is close to, but does not round exactly to, the printed",
@@ -28,6 +30,17 @@ PHRASE = {
     "unassessable": "could not be compared with the printed",
 }
 
+
+BOUND_PHRASE = {"exact_match": "is within the printed bound", "tolerance_match": "is within the printed bound",
+                "mismatch": "is outside the printed bound"}
+
+
+def phrase(status: str, rv: ReportedValue) -> str:
+    """How a comparison reads: a value checked against a printed bound ('<= 2.6%', '> 99%') is within or outside it,
+    never said to 'match' it."""
+    if rv.relation in ("<", "<=", ">", ">=") and status in BOUND_PHRASE:
+        return BOUND_PHRASE[status]
+    return PHRASE[status]
 
 @dataclass
 class FactBook:
@@ -40,8 +53,8 @@ class FactBook:
     counter: dict[str, int] = field(default_factory=dict)
 
     def spec(self, test_id: str) -> SIRTestSpec | None:
-        revised = self.execution.revised_tests if self.execution else []
-        return next((t for t in list(self.compiled.tests) + list(revised) if t.test_id == test_id), None)
+        tests = self.execution.all_tests(self.compiled) if self.execution else list(self.compiled.tests)
+        return next((t for t in tests if t.test_id == test_id), None)
 
     def corrected_from(self, test_id: str) -> RecheckResult | None:
         """The re-check whose corrected test is `test_id`, if any."""
@@ -104,13 +117,20 @@ class FactBook:
             core = (f"recomputed the reported column {rv.text!r} row by row: {v.get('n_match')} of {v.get('n_rows_compared')} "
                     f"rows agree and {v.get('n_reversed')} are reversed")
         else:
-            core = f"recomputed {fmt_value(cmp.recomputed_value, scale)}, which {PHRASE[cmp.match_status]} {rv.text!r}"
+            core = f"recomputed {fmt_value(cmp.recomputed_value, scale)}, which {phrase(cmp.match_status, rv)} {rv.text!r}"
         confirm = (" A blind re-check, made without the printed value, found that the test follows the paper's described method."
                    if cmp.match_status in CONTRA and self._confirmed(cmp) else "")
         spec = self.spec(cmp.test_id)
         if cmp.match_status == "mismatch" and spec is not None and spec.operation in RECORD_COUNTS:
             confirm += (" A count of the supplied rows shows which records the file holds, not that the printed total is "
                         "wrong (the file may list only part of the population), so this does not count against the claim.")
+        if cmp.match_status == "unassessable" and cmp.notes.startswith(WRONG_CELL):
+            m = _ELSEWHERE.search(cmp.notes)
+            other = m.group(1) if m else None
+            if other and self.check is not None:
+                evidence.append(other)
+            confirm = (f" The printed value appears in another cell of the same table{f' ({other})' if other else ''}, so the "
+                       f"test most likely read the wrong cell; this does not count against the claim.")
         if cmp.match_status in CONTRA and self.corrected_from(cmp.test_id) is not None:
             confirm = (" This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does "
                        "not count against the claim.")
@@ -122,7 +142,7 @@ class FactBook:
         """A failed comparison the blind re-check withdrew, shown next to the corrected test when there is one."""
         receipt = self.receipt(cmp.receipt_run_id)
         scale = receipt.computed_metadata.get("scale", "raw") if receipt and rv.unit == "percent" else "raw"
-        core = f"recomputed {fmt_value(cmp.recomputed_value, scale)}, which {PHRASE[cmp.match_status]} {rv.text!r}"
+        core = f"recomputed {fmt_value(cmp.recomputed_value, scale)}, which {phrase(cmp.match_status, rv)} {rv.text!r}"
         defect = r.defect.strip().rstrip(".")
         if r.outcome == "schema_insufficient":
             why, short = "the supplied files cannot support a faithful recomputation", ""
@@ -180,7 +200,11 @@ def data_and_code_items(book: FactBook) -> dict[str, list[Assertion]]:
     out: dict[str, list[Assertion]] = {"verified": [], "failed": [], "could_not_be_run": []}
     ex = book.execution
     if ex is not None:
-        for rv, cmp in ex.pairs():
+        pairs = ex.pairs()
+        # a test that matched one printed value ran and was compared: its other bindings, set aside as describing
+        # another quantity, are not "could not be run" entries
+        matched = {cmp.test_id for _, cmp in pairs if cmp.match_status in MATCH or cmp.match_status == COMPATIBLE}
+        for rv, cmp in pairs:
             if rv.role == "original":
                 continue
             r = ex.withdrawn(cmp)
@@ -193,13 +217,16 @@ def data_and_code_items(book: FactBook) -> dict[str, list[Assertion]]:
                 key = "verified"
             elif cmp.match_status in CONTRA:
                 key = "failed"
+            elif cmp.test_id in matched:
+                continue
             else:
                 key = "could_not_be_run"
             a = book.comparison("D", rv, cmp) if key != "could_not_be_run" else book.uncompared("D", rv, cmp)
             if a:
                 out[key].append(a)
+        variants = {v.test_id for v in ex.threshold_tests}  # threshold variants matter only when one is used
         for r in ex.receipts:
-            if r.status != "ok":
+            if r.status != "ok" and r.test_id not in variants:
                 a = book.failed_receipt("D", r)
                 if a:
                     out["could_not_be_run"].append(a)
@@ -217,7 +244,7 @@ def data_and_code_items(book: FactBook) -> dict[str, list[Assertion]]:
 
 def claim_facts(book: FactBook, a: ClaimAssessment) -> list[Assertion]:
     facts = []
-    for rv, cmp in a.matches + a.compatible + a.contradictions + a.unconfirmed + a.coverage:
+    for rv, cmp in a.matches + a.compatible + a.contradictions + a.outside + a.systematic + a.assumed + a.unconfirmed + a.coverage:
         f = book.comparison(f"A{a.claim_id}.", rv, cmp)
         if f:
             facts.append(f)
@@ -253,6 +280,17 @@ def documented_problems(book: FactBook, assessments: list[ClaimAssessment]) -> l
             a = book.comparison("P", rv, cmp)
             if a:
                 out.append(a.model_copy(update={"text": f"Estimator sensitivity, claim {ca.claim_id}: " + a.text}))
+        # discrepancies that do not decide the verdict are still problems of the paper or its files: listed, with why
+        # they are not counted as contradictions
+        caveats = ((ca.assumed, "the paper does not fix how this value is computed, so the test's procedure is an "
+                                "assumption"),
+                   (ca.systematic, "these values all differ from the recomputation by one shared factor"),
+                   (ca.outside, "this value is printed beside the claim, not in its statement"))
+        for pairs, why in caveats:
+            for rv, cmp in pairs:
+                a = book.comparison("P", rv, cmp)
+                if a:
+                    out.append(a.model_copy(update={"text": f"Unconfirmed discrepancy, claim {ca.claim_id} ({why}): " + a.text}))
     return out
 
 
@@ -281,7 +319,11 @@ def missing_information(book: FactBook, assessments: list[ClaimAssessment]) -> l
                           [c.anchor] + [cmp.receipt_run_id for _, cmp in (ca.matches + ca.contradictions + ca.compatible)[:2]],
                           "absence_of_evidence")
         elif ca.scope == "unassessable" and c.testable:
-            a = book.make("M", [f"No recomputation of claim {c.claim_id} could be built from the supplied files."],
+            rejected = [t for t in book.compiled.rejected_tests if t.claim_id == c.claim_id]
+            first = (rejected[0].errors[0].strip().rstrip(".")[:160] if rejected and rejected[0].errors else "")
+            variants = ([f"No recomputation of claim {c.claim_id} could be built from the supplied files: its "
+                         f"{len(rejected)} drafted test(s) were rejected by validation ({first})."] if first else [])
+            a = book.make("M", variants + [f"No recomputation of claim {c.claim_id} could be built from the supplied files."],
                           [c.anchor], "absence_of_evidence")
         elif ca.scope == "unassessable":
             reason = (c.not_testable_reason or "").strip().rstrip(".")
@@ -289,9 +331,21 @@ def missing_information(book: FactBook, assessments: list[ClaimAssessment]) -> l
             a = book.make("M", variants + [f"Claim {c.claim_id} cannot be tested with the supplied files."],
                           [c.anchor], "absence_of_evidence")
         elif ca.scope == "static_inspection":
-            a = book.make("M", [f"Claim {c.claim_id} could only be inspected, not recomputed: the tests or code for it did not run "
-                                f"or produced nothing comparable."],
-                          [c.anchor] + [r.run_id for r in ca.failed_receipts[:2]], "absence_of_evidence")
+            # say why, from the receipts: a test that ran is never said not to have run
+            variants, evidence = [], [c.anchor]
+            if ca.failed_receipts:
+                r0 = ca.failed_receipts[0]
+                ids = ", ".join(dict.fromkeys(r.test_id for r in ca.failed_receipts[:4]))
+                why = " ".join(str(r0.reason or r0.status).split())[:160]
+                variants.append(f"Claim {c.claim_id} could only be inspected, not recomputed: {ids} did not run ({r0.status}: {why}).")
+                evidence += [r.run_id for r in ca.failed_receipts[:2]]
+            elif ca.uncompared:
+                ids = ", ".join(dict.fromkeys(cmp.test_id for _, cmp in ca.uncompared[:4]))
+                variants.append(f"Claim {c.claim_id} could only be inspected, not recomputed: {ids} ran, but no result could be "
+                                f"compared with a printed value of the claim.")
+                evidence += [cmp.receipt_run_id for _, cmp in ca.uncompared[:2]]
+            a = book.make("M", variants + [f"Claim {c.claim_id} could only be inspected, not recomputed from the supplied files."],
+                          evidence, "absence_of_evidence")
         else:
             a = None
         if a:

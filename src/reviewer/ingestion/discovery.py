@@ -58,6 +58,7 @@ class DiscoveredFile:
     abs_path: Path
     kind: FileKind
     size_bytes: int
+    in_archive: bool = False  # extracted from a .zip the folder supplies (see ingestion/archives.py)
 
 
 @dataclass

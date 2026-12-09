@@ -1,8 +1,9 @@
 """Persisted evidence indexes and the anchor resolver.
 
 Pages, sheets, CSV records and R objects are materialized as anchors. Individual spreadsheet
-cells, text/code lines and R data slices are resolved on demand from the per-run cache or the
-source file, so a 2.6-million-cell workbook never has to become 2.6 million anchor objects.
+cells, CSV cells ('<paper>:<file>.csv!E3', record 3 of column E), text/code lines and R data slices
+are resolved on demand from the per-run cache or the source file, so a 2.6-million-cell workbook
+never has to become 2.6 million anchor objects.
 The citation linker calls `resolve()`: an ID that does not resolve does not exist.
 """
 
@@ -57,6 +58,7 @@ class EvidenceStore:
         self.cache = cache
         self._materialized = {a.anchor_id: a for idx in indexes.values() for a in idx.anchors}
         self._lines: dict[str, list[str]] = {}
+        self._records: dict[str, list[tuple[int, list[Any]]]] = {}
 
     @classmethod
     def load(cls, output_dir: Path) -> "EvidenceStore":
@@ -83,6 +85,8 @@ class EvidenceStore:
             return None
         locator = rest[len(source.source_path) + 1:]
         try:
+            if source.kind == "csv" and rest[len(source.source_path)] == "!":
+                return self._resolve_csv_cell(index, source, locator, anchor_id)
             if source.kind == "excel":
                 return self._resolve_cells(index, source, locator, anchor_id)
             if source.kind in ("csv", "doc", "code"):
@@ -100,7 +104,8 @@ class EvidenceStore:
     def _match_file(index: PaperEvidenceIndex, rest: str) -> SourceFile | None:
         best = None
         for f in index.files:
-            if rest.startswith(f.source_path + ":") and (best is None or len(f.source_path) > len(best.source_path)):
+            hit = rest.startswith(f.source_path + ":") or (f.kind == "csv" and rest.startswith(f.source_path + "!"))
+            if hit and (best is None or len(f.source_path) > len(best.source_path)):
                 best = f
         return best
 
@@ -134,10 +139,30 @@ class EvidenceStore:
         location = {"sheet": sheet, "start": cell_ref(*a), "end": cell_ref(*b), "values": [[str(v) for v in row] for row in values]}
         return self._anchor(index, source, anchor_id, "excel_cell", location, excerpt)
 
+    def _resolve_csv_cell(self, index, source, locator, anchor_id):
+        """One cell of a CSV table, addressed like a spreadsheet cell: E3 is column E of record 3 (the record
+        numbers the data manifest shows). It resolves to the cell's raw text, so a test can read it like any cell."""
+        from reviewer.ingestion.table_loader import read_csv_rows
+
+        cell = _parse_cell(locator)
+        if cell is None:
+            return None
+        key = f"{index.paper_id}:{source.source_path}"
+        if key not in self._records:
+            self._records[key] = read_csv_rows(source.on_disk(index.root_dir))[0]
+        records = self._records[key]
+        r, c = cell
+        if r >= len(records) or c >= len(records[r][1]):
+            return None
+        line, cells = records[r]
+        value = cells[c]
+        location = {"sheet": source.source_path, "start": locator, "end": locator, "values": [[str(value)]], "line": line}
+        return self._anchor(index, source, anchor_id, "excel_cell", location, str(value))
+
     def _file_lines(self, index, source) -> list[str]:
         key = f"{index.paper_id}:{source.source_path}"
         if key not in self._lines:
-            self._lines[key] = read_text_lines(Path(index.root_dir) / source.source_path)
+            self._lines[key] = read_text_lines(source.on_disk(index.root_dir))
         return self._lines[key]
 
     def _resolve_lines(self, index, source, locator, anchor_id):

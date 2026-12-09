@@ -2,7 +2,7 @@
 
 Judges bring their own key. Setting ONE of these is enough:
 
-    OPENAI_API_KEY                  -> OpenAI, gpt-6.2-sol (Chat Completions)
+    OPENAI_API_KEY                  -> OpenAI, gpt-6.2-sol (Chat Completions); gpt-6-luna is the budget option
     ANTHROPIC_API_KEY               -> Anthropic, claude-sonnet-5-5 (native Messages API, anthropic SDK)
     GEMINI_API_KEY or GOOGLE_API_KEY -> Google, gemini-4-hydrogen (Gemini's OpenAI-compatible endpoint)
     NEURALWATT_API_KEY              -> Neuralwatt, deepseek-v4.1-flash (the development provider)
@@ -30,8 +30,8 @@ Gemini: no response_format, no temperature; Anthropic: output_config.effort, no 
 still rejects a parameter (HTTP 400/422 naming it), the client drops or adapts it and remembers that for every later
 call. Any other error is raised unchanged.
 
-Rule 6(b): no call ever declares a tool, so no web search or external retrieval is possible; the model sees only the
-evidence we put in the prompt. Keys come from the environment or a local `.env` file, never from the repository.
+Rules 5(a) and 5(b): no call ever declares a tool, so no web search or external retrieval is possible (and so no
+other people's assessments of the paper can reach it); the model sees only the evidence we put in the prompt. Keys come from the environment or a local `.env` file, never from the repository.
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ import base64
 import hashlib
 import json
 import os
+import random
 import re
 import threading
 import time
@@ -52,7 +53,13 @@ from pydantic import BaseModel, ValidationError
 T = TypeVar("T", bound=BaseModel)
 ROLE_PREFIX = {"main": "REVIEWER_LLM", "cheap": "CHEAP", "vision": "VISION"}
 NO_REASONING = "none"
-MAX_RETRIES = 6  # SDK retries on 429/5xx/timeouts (honouring Retry-After): judges' keys may have low rate limits
+MAX_RETRIES = 3  # the SDK's own quick retries on 429/5xx/timeouts (honouring Retry-After); longer waits are below
+# Past the SDK's short retries, a rate limit (429; 503/529 overloaded) pauses every call to that provider: one shared
+# cooldown of 10, 20, 40, then 60 s (or the server's Retry-After), and the call tries again. A call gives up only
+# after RATE_LIMIT_WAIT_S of rate limiting: a slower review beats a degraded one.
+RATE_LIMIT_BASE_S = 10.0
+RATE_LIMIT_MAX_S = 60.0
+RATE_LIMIT_WAIT_S = 420.0
 # claim extraction and the blind re-check design every test: they get more reasoning than the other calls
 HIGH_STAKES = {"compile": "medium", "recheck": "medium"}
 
@@ -88,8 +95,12 @@ class Provider:
 PROVIDERS: dict[str, Provider] = {
     "openai": Provider(
         name="openai", key_envs=("OPENAI_API_KEY",), api="openai", base_url="https://api.openai.com/v1",
-        # gpt-6.2-sol: OpenAI's recommended starting point for most API work; reasoning models take
-        # max_completion_tokens and only the default temperature
+        # gpt-6.2-sol by default. Review quality outweighs cost (30 points against 10, and the rules reward speed and
+        # cost only "for the same quality"): on the five starter papers gpt-6-luna verified 9 of 29 claims, left 20
+        # unassessed and missed a printed statistic that does not follow from the paper's own numbers, at about
+        # $0.01 a paper; gpt-6.2-sol costs about $0.21-0.25 a paper. gpt-6-luna stays the documented budget option
+        # (REVIEWER_LLM_MODEL=gpt-6-luna). These reasoning models take max_completion_tokens and only the default
+        # temperature.
         models=("gpt-6.2-sol", "gpt-6.1-terra", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.1"),
         families=(r"gpt-(\d+)(?:\.(\d{1,2}))?-sol",),
         prices={"gpt-6.2-sol": (2.0, 10.0), "gpt-6.1-terra": (1.0, 5.0), "gpt-5.6-sol": (5.0, 30.0),
@@ -116,7 +127,7 @@ PROVIDERS: dict[str, Provider] = {
         prices={"gemini-4-hydrogen": (1.50, 7.50), "gemini-3.8-flash": (1.50, 7.50), "gemini-4-neon": (3.0, 15.0),
                 "gemini-4-carbon": (4.0, 20.0)},
         send_temperature=False, json_mode=False, effort="low", effort_by_kind=HIGH_STAKES, off_effort="minimal",
-        key_prefixes=("AIza",)),
+        key_prefixes=("AIza", "AQ.")),  # AQ.: the newer Google AI Studio key format
     "neuralwatt": Provider(
         name="neuralwatt", key_envs=("NEURALWATT_API_KEY",), api="openai", base_url="https://api.neuralwatt.com/v1",
         # the model defaults to "high" effort, which can use a whole 16k budget before answering; at "low" its re-check
@@ -172,7 +183,7 @@ def _effort(value: str | None) -> str | None:
 def _call_kind(purpose: str) -> str:
     """'recheck:retry:no-reasoning' -> 'recheck'; 'link:<paper>:entailment:retry' -> 'link:<paper>:entailment'."""
     parts = purpose.split(":")
-    while len(parts) > 1 and parts[-1] in ("retry", "no-reasoning", "adapted"):
+    while len(parts) > 1 and parts[-1] in ("retry", "no-reasoning", "adapted", "brief"):
         parts.pop()
     return ":".join(parts)
 
@@ -256,6 +267,8 @@ _UNAVAILABLE: set[tuple[str, str]] = set()  # (provider, model) refused during t
 _OVERRUNS: dict[tuple[str, str, str], int] = {}  # (provider, model, call type) -> papers whose reasoning used the budget
 RUN_OVERRUNS = 2  # after this many papers' calls of one type overran, later papers skip the expensive attempt
 _LOCK = threading.Lock()
+_COOLDOWN: dict[str, float] = {}  # provider -> time.monotonic() before which no request is sent
+_STREAK: dict[str, int] = {}  # provider -> rate limits in a row
 
 
 def reset_model_cache() -> None:
@@ -263,6 +276,39 @@ def reset_model_cache() -> None:
         _DISCOVERED.clear()
         _UNAVAILABLE.clear()
         _OVERRUNS.clear()
+        _COOLDOWN.clear()
+        _STREAK.clear()
+
+
+def _rate_limited(exc: Exception) -> bool:
+    """429 rate limit, 503 unavailable (Gemini's 'model overloaded') or 529 overloaded (Anthropic): wait and retry."""
+    return getattr(exc, "status_code", None) in (429, 503, 529) or type(exc).__name__ in ("RateLimitError", "OverloadedError")
+
+
+def _retry_after(exc: Exception) -> float | None:
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    try:
+        value = float(headers.get("retry-after")) if headers is not None and headers.get("retry-after") else None
+    except (TypeError, ValueError):
+        return None
+    return value if value is not None and 0 < value <= 300 else None
+
+
+def _note_rate_limit(provider: str, hint: float | None) -> float:
+    """Start (or extend) the provider's shared cooldown; returns its length in seconds."""
+    with _LOCK:
+        streak = _STREAK[provider] = _STREAK.get(provider, 0) + 1
+        delay = hint or min(RATE_LIMIT_MAX_S, RATE_LIMIT_BASE_S * 2 ** (streak - 1))
+        _COOLDOWN[provider] = max(_COOLDOWN.get(provider, 0.0), time.monotonic() + delay)
+    return delay
+
+
+def _wait_cooldown(provider: str) -> None:
+    """Sleep out the provider's cooldown, with a little jitter so waiting threads do not all resume at once."""
+    with _LOCK:
+        wait = _COOLDOWN.get(provider, 0.0) - time.monotonic()
+    if wait > 0:
+        time.sleep(wait + random.uniform(0, min(3.0, RATE_LIMIT_BASE_S / 3)))
 
 
 def _version(m: re.Match) -> tuple[int, ...]:
@@ -405,19 +451,33 @@ class _ProviderClient:
 
     def _finish(self, purpose: str, text: str, truncated: bool) -> str:
         if truncated:
-            raise RuntimeError(f"{purpose}: the reply was cut off at max_tokens={self._max_tokens} before it was complete")
+            raise ReplyCutOff(f"{purpose}: the reply was cut off at max_tokens={self._max_tokens} before it was complete")
         return text
 
     def _call(self, system: str, user: str, purpose: str, images: list[bytes] | None, json_mode: bool,
               effort: str | None) -> tuple[str, bool]:
-        for attempt in range(MAX_ADAPTATIONS + 1):
+        provider = self.config.provider or self.config.base_url or "default"
+        attempt, limited_since = 0, None
+        while True:
+            _wait_cooldown(provider)
             started = time.perf_counter()
             model = self.model
             try:
                 text, truncated, prompt_tokens, completion_tokens = self._request(system, user, images, json_mode, effort)
+                with _LOCK:
+                    _STREAK[provider] = 0
                 break
             except Exception as exc:
+                if _rate_limited(exc):
+                    limited_since = limited_since if limited_since is not None else started
+                    if time.perf_counter() - limited_since < RATE_LIMIT_WAIT_S:
+                        delay = _note_rate_limit(provider, _retry_after(exc))
+                        self.records.append(LLMCallRecord(purpose, model, None, None, round(time.perf_counter() - started, 2),
+                                                          False, f"{type(exc).__name__}: {str(exc)[:200]} [rate limited: "
+                                                          f"all calls pause {delay:.0f} s, then this one retries]"))
+                        continue
                 note = (self._adapt(exc) or self._next_model(exc)) if attempt < MAX_ADAPTATIONS else None
+                attempt += 1
                 self.records.append(LLMCallRecord(purpose, model, None, None, round(time.perf_counter() - started, 2), False,
                                                   f"{type(exc).__name__}: {str(exc)[:300]}" + (f" [adapted: {note}]" if note else "")))
                 if note is None:
@@ -612,12 +672,29 @@ def parse_json(text: str) -> Any:
         raise
 
 
-def complete_json(client: LLMClient, system: str, user: str, model_cls: type[T], *, purpose: str, retries: int = 1) -> T:
-    """Ask for JSON, validate it against `model_cls`; on failure resend once with the error."""
+class ReplyCutOff(RuntimeError):
+    """The reply ran past max_tokens at every effort the client tried."""
+
+
+def complete_json(client: LLMClient, system: str, user: str, model_cls: type[T], *, purpose: str, retries: int = 1,
+                  on_cutoff: str | None = None) -> T:
+    """Ask for JSON, validate it against `model_cls`; on failure resend once with the error. With `on_cutoff`, a reply
+    that ran past the output limit is asked for once more with that note (shorter), without using up a JSON retry."""
     prompt = user
     last: Exception | None = None
-    for attempt in range(retries + 1):
-        raw = client.complete(system, prompt, purpose=purpose if attempt == 0 else f"{purpose}:retry")
+    shortened = False
+    attempt = 0
+    while attempt <= retries:
+        try:
+            raw = client.complete(system, prompt, purpose=(purpose if attempt == 0 else f"{purpose}:retry")
+                                  + (":brief" if shortened else ""))
+        except ReplyCutOff:
+            if on_cutoff is None or shortened:
+                raise
+            shortened = True
+            prompt = user + "\n\n" + on_cutoff
+            continue
+        attempt += 1
         try:
             return model_cls.model_validate(parse_json(raw))
         except (json.JSONDecodeError, ValidationError) as exc:

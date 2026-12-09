@@ -6,7 +6,9 @@
 --input is either a collection (one folder per paper) or a single paper folder (paper.pdf, README.md,
 data/, supplements/); a single folder is reviewed as a one-paper collection named after the folder.
 
-Writes dossiers/<paper_id>.json and .md, collection_summary.json and .md, and run_report.json.
+Writes dossiers/<paper_id>.json and .md, collection_summary.json and .md, run_report.json, and report.html (one
+self-contained page with every verdict and the evidence behind each citation; `uv run review-report <output dir>`
+rebuilds it from a finished run).
 """
 
 from __future__ import annotations

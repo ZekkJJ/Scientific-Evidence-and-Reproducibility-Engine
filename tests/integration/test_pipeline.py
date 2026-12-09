@@ -63,6 +63,10 @@ def test_full_run_writes_every_output(collection, tmp_path):
     assert any("already applied" in a.text for a in beta.data_and_code_check.verified)  # resolved erratum
     CollectionSummary.model_validate_json((tmp_path / "collection_summary.json").read_text(encoding="utf-8"))
     assert (tmp_path / "collection_summary.md").exists()
+    page = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert all(f'id="{pid}"' in page for pid in (ALPHA, BETA)) and 'id="collection"' in page
+    assert page.count('class="badge bad">Contradicted</span>') == 1 and page.count('class="badge ok">Verified</span>') == 5
+    assert "Checks behind this verdict" in page and "<mark>" in page
     # telemetry
     assert rep["tokens"]["prompt"] > 0 and rep["llm_usage"]["routed-test"]["calls"] >= 7
     assert {"ingest", "collection"} <= set(rep["stage_seconds"])

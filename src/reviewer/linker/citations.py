@@ -9,6 +9,9 @@
 5. its quote, if given, occurs in a cited anchor (fuzzy only on OCR/vision pages, strict elsewhere);
 6. every number in its text is printed at a cited anchor or equals (within print rounding, allowing
    percent/proportion conversion) a value recorded in a cited receipt or its comparison.
+
+`absence_errors` adds a narrow check for LLM-written statements that a cited page or file lacks something
+(see its comment), and `focused_excerpt` shows a long page around what it is cited for.
 """
 
 from __future__ import annotations
@@ -148,6 +151,196 @@ def check_assertion(a: Assertion, ctx: LinkContext, *, check_numbers: bool = Tru
         if bad:
             errors.append(f"numbers not found in the cited evidence: {', '.join(bad[:5])}")
     return errors
+
+
+# ---------------------------------------------------------------- absence assertions
+#
+# "p17 does not report the 4.6% rate", "the page shows model definitions rather than the quoted values": an
+# assertion that a cited page or file LACKS something. The quote and number checks above cannot catch a false one
+# (its quote really is on the page), so it is checked against the anchor's full text: it fails when the numbers it
+# calls missing are printed there, or when it calls the claim's values missing and the claim's verified quote is
+# there. A statement about "the p17 excerpt" or "the evidence catalogue" describes what the review was shown, not the
+# paper, and fails too, as does any absence statement about an excerpt.
+# Deliberately narrow: only the noun phrase right after (or, for passives, right before) the absence words counts,
+# and only decimals and percentages count as "numbers called missing" (counts such as "12 participants" do not).
+
+_VERB = r"(?:contain|report|show|include|list|print|present|give|provide|state|mention|display)"
+_POST_CUE = re.compile(
+    rf"\b(?:do(?:es)?\s+not|do(?:es)?n['’]t|did\s+not|didn['’]t|never)\s+(?:\w+ly\s+)?{_VERB}s?\b"
+    r"|\b(?:contains|reports|shows|includes|lists|prints|gives|provides|displays)\s+no\b"
+    r"|\black(?:s|ing)?\b"
+    rf"|\b{_VERB}s?\b[^.;:,]{{0,80}}?\b(?:rather\s+than|instead\s+of)\b", re.I)
+_PRE_CUE = re.compile(r"\b(?:is|are|was|were)\s+not\s+(?:shown|reported|printed|given|provided|listed|stated|presented|displayed)\b",
+                      re.I)
+_LOCATION = re.compile(r"\bp\.?\s?\d+\b|\b(?:pages?|excerpts?|tables?|figures?|fig|files?|csv|sheets?|spreadsheets?|workbooks?|"
+                       r"code|scripts?|supplement\w*|appendix|appendices|readme|notice|documents?|sections?|paper|manuscript|"
+                       r"article|text)\b", re.I)
+_CLAUSE_END = re.compile(r"[.;:,!?](?=\s|$)|\b(?:but|although|though|whereas|while|yet|and|or|because|which|that|so)\b", re.I)
+_PREPOSITION = re.compile(r"\b(?:for|of|in|on|at|with|from|to|by|about|around|near|between|under|over|per|vs|versus|across|"
+                          r"within|after|before|during|than|among|via)\b", re.I)
+_INTERVAL = re.compile(r"\b\d+(?:\.\d+)?\s*%\s*(?:confidence|credible|prediction|uncertainty|tolerance|ci|cri|pi|hdi|hpd)\b", re.I)
+_VALUE_TOKEN = re.compile(r"\d[\d,]*\.\d+(?:\s*%)?|\d+(?:\.\d+)?\s*%")
+_CLAIM_REF = re.compile(r"\b(?:quoted|claimed|reported|stated|printed|cited|claim['’]?s|these|those)\b", re.I)
+_VALUE_NOUN = re.compile(r"\b(?:values?|numbers?|figures?|results?|estimates?|rates?|prices?|statistics?|percentages?|"
+                         r"proportions?|amounts?|outputs?|findings?)\b", re.I)
+_EXCERPT = re.compile(r"\bexcerpts?\b", re.I)
+# the review's own view of the evidence ("the p17 excerpt", "the code excerpt shown in the catalogue"), never the paper's
+_META_VIEW = re.compile(r"\bp\.?\s?\d+\s+excerpts?\b|\b(?:page|code|cited|file|table)\s+excerpts?\b"
+                        r"|\bexcerpts?\s+(?:shown|supplied|given|provided|available)\b|\bevidence\s+catalogue\b"
+                        r"|\b(?:shown|supplied|given|provided|listed)\s+(?:in|by)\s+the\s+catalogue\b", re.I)
+_SENTENCE_END = re.compile(r"(?<=[.!?;])\s+")
+TABLE_TYPES = ("csv", "excel_sheet", "excel_cell", "rdata_object")  # their full text is a sea of numbers
+
+
+def _head(text: str) -> str:
+    """The noun phrase at the start of `text`: up to the first clause boundary or preposition."""
+    cut = len(text)
+    for rx in (_CLAUSE_END, _PREPOSITION):
+        m = rx.search(text)
+        if m:
+            cut = min(cut, m.start())
+    return text[:cut].strip()
+
+
+def absence_phrases(sentence: str) -> list[str]:
+    """What a sentence says is missing: the noun phrase after 'does not report / lacks / ... rather than', or before
+    'is not shown / reported'. Empty when the sentence is not an absence statement."""
+    out = [_head(sentence[m.end():]) for m in _POST_CUE.finditer(sentence)]
+    for m in _PRE_CUE.finditer(sentence):
+        before = sentence[:m.start()]
+        starts = [b.end() for b in _CLAUSE_END.finditer(before)]
+        out.append(_head(before[starts[-1]:] if starts else before))
+    return [p for p in out if p]
+
+
+def full_text(anchor: EvidenceAnchor, store: EvidenceStore) -> str:
+    """An anchor's whole text: a page's text, or every line of a whole text or code file (its own excerpt is only a
+    preview). Other anchors (tables, cells, receipts' inputs) keep their excerpt."""
+    if (anchor.source_type in ("doc_text", "code_line") and anchor.anchor_id == f"{anchor.paper_id}:{anchor.source_path}"
+            and anchor.paper_id in store.indexes):
+        index = store.indexes[anchor.paper_id]
+        source = next((f for f in index.files if f.source_path == anchor.source_path), None)
+        if source is not None:
+            try:
+                return "\n".join(store._file_lines(index, source))[:MAX_EXCERPT * 5]
+            except (OSError, ValueError):
+                pass
+    return anchor.content_excerpt or ""
+
+
+def _value_tokens(text: str) -> list[str]:
+    """Decimals and percentages printed in `text` (not interval levels such as '95% CI', not small integer
+    percentages such as '5%', which pages print for many reasons)."""
+    out = []
+    for t in _VALUE_TOKEN.findall(_INTERVAL.sub(" ", text)):
+        nums = printed_numbers(t)
+        if nums and not all(h >= 0.5 and abs(v) <= 10 for v, h in nums):
+            out.append(t.strip())
+    return out
+
+
+def _printed_in(token: str, pool: list[float]) -> bool:
+    cands = pool + [p * 100 for p in pool if abs(p) <= 1.0] + [p / 100 for p in pool]
+    for v, half in printed_numbers(token):
+        tol = half * (1 + 1e-9) + 1e-12 * max(1.0, abs(v))
+        if any(abs(abs(v) - abs(c)) <= tol for c in cands):
+            return True
+    return False
+
+
+def absence_errors(a: Assertion, ctx: LinkContext, claim_quotes: Iterable[str] = ()) -> list[str]:
+    """Reasons an assertion that a cited page or file lacks something is false (see the comment above)."""
+    from reviewer.evidence.quotes import is_fuzzy
+    from reviewer.textnorm import contains, normalize
+
+    if a.text and _META_VIEW.search(normalize(a.text)):
+        return ["it describes the review's own excerpt of the evidence, not the paper or its files (an excerpt is only a "
+                "short window of a longer page or file)"]
+    anchors = [x for e in a.evidence_ids if e not in ctx.receipts and (x := ctx.store.resolve(e)) is not None]
+    if not anchors or not a.text:
+        return []
+    texts: list[tuple[EvidenceAnchor, str]] | None = None
+    quotes = [q for q in claim_quotes if q and _value_tokens(q)]
+    for sentence in _SENTENCE_END.split(normalize(a.text)):
+        phrases = absence_phrases(sentence)
+        if not phrases:
+            continue
+        if _EXCERPT.search(sentence):
+            return ["it says an excerpt lacks something: assertions must describe the paper and its files, and an "
+                    "excerpt is only a short window of a longer page or file"]
+        if not _LOCATION.search(sentence):
+            continue
+        if texts is None:
+            texts = [(x, full_text(x, ctx.store)) for x in anchors]
+        pool = [v for x, t in texts if x.source_type not in TABLE_TYPES for v, _ in printed_numbers(t)]
+        for phrase in phrases:
+            present = [t for t in _value_tokens(phrase) if _printed_in(t, pool)]
+            if present:
+                return [f"it says {', '.join(present[:3])} is missing, but the cited evidence prints it"]
+            if quotes and _CLAIM_REF.search(phrase) and _VALUE_NOUN.search(phrase):
+                if any(contains(t, q, fuzzy=is_fuzzy(x)) for q in quotes for x, t in texts):
+                    return ["it says the claim's values are missing, but the cited evidence prints the claim's verified "
+                            "quote with them"]
+    return []
+
+
+PAGE_WINDOW = 500
+MAX_PAGE_WINDOWS = 3
+
+
+def _focus_position(low: str, focus: str) -> tuple[int, int]:
+    """(position, length) of `focus` in the normalized, case-folded page text `low`, or (-1, 0)."""
+    from reviewer.textnorm import normalize
+
+    f = normalize(focus).casefold()
+    if not f:
+        return -1, 0
+    if len(f) <= 24:  # a printed value such as '4.6%': whole numbers only, so '4.6' does not hit '14.6'
+        lead = r"(?<![\d.])" if f[0].isdigit() else ""
+        tail = r"(?![\d])" if f[-1].isdigit() else ""
+        m = re.search(lead + re.escape(f) + tail, low)
+        return (m.start(), len(f)) if m else (-1, 0)
+    for probe in (f[:60], f[:30], f[:15]):
+        pos = low.find(probe)
+        if pos != -1:
+            return pos, len(probe)
+    return -1, 0
+
+
+def focused_excerpt(eid: str, ctx: LinkContext, focuses: Iterable[str], window: int = PAGE_WINDOW,
+                    max_windows: int = MAX_PAGE_WINDOWS, fallback_width: int = 350) -> str:
+    """A view of a long page built around what it is cited for: up to `max_windows` windows of about `window`
+    characters, one around each focus text (claim quotes first, then printed values) that an earlier window does not
+    already show, joined with ' [...] '. Without any focus found, the page start (`fallback_width` characters)."""
+    from reviewer.textnorm import normalize
+
+    anchor = ctx.store.resolve(eid)
+    if anchor is None:
+        return "(does not exist)"
+    text = normalize(anchor.content_excerpt or "")
+    if len(text) <= window * max_windows:
+        return text
+    low = text.casefold()
+    spans: list[list[int]] = []
+    for focus in focuses:
+        if len(spans) >= max_windows:
+            break
+        pos, n = _focus_position(low, focus or "")
+        if pos == -1 or any(s <= pos and pos + min(n, 40) <= e for s, e in spans):
+            continue
+        start = max(0, min(pos - window // 4, len(text) - window))
+        spans.append([start, start + window])
+    if not spans:
+        return text[:fallback_width] + " [...]"
+    spans.sort()
+    merged = [spans[0]]
+    for s, e in spans[1:]:
+        if s <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], e)
+        else:
+            merged.append([s, e])
+    body = " [...] ".join(text[s:e] for s, e in merged)
+    return ("[...] " if merged[0][0] > 0 else "") + body + (" [...]" if merged[-1][1] < len(text) else "")
 
 
 def evidence_excerpt(eid: str, ctx: LinkContext, focus: str | None = None, width: int = 900) -> str:

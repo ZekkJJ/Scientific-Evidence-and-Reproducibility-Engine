@@ -495,8 +495,12 @@ NEW_SPECS = [
 
 def test_catalogue_lists_every_new_operator_and_field():
     cat = operator_catalogue()
-    for needle in ("linear_regression(outcome: str, predictor: str, covariates?: [str], intercept?: bool, se_type?: classical|hc1",
-                   "coefficient|std_error|t_statistic|p_value|intercept|r_squared|adj_r_squared|n",
+    for needle in ("linear_regression(outcome: str, predictor: str, covariates?: [str], categorical?: [str]",
+                   "intercept?: bool, se_type?: classical|hc1",
+                   "coefficient|std_error|t_statistic|p_value|ci_lower|ci_upper|f_statistic|f_p_value|intercept|r_squared|adj_r_squared|n",
+                   "logistic_regression(outcome: str, event?: any, predictor: str, covariates?: [str]",
+                   "odds_ratio|or_ci_lower|or_ci_upper|coefficient|std_error|z_statistic|p_value|n",
+                   "method: chi2|fisher|mantel_haenszel",
                    "classification_metrics(true_column: str, predicted_column: str, positive_label: any",
                    "accuracy|precision|recall|sensitivity|specificity|npv|f1|balanced_accuracy|tp|fp|tn|fn",
                    "paired_test(column_a: str, column_b: str, method: ttest_paired|wilcoxon",
@@ -527,11 +531,8 @@ def test_validator_rejects_unknown_columns_in_new_fields(store, operation, sheet
     assert any(needle in e for e in errors), errors
 
 
-def test_validator_requires_qualifier_policy_for_numeric_but_not_label_operators(store):
-    check = lambda op, sheet, params: SpecValidator(store, PID).validate(spec(op, sheet, params, qualifier_policy=None))  # noqa: E731
+def test_validator_needs_no_qualifier_policy_when_no_column_holds_qualified_cells(store):
+    # these sheets hold numbers, blanks and 'NA' only: no qualified (censored) cell, so every policy, and none, computes
+    # the same result. Columns that do hold qualified cells still need one (test_audit_fixes, test_execution).
     for op, sheet, params in NEW_SPECS:
-        errors = check(op, sheet, params)
-        if op == "classification_metrics":
-            assert errors == []
-        else:
-            assert any("qualifier_policy is required" in e for e in errors), (op, errors)
+        assert SpecValidator(store, PID).validate(spec(op, sheet, params, qualifier_policy=None)) == [], op

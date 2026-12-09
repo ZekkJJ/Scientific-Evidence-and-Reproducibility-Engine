@@ -56,7 +56,7 @@ def test_reviewer_llm_provider_forces_one_of_several_keys(monkeypatch):
 
 
 @pytest.mark.parametrize(("key", "provider"), [
-    ("sk-ant-api03-test", "anthropic"), ("AIzaSyTest", "gemini"), ("sk-proj-test", "openai")])
+    ("sk-ant-api03-test", "anthropic"), ("AIzaSyTest", "gemini"), ("AQ.Ab8Test", "gemini"), ("sk-proj-test", "openai")])
 def test_a_bare_key_is_matched_to_its_provider_by_format(monkeypatch, key, provider):
     monkeypatch.setenv("REVIEWER_LLM_API_KEY", key)
     cfg = LLMConfig.from_env("main")
@@ -320,3 +320,45 @@ def test_anthropic_refusal_is_an_error_not_an_empty_answer(monkeypatch):
     c = anthropic_client(monkeypatch, server)
     with pytest.raises(RuntimeError, match="refusal"):
         c.complete("s", "u", purpose="adjudicate")
+
+
+# ---------------------------------------------------------------- rate limits
+
+
+def _fast_rate_limits(monkeypatch, wait_s: float = 30.0):
+    from reviewer import llm as llm_mod
+
+    monkeypatch.setattr(llm_mod, "RATE_LIMIT_BASE_S", 0.01)
+    monkeypatch.setattr(llm_mod, "RATE_LIMIT_MAX_S", 0.02)
+    monkeypatch.setattr(llm_mod, "RATE_LIMIT_WAIT_S", wait_s)
+    return llm_mod
+
+
+def test_a_rate_limited_call_waits_and_retries_instead_of_failing(monkeypatch):
+    _fast_rate_limits(monkeypatch)
+    replies = [httpx.Response(429, json={}), httpx.Response(503, json={"error": {"message": "model overloaded"}})]
+    server = ChatServer(["gpt-6.2-sol"], lambda body: replies.pop(0) if replies else completion(model=body["model"]))
+    c = chat_client(monkeypatch, "openai", server)
+    assert c.complete("sys", "user", purpose="compile") == OK_JSON
+    assert [r.ok for r in c.records] == [False, False, True]
+    assert all("rate limited" in r.error for r in c.records[:2]) and c.adaptations == []
+
+
+def test_a_call_gives_up_after_the_rate_limit_budget(monkeypatch):
+    _fast_rate_limits(monkeypatch, wait_s=0.1)
+    server = ChatServer(["gpt-6.2-sol"], lambda body: httpx.Response(429, json={}))
+    c = chat_client(monkeypatch, "openai", server)
+    with pytest.raises(Exception) as err:
+        c.complete("sys", "user", purpose="adjudicate")
+    assert "429" in str(err.value) and len(server.bodies) >= 2
+
+
+def test_rate_limits_pause_every_call_to_the_provider_with_growing_waits(monkeypatch):
+    llm_mod = _fast_rate_limits(monkeypatch)
+    monkeypatch.setattr(llm_mod, "RATE_LIMIT_BASE_S", 10.0)
+    monkeypatch.setattr(llm_mod, "RATE_LIMIT_MAX_S", 60.0)
+    waits = [llm_mod._note_rate_limit("gemini", None) for _ in range(5)]
+    assert waits == [10.0, 20.0, 40.0, 60.0, 60.0]
+    assert llm_mod._note_rate_limit("gemini", 7.0) == 7.0  # the server's Retry-After wins
+    assert llm_mod._COOLDOWN["gemini"] > llm_mod.time.monotonic() + 50  # shared: every thread waits it out
+    assert "openai" not in llm_mod._COOLDOWN  # other providers are not paused

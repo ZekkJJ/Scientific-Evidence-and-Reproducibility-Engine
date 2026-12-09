@@ -30,6 +30,7 @@ from reviewer.evidence.models import (
     sheet_anchor_id,
 )
 from reviewer.evidence.store import FILE_SOURCE_TYPE, EvidenceStore, save_index, write_json
+from reviewer.ingestion.archives import expand_archives
 from reviewer.ingestion.cache import RunCache
 from reviewer.ingestion.discovery import COLLECTION_ID, Collection, DiscoveredFile, Paper, discover, sha256_file
 from reviewer.ingestion.formats import frame_format, unreadable_reason
@@ -211,7 +212,8 @@ def _ingest_files(pid: str, root: Path, files: list[DiscoveredFile], hashes: dic
 
     return PaperEvidenceIndex(
         paper_id=pid, root_dir=str(root), main_pdf=main_pdf,
-        files=[SourceFile(source_path=f.source_path, kind=f.kind, size_bytes=f.size_bytes, sha256=hashes[f.abs_path]) for f in files],
+        files=[SourceFile(source_path=f.source_path, kind=f.kind, size_bytes=f.size_bytes, sha256=hashes[f.abs_path],
+                          disk_path=str(f.abs_path) if f.in_archive else None) for f in files],
         anchors=anchors, qualified_cells=cells, warnings=warnings,
     )
 
@@ -225,12 +227,21 @@ def select_papers(collection: Collection, only: str | list[str] | None) -> Colle
     return Collection(root=collection.root, papers=papers, collection_files=collection.collection_files)
 
 
+def _open_archives(paper: Paper, dest: Path) -> list[str]:
+    """Data members of the paper's .zip files join its files; a failure here never stops the paper."""
+    try:
+        return expand_archives(paper, dest)
+    except Exception as exc:  # noqa: BLE001 - the paper is reviewed without its archives
+        return [f"archives not opened: {type(exc).__name__}: {exc}"]
+
+
 def ingest_collection(input_dir: str | Path, output_dir: str | Path, max_workers: int | None = None,
                       only: str | list[str] | None = None) -> IngestResult:
     started = time.perf_counter()
     out = Path(output_dir)
     collection = select_papers(discover(input_dir), only)
     cache = RunCache(out / ".cache")
+    archive_notes = {p.paper_id: _open_archives(p, cache.base / "archives") for p in collection.papers}
     groups: list[tuple[str, Path, list[DiscoveredFile], str | None]] = [
         (p.paper_id, p.root, p.files, p.main_pdf) for p in collection.papers
     ]
@@ -257,6 +268,7 @@ def ingest_collection(input_dir: str | Path, output_dir: str | Path, max_workers
             except Exception as exc:
                 index = PaperEvidenceIndex(paper_id=pid, root_dir=str(root), main_pdf=main_pdf,
                                            warnings=[f"paper ingestion failed: {type(exc).__name__}: {exc}"])
+            index.warnings.extend(archive_notes.get(pid, []))
             # restore discovery order of files for stable output
             index.files.sort(key=lambda s: [f.source_path for f in files].index(s.source_path))
             indexes[pid] = index

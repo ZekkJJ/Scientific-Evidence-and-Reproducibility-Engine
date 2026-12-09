@@ -26,7 +26,7 @@ from reviewer.evidence.quotes import PAGE_TYPES
 from reviewer.evidence.store import EvidenceStore
 from reviewer.linker.citations import LinkContext, check_assertion, evidence_excerpt
 from reviewer.llm import LLMClient, complete_json
-from reviewer.textnorm import normalize
+from reviewer.textnorm import normalize, printed_numbers
 
 ACCESSION = re.compile(r"\b(GSE\d{3,}|GSM\d{3,}|SRP\d{4,}|SRR\d{4,}|PRJNA\d{3,}|PRJEB\d{3,}|phs\d{6}(?:\.v\d+)?|"
                        r"EGA[SD]\d{8,}|E-MTAB-\d+|E-GEOD-\d+|syn\d{6,}|NCT\d{8})\b")
@@ -120,6 +120,8 @@ Sections
 Every assertion: {"text": str, "evidence_ids": [ids from the catalogue], "evidence_role": "direct_measurement" |
 "method_definition" | "computed_receipt" | "erratum_notice" | "absence_of_evidence", "quote": verbatim text from the
 first cited excerpt or null}. Use only numbers printed in the cited evidence. Empty lists are fine.
+Assertions describe the papers and their files, never "the excerpt" or "the catalogue": a catalogue entry is only the
+start of a longer page or file, so never say a page or file lacks something because its excerpt does not show it.
 Reply with JSON only: {"conflicting_findings": [...], "shared_data": [...], "shared_topics": [...],
 "further_evidence_needed": [...]}"""
 
@@ -199,6 +201,120 @@ def _digest(d: PaperDossier) -> dict[str, Any]:
             "recommendation": d.recommendation.decision}
 
 
+# ---------------------------------------------------------------- quotes (a sentence that says what the assertion says)
+
+_SECTION_WORDS = {"abstract", "introduction", "background", "methods", "method", "materials", "results", "discussion",
+                  "conclusion", "conclusions", "references", "acknowledgements", "acknowledgments", "supplementary",
+                  "appendix", "keywords", "funding", "contents", "correction", "erratum", "corrigendum", "retraction"}
+_STOP = set("""about above after again against also among another because been before being below between both could
+does doing down during each either every from further have having here into itself just more most much must need only other
+over same should since some such than that their them then there these they this those through under until upon very were
+what when where which while whom whose will with within without would your paper papers study studies data shows show shown
+report reports reported using used based whether""".split())
+_TOKEN = re.compile(r"[^\W_]+(?:['\-][^\W_]+)*")
+_ID_TOKEN = re.compile(r"_|:[^\s]")  # paper IDs and anchor IDs, not words of the assertion
+_TERMINAL = re.compile(r"[.!?][\"'”’)\]]*$")
+MAX_QUOTE_CHARS = 500
+
+
+def _content_words(text: str) -> set[str]:
+    """Distinctive lower-case words (paper IDs and other underscore tokens removed, a plural 's' dropped)."""
+    text = " ".join(t for t in normalize(text).split() if not _ID_TOKEN.search(t))
+    out = set()
+    for w in _TOKEN.findall(text):
+        w = w.casefold().removesuffix("'s").removesuffix("’s")
+        if len(w) < 4 or w in _STOP or not any(ch.isalpha() for ch in w):
+            continue
+        out.add(w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w)
+    return out
+
+
+def _numbers(text: str) -> set[float]:
+    """Printed numbers worth matching: not small integers (item numbers) or years."""
+    text = " ".join(t for t in normalize(text).split() if not _ID_TOKEN.search(t))
+    out = set()
+    for v, half in printed_numbers(text):
+        if half >= 0.5 and (abs(v) <= 10 or (1900 <= abs(v) <= 2100 and float(v).is_integer())):
+            continue
+        out.add(round(abs(v), 9))
+    return out
+
+
+def _heading_line(line: str, title: str) -> bool:
+    """A title, heading, running header or link line: never quotable, and never part of a quoted sentence."""
+    s = normalize(line)
+    if not s:
+        return True
+    low = s.casefold()
+    words = s.split()
+    if "http" in low or "doi.org" in low or low.startswith("doi"):
+        return True
+    if title and len(words) >= 2 and low in title:
+        return True  # a line of the paper's own title
+    if _TERMINAL.search(s) or len(words) > 15:
+        return False
+    if s.isupper() and sum(ch.isalpha() for ch in s) > 3:
+        return True
+    if len(words) <= 4 and words[0].strip(":.").casefold() in _SECTION_WORDS:
+        return True
+    if re.match(r"^\d+(?:\.\d+)*\.?\s+[A-Z]", s) and len(words) <= 10:
+        return True  # a numbered section heading
+    long = [w for w in words if len(w) > 3 and w[0].isalpha()]
+    return bool(long) and sum(w[0].isupper() for w in long) / len(long) >= 0.6
+
+
+def page_sentences(text: str, title: str = "", first_page: bool = False) -> list[str]:
+    """Whole sentences of a page, never crossing a title or heading line. On a document's first page the opening
+    lines before the body (title, authors, notice header) count as headings too."""
+    from reviewer.evidence.quotes import sentences
+
+    lines = (text or "").splitlines()
+    heading = [_heading_line(ln, title) for ln in lines]
+    if first_page:
+        for k, ln in enumerate(lines):
+            s = normalize(ln)
+            if s and (_TERMINAL.search(s) or len(s.split()) > 12):
+                break
+            heading[k] = True
+    out: list[str] = []
+    block: list[str] = []
+    for ln, is_head in list(zip(lines, heading)) + [("", True)]:
+        if is_head:
+            if block:
+                out += sentences("\n".join(block))
+            block = []
+        else:
+            block.append(ln)
+    return [s for s in out if 5 <= len(s.split()) and len(s) <= MAX_QUOTE_CHARS and _TERMINAL.search(s)
+            and (s[0].isupper() or s[0].isdigit() or s[0] in "(\"“")]
+
+
+def pick_quote(a: Assertion, ctx: LinkContext, titles: dict[str, str] | None = None) -> Assertion:
+    """The quote of a collection-summary assertion is the sentence on a cited page that shares the most content words
+    and numbers with the assertion (numbers count double), with at least one in common; never a title or heading
+    line. With no such sentence the quote is dropped rather than kept unrelated. Assertions that cite no page keep
+    theirs."""
+    from reviewer.evidence.quotes import quote_in
+
+    pages = [x for e in a.evidence_ids if e not in ctx.receipts and (x := ctx.store.resolve(e)) is not None
+             and x.source_type in PAGE_TYPES]
+    if not pages or (not a.quote and a.evidence_role == "absence_of_evidence"):
+        return a
+    words, numbers = _content_words(a.text), _numbers(a.text)
+    best: tuple[int, int, int, str] | None = None
+    for page in pages:
+        title = normalize((titles or {}).get(page.paper_id, "")).casefold()
+        for s in page_sentences(page.content_excerpt, title, first_page=page.location.get("page") == 1):
+            shared = len(words & _content_words(s)) + 2 * len(numbers & _numbers(s))
+            if not shared or not quote_in(page, s):
+                continue
+            key = (shared, int(bool(a.quote) and normalize(a.quote).casefold() in s.casefold()), -len(s), s)
+            if best is None or key[:3] > best[:3]:
+                best = key
+    quote = best[3] if best else None
+    return a if quote == a.quote else a.model_copy(update={"quote": quote})
+
+
 def generate_collection(dossiers: list[PaperDossier], signals: list[SharedSignal], ctx: LinkContext,
                         llm: LLMClient) -> CollectionResult:
     """One LLM call; raises on failure (the caller falls back to `deterministic_collection`)."""
@@ -215,6 +331,7 @@ def generate_collection(dossiers: list[PaperDossier], signals: list[SharedSignal
     draft = complete_json(llm, COLLECTION_SYSTEM, json.dumps(payload, ensure_ascii=False, indent=1, default=str),
                           CollectionDraft, purpose="collection")
     allowed = {c["id"] for c in catalogue}
+    titles = {d.paper_id: d.title for d in dossiers if d.title}
     sections: dict[str, list[Assertion]] = {}
     for name, prefix in SECTION_PREFIX.items():
         items = []
@@ -224,8 +341,8 @@ def generate_collection(dossiers: list[PaperDossier], signals: list[SharedSignal
                 continue
             role = da.evidence_role if da.evidence_role in ("direct_measurement", "method_definition", "computed_receipt",
                                                             "erratum_notice", "absence_of_evidence") else "direct_measurement"
-            items.append(Assertion(assertion_id=f"{prefix}{n}", text=da.text.strip(), evidence_ids=ev,
-                                   evidence_role=role, quote=da.quote or None))
+            items.append(pick_quote(Assertion(assertion_id=f"{prefix}{n}", text=da.text.strip(), evidence_ids=ev,
+                                              evidence_role=role, quote=da.quote or None), ctx, titles))
         sections[name] = items
     cs = CollectionSummary(paper_ids=[d.paper_id for d in dossiers] or ["(none)"], **sections)
     return CollectionResult(cs, signals)

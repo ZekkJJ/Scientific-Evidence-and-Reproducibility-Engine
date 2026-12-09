@@ -83,7 +83,10 @@ def test_01_wrong_estimator_is_not_accepted(paper):
     assert compare(pooled, reported).match_status == "mismatch"  # pooled 60% is not the median 50%
     assert compare(median, reported).match_status == "exact_match"
     a3 = next(a for a in paper["assessments"] if a.claim_id == 3)  # printed median 60% only matches the pooled estimator
-    assert a3.compatible and a3.allowed == ("Verified", "Contradicted") and a3.default == "Verified" and not a3.contradictions
+    # reproduced only under another estimator: Verified, with the sensitivity documented as a problem; Contradicted
+    # needs a failed check (organizer rule)
+    assert a3.compatible and a3.allowed == ("Verified",) and a3.default == "Verified" and not a3.contradictions
+    assert any("estimator sensitivity" in r for r in a3.reasons)
 
 
 # 2 ------------------------------------------------------------------------------------------------

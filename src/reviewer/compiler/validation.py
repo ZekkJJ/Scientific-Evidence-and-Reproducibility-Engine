@@ -6,6 +6,12 @@ numeric data without a qualifier policy, keys rows by a column from another side
 cites a number that is not printed where it says, or carries the value it is meant to recompute.
 Reported values are checked too: a number that is not printed at its anchor is dropped, so the
 comparator never grades against a fabricated target.
+
+A few deterministic repairs run first, each for a mechanical slip that would otherwise throw away a correct
+test or a printed value: a value cited at a whole table is re-cited at the line or cell that prints it, a printed
+number bound to the test that reads it as an input is unbound, a value written into a test's prose is masked, and
+a formula that types an anchored input's number instead of its name is bound to that name. None of them lets a
+test see the value it recomputes; anything ambiguous is left for the validator to reject.
 """
 
 from __future__ import annotations
@@ -20,18 +26,25 @@ from pydantic import BaseModel, ValidationError
 
 from reviewer.compiler.ir import SIRTestSpec
 from reviewer.evidence.store import EvidenceStore
-from reviewer.execution.operators import AGGREGATIONS, OPERATORS, Filter, FormulaParams, RowSelector, ValueRef, formula_names
+from reviewer.execution.operators import (AGGREGATIONS, OPERATORS, Filter, FormulaParams, RowSelector, ValueRef, formula_names,
+                                          safe_eval)
 from reviewer.execution.receipts import ReportedValue
-from reviewer.execution.tables import Table, TableError, load_table, norm_text
+from reviewer.execution.tables import Column, Table, TableError, cell_anchor_of, cells_printing, load_table, norm_text
 from reviewer.ingestion.discovery import COLLECTION_ID
-from reviewer.textnorm import contains, half_unit, number_printed_in, printed_numbers
+from reviewer.textnorm import blind_targets, contains, half_unit, mask_numbers, normalize, number_printed_in, printed_numbers
 
 COLUMN_FIELDS = ("column", "distinct", "numerator", "denominator", "key_column", "value_column", "group_column",
                  "row_column", "col_column", "x", "y", "column_a", "column_b", "label_column",
-                 "outcome", "predictor", "covariates", "true_column", "predicted_column")
+                 "outcome", "predictor", "covariates", "true_column", "predicted_column", "strata_column", "categorical")
 ID_FIELDS = ("key_column",)
 HARMLESS_CONSTANTS = {0.0, 1.0, 2.0, 10.0, 100.0}
+TABLE_SOURCES = ("csv", "excel_sheet", "rdata_object")
+MAX_SCAN_CELLS = 3_000_000
+NUMBER_WORDS = {w: float(i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen twenty".split())}
 GROUPED_AGGS = ("per_group", "median_of_groups", "mean_of_groups")
+PLAIN_COUNTS = ("exact", "not_available", "text", "blank")  # cell kinds that need no qualifier policy
 
 
 def _owner(anchor: str) -> str:
@@ -91,6 +104,7 @@ class SpecValidator:
         self.store = store
         self.paper_id = paper_id
         self._tables: dict[str, Table | TableError] = {}
+        self._qualified: dict[tuple[str, str], bool] = {}
 
     # ------------------------------------------------------------ helpers
 
@@ -104,6 +118,18 @@ class SpecValidator:
         if isinstance(hit, TableError):
             raise hit
         return hit
+
+    def _holds_qualified(self, table: Table, ref: str) -> bool:
+        """Whether a numeric column holds qualified cells (censored values such as '<0.5' or '*715'). Only then does
+        the executor need a qualifier_policy: without such cells every policy, and none, computes the same result."""
+        key = (table.anchor_id, ref)
+        if key not in self._qualified:
+            try:
+                _, counts = table.numeric(ref, "exclude_qualified")
+                self._qualified[key] = any(n for q, n in counts.items() if q not in PLAIN_COUNTS)
+            except TableError:
+                self._qualified[key] = False  # an unknown column is reported by the column check
+        return self._qualified[key]
 
     def _anchor_ok(self, anchor: str, errors: list[str], what: str) -> bool:
         if _owner(anchor) not in (self.paper_id, COLLECTION_ID):
@@ -179,6 +205,17 @@ class SpecValidator:
         undefined = sorted(used - set(params.variables))
         if undefined:
             errors.append(f"parameters.expression uses undefined names {undefined}")
+        # two names bound to the same table cell (a group count used as its own total: 605/605) is a misread input
+        seen: dict[tuple, str] = {}
+        for name, ref in params.variables.items():
+            if ref.literal is not None:
+                continue
+            key = (ref.anchor, ref.column, ref.row.column if ref.row else None, str(ref.row.equals) if ref.row else None)
+            if key in seen:
+                errors.append(f"parameters.variables {seen[key]!r} and {name!r} read the same value ({ref.anchor}"
+                              f"{f', {ref.column}' if ref.column else ''}); each input must be its own quantity")
+            else:
+                seen[key] = name
         return errors
 
     # ------------------------------------------------------------ main check
@@ -231,9 +268,39 @@ class SpecValidator:
             for i, f in enumerate(filters):
                 if self._column(table, f.column, errors, f"population.filters[{i}]"):
                     self._filter_value(table, f, errors, f"population.filters[{i}]")
-            for i, f in enumerate(getattr(params, "event", None) or []):
-                if self._column(table, f.column, errors, f"parameters.event[{i}]"):
-                    self._filter_value(table, f, errors, f"parameters.event[{i}]")
+            event = getattr(params, "event", None)
+            if isinstance(event, list):  # grouped_rate: filters that define the event
+                for i, f in enumerate(event):
+                    if self._column(table, f.column, errors, f"parameters.event[{i}]"):
+                        self._filter_value(table, f, errors, f"parameters.event[{i}]")
+            # levels a model or a 2x2 table names must occur in their column (a reference level 'mixed-anonymity' where
+            # the data say 'mixed-anonymous' stops the test at run time)
+            levels = []
+            if event is not None and not isinstance(event, list) and cols.get("outcome") is not None:
+                levels.append(("event", params.outcome, event))
+            for col, level in (getattr(params, "reference", None) or {}).items():
+                levels.append((f"reference[{col!r}]", col, level))
+            if getattr(params, "level", None) is not None and cols.get("predictor") is not None:
+                levels.append(("level", params.predictor, params.level))
+            for name, col_field in (("row_level", "row_column"), ("col_level", "col_column")):
+                if getattr(params, name, None) is not None and cols.get(col_field) is not None:
+                    levels.append((name, getattr(params, col_field), getattr(params, name)))
+            for name, col, level in levels:
+                if self._column(table, col, errors, f"parameters.{name}"):
+                    self._filter_value(table, Filter(column=col, op="==", value=level), errors, f"parameters.{name}")
+            # group labels must occur in their column ('mixed' where the data say 'mixed-anonymous' runs on an empty group)
+            gcol = getattr(params, "group_column", None)
+            if isinstance(gcol, str) and cols.get("group_column") is not None:
+                for name in ("group_a", "group_b"):
+                    label = getattr(params, name, None)
+                    if label is not None and not isinstance(label, (list, dict)):
+                        self._filter_value(table, Filter(column=gcol, op="==", value=label), errors, f"parameters.{name}")
+            lcol = getattr(params, "label_column", None)
+            if isinstance(lcol, str) and cols.get("label_column") is not None:
+                for name in ("positive_labels", "negative_labels"):
+                    labels = getattr(params, name, None) or []
+                    if labels:
+                        self._filter_value(table, Filter(column=lcol, op="in", value=list(labels)), errors, f"parameters.{name}")
             sel = getattr(params, "select", None)
             if isinstance(sel, RowSelector) and self._column(table, sel.column, errors, "parameters.select"):
                 self._filter_value(table, Filter(column=sel.column, op="==", value=sel.equals), errors, "parameters.select")
@@ -246,7 +313,7 @@ class SpecValidator:
                     if c is not None and c.group and c.group != block:
                         errors.append(f"{k} column {c.label()!r} labels a different side-by-side block than the value "
                                       f"columns ({block!r}); use the key column of that block")
-            numeric = op.numeric_columns(params)
+            numeric = [c for c in op.numeric_columns(params) if self._holds_qualified(table, c)]
             if numeric and spec.qualifier_policy is None:
                 errors.append(f"qualifier_policy is required for numeric columns {numeric} "
                               f"(exclude_qualified | use_reported_limit | fail_on_qualified)")
@@ -260,6 +327,8 @@ class SpecValidator:
         for path, number in _numbers(spec.parameters, "parameters"):
             if number in HARMLESS_CONSTANTS:
                 continue
+            if one_input_among_many(params, path):
+                continue  # a mean of ten values, one of which happens to print the same digits as the mean
             for rv in targets:
                 if _same_number(number, rv):
                     errors.append(f"target leakage: {path} = {number:g} is the reported value {rv.text!r} this test must recompute")
@@ -271,6 +340,33 @@ class SpecValidator:
                     if _same_number(number, rv) or (rv.value is not None and math.isclose(number, rv.value, rel_tol=1e-9)):
                         errors.append(f"target leakage: {field_name} mentions {rv.text!r}, the value this test must recompute")
         return errors
+
+
+def one_input_among_many(params: Any, path: str) -> bool:
+    """Whether `path` is the literal of one formula variable that moves the result by less than half its own change,
+    as one value among three or more in a sum or mean does. Such an input can equal the printed result by coincidence
+    (a per-row value that equals the mean) without carrying it: the test still computes the result from all inputs.
+    A difference or ratio built on the printed value itself moves one for one with it and stays a leak. The minimum or
+    maximum of three or more printed values (a range printed in the abstract checked against a table) is allowed."""
+    if not isinstance(params, FormulaParams):
+        return False
+    m = re.fullmatch(r"parameters\.variables\.([^.]+)\.literal", path)
+    names = list(params.variables)
+    if m is None or m.group(1) not in params.variables or len(names) < 3:
+        return False
+    try:
+        body = ast.parse(params.expression, mode="eval").body
+    except SyntaxError:
+        return False
+    if isinstance(body, ast.Call) and isinstance(body.func, ast.Name) and body.func.id in ("min", "max") and len(body.args) >= 3:
+        return True  # the smallest or largest of printed values, checked against a printed range: equal to one by design
+    base = {n: 1.0 + 0.37 * i for i, n in enumerate(names)}
+    try:
+        f0 = safe_eval(params.expression, base)
+        f1 = safe_eval(params.expression, {**base, m.group(1): base[m.group(1)] + 1.0})
+    except Exception:
+        return False
+    return math.isfinite(f0) and math.isfinite(f1) and abs(f1 - f0) < 0.5
 
 
 _NUMBER_TOKEN = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])")
@@ -321,12 +417,171 @@ def validate_reported(rv: ReportedValue, store: EvidenceStore, paper_id: str, oc
         except TableError as exc:
             errors.append(f"reported column: {exc}")
         return errors
-    if half_unit(rv.text, rv.value) is None:
+    if half_unit(rv.text, rv.value) is None and NUMBER_WORDS.get(rv.text.strip().casefold()) != rv.value:
         errors.append(f"value {rv.value} does not appear in its printed text {rv.text!r}")
     text = anchor.content_excerpt
     if anchor.source_type == "excel_cell":
         if not number_printed_in(rv.value, text):
             errors.append(f"{rv.text!r} is not the value at {rv.anchor}")
-    elif not (contains(text, rv.text, fuzzy=rv.anchor in ocr_pages) or number_printed_in(rv.value, text)):
+    elif not (contains(text, rv.text, fuzzy=rv.anchor in ocr_pages) or number_printed_in(rv.value, text)
+              or (_whole_table(anchor) and locate_in_table(rv, store)[0])):
         errors.append(f"{rv.text!r} is not printed at {rv.anchor}")
     return errors
+
+
+# ---------------------------------------------------------------- deterministic repairs (see the module docstring)
+
+
+def _whole_table(anchor) -> bool:
+    """A sheet, a whole CSV file or a whole R data frame: its excerpt is a summary, not the cells."""
+    if anchor is None or anchor.source_type not in TABLE_SOURCES:
+        return False
+    if anchor.source_type == "csv":
+        return anchor.anchor_id == f"{anchor.paper_id}:{anchor.source_path}"
+    if anchor.source_type == "rdata_object":
+        return "slice" not in anchor.location
+    return True
+
+
+_LABEL_WORD = re.compile(r"[a-z0-9]+")
+_LABEL_STOP = {"the", "and", "for", "with", "from", "into", "per", "all", "any", "total", "value", "values", "number", "count",
+               "pct", "percent", "percentage", "rate", "ratio", "mean", "median", "group", "groups", "col", "row", "n"}
+
+
+def _label_words(text: Any) -> set[str]:
+    """Distinctive words of a label: lower-case, split on any non-alphanumeric (so 'point_mutation_pct' gives
+    'point' and 'mutation'), a plural 's' dropped, generic words removed."""
+    words = set()
+    for w in _LABEL_WORD.findall(norm_text(text).replace("_", " ")):
+        if len(w) < 2 or w in _LABEL_STOP or w.isdigit():
+            continue
+        words.add(w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w)
+    return words
+
+
+def _label_matches(label: Any, wanted: str) -> bool:
+    lab, want = norm_text(label), norm_text(wanted)
+    if not lab or not want:
+        return False
+    if lab == want:
+        return True
+    if re.search(rf"(?<![a-z0-9]){re.escape(lab)}(?![a-z0-9])", want) or re.search(rf"(?<![a-z0-9]){re.escape(want)}(?![a-z0-9])", lab):
+        return len(min(lab, want, key=len)) >= 2
+    return bool(_label_words(lab) & _label_words(want))
+
+
+def _row_label(table: Table, row: int, col: Column) -> str | None:
+    """The row's label: the first text cell to the left of `col` (as `cell_labels` reads it)."""
+    for c in table.columns:
+        if c.index >= col.index:
+            break
+        v = table.df.iloc[row][c.key]
+        if v is None or (isinstance(v, float) and v != v) or not str(v).strip():
+            continue
+        if not _is_number(v):
+            return str(v).strip()
+    return None
+
+
+def _is_number(v: Any) -> bool:
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, (int, float)):
+        return v == v
+    try:
+        float(str(v).strip().replace(",", ""))
+        return True
+    except ValueError:
+        return False
+
+
+def locate_in_table(rv: ReportedValue, store: EvidenceStore) -> tuple[bool, str | None]:
+    """Find a printed value among the cells of the table its anchor names. Returns (found, exact anchor): the CSV
+    line or the sheet cell that prints it, or None when the table has no finer anchors (R data frames) or when the
+    cell cannot be told. When the number occurs in several cells, cells whose row label or column header names the
+    value's group (or column) win, then numeric cells win over a number inside text ('11/22'). If more than one
+    cell is left, the value stays cited at the table: a guessed row would be a wrong citation."""
+    if rv.value is None:
+        return False, None
+    try:
+        table = load_table(store, rv.anchor)
+    except (TableError, KeyError, FileNotFoundError, ValueError, IndexError):
+        return False, None
+    if table.df.size > MAX_SCAN_CELLS or table.kind == "range":
+        return False, None
+    hits = cells_printing(table, rv.value, rv.unit, rv.text)
+    if not hits:
+        return False, None
+    if len(hits) > 1:
+        wanted = [w for w in (rv.group, rv.column.column if rv.column is not None else None) if w]
+        if wanted:
+            def score(h: tuple[int, Column]) -> int:
+                row, col = h
+                label = _row_label(table, row, col)
+                in_row = any(_label_matches(label, w) for w in wanted) if label else False
+                in_head = any(_label_matches(col.header, w) or (col.group and _label_matches(col.group, w)) for w in wanted)
+                return 2 * in_row + in_head
+            best = max(score(h) for h in hits)
+            if best:
+                hits = [h for h in hits if score(h) == best]
+        numeric = [h for h in hits if _is_number(table.df.iloc[h[0]][h[1].key])]
+        if numeric:
+            hits = numeric
+    exact = {cell_anchor_of(table, *h) for h in hits}
+    return True, (exact.pop() if len(exact) == 1 else None)
+
+
+def reanchor_reported(rv: ReportedValue, store: EvidenceStore) -> ReportedValue:
+    """A value cited at a whole table is re-cited at the line or cell that prints it, so the citation is exact and
+    its number can be checked there (a table's own excerpt is only a summary such as 'CSV, 4 records')."""
+    if rv.value is None or rv.column is not None or not _whole_table(store.resolve(rv.anchor)):
+        return rv
+    _, exact = locate_in_table(rv, store)
+    return rv.model_copy(update={"anchor": exact}) if exact else rv
+
+
+def unlink_inputs(spec: SIRTestSpec, reported: list[ReportedValue]) -> list[str]:
+    """A printed number a test reads as an input is not a number it recomputes. The compiler sometimes binds the
+    inputs of an arithmetic check to the test too ('12% (18 of 149)': the test computes 18/149 and all three numbers
+    get its test_id), and the leakage rule would then reject a correct test. When the test keeps at least one bound
+    value that is not among its inputs, the input bindings are removed instead (in place; the values stay reported).
+    A formula must combine at least two inputs, so a test that only copies a printed number is still rejected."""
+    inputs = [n for path, n in _numbers(spec.parameters, "parameters") if path.endswith(".literal")]
+    if not inputs:
+        return []
+    bound = [i for i, rv in enumerate(reported) if rv.test_id == spec.test_id and rv.value is not None]
+    as_input = [i for i in bound if any(_same_number(x, reported[i]) for x in inputs)]
+    if not as_input or len(as_input) == len(bound):
+        return []
+    if spec.operation == "formula":
+        try:
+            if len(formula_names(str(spec.parameters.get("expression", "")))) < 2:
+                return []
+        except SyntaxError:
+            return []
+    notes = []
+    for i in as_input:
+        notes.append(f"test {spec.test_id}: printed value {reported[i].text!r} is one of its inputs, not a value it "
+                     f"recomputes, so it was unbound from the test")
+        reported[i] = reported[i].model_copy(update={"test_id": None})
+    return notes
+
+
+def mask_prose_leaks(raw: dict[str, Any], bound: list[ReportedValue]) -> dict[str, Any]:
+    """A test's description and assumptions are prose for the reader; the computation never reads them. A bound
+    value written into them is masked there instead of rejecting the whole test."""
+    targets = [t for rv in bound if rv.value is not None for t in blind_targets(rv.text, rv.value, rv.unit)]
+    if not targets or not isinstance(raw, dict):
+        return raw
+    out = raw
+    desc = raw.get("description")
+    if isinstance(desc, str) and desc:
+        masked = mask_numbers(desc, targets)
+        if masked != normalize(desc):
+            out = dict(out, description=masked)
+    assumptions = raw.get("assumptions")
+    if isinstance(assumptions, list):
+        new = [mask_numbers(a, targets) if isinstance(a, str) else a for a in assumptions]
+        if any(isinstance(a, str) and n != normalize(a) for a, n in zip(assumptions, new)):
+            out = dict(out, assumptions=new)
+    return out

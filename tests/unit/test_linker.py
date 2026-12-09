@@ -120,6 +120,25 @@ def test_repair_needs_a_verbatim_quote_from_offered_candidates(run):
     assert "A1.L2" in report.stripped
 
 
+def test_a_repair_meets_the_same_support_check_and_is_stripped_when_unsupported(run):
+    # a repaired assertion was only checked deterministically: a verbatim quote and grounded numbers can still sit under
+    # a statement the evidence does not support, so the repair goes through the support check too
+    adj = {"verdicts": [{"claim_id": 1, "verdict": "Verified", "assertions": [
+        {"text": "The response rate was 75% at the best site.", "evidence_ids": [P1], "evidence_role": "direct_measurement"}]}]}
+    repair = {"assertions": [
+        {"id": "A1.L1", "text": "The treated-arm response rate of 50% proves the drug works.", "evidence_ids": [P1],
+         "evidence_role": "direct_measurement", "quote": "The response rate in the treated arm was 50%"}]}
+
+    def semantic(system, user):
+        return {"results": [{"id": i["id"], "supported": "proves" not in i["text"] and "75%" not in i["text"],
+                             "reason": "overstates the evidence"} for i in json.loads(user)["items"]]}
+
+    d, report, llm = _adjudicated(run, adj, semantic, repair=repair)
+    assert f"link:{PID}:recheck:entailment" in llm.purposes()
+    assert "A1.L1" in report.stripped and "A1.L1" not in report.repaired and "A1.L1:repair" in report.semantic_failures
+    assert all("proves" not in a.text for a in d.evidence_check[0].assertions)
+
+
 def test_claim_without_surviving_evidence_is_downgraded(run):
     adj = {"verdicts": [{"claim_id": 2, "verdict": "Verified"}]}
     asm = adjudicate(run["compiled"], run["execution"], run["errata"], run["assessments"], run["ctx"], RoutedLLM({"adjudicate*": adj}))

@@ -75,6 +75,20 @@ class CompilerDraft(BaseModel):
     concerns: list[DraftConcern] = Field(default_factory=list)
 
 
+class CoverageBinding(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    value_id: int
+    test_id: str
+
+
+class CoverageDraft(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    tests: list[dict[str, Any]] = Field(default_factory=list)
+    bindings: list[CoverageBinding] = Field(default_factory=list)
+
+
 class RepairDraft(BaseModel):
     model_config = ConfigDict(extra="ignore")
 

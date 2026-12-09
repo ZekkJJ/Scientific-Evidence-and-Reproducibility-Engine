@@ -102,6 +102,7 @@ class ComparisonResult(BaseModel):
 
 
 RecheckOutcome = Literal["method_correct", "revise_sir", "schema_insufficient"]
+Procedure = Literal["stated", "cited_only", "unstated"]
 
 
 class RecheckResult(BaseModel):
@@ -125,6 +126,11 @@ class RecheckResult(BaseModel):
     revised_test_id: str | None = None
     revised_run_id: str | None = None
     revision_errors: list[str] = Field(default_factory=list, description="Why the corrected test was rejected or did not run")
+    procedure: Procedure = Field(default="stated", description=(
+        "Whether the paper itself establishes how the printed value is computed: stated (a formula, a named test with "
+        "its variant, code, or a descriptive definition), cited_only (named only by reference to another publication) "
+        "or unstated"))
+    procedure_quote: str = Field(default="", description="The paper's sentence that states or cites the procedure, verified verbatim")
 
     @property
     def withdrawn(self) -> bool:

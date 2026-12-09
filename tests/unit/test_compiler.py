@@ -252,3 +252,39 @@ def test_formula_numbers_written_inline_are_bound_to_their_declared_inputs():
     for raw in (formula("a / 7", a=3, b=5), formula("18 + 18", a=18), formula("18 * 2", a=18, b=18),
                 formula("a / b", a=1, b=2), {"operation": "grouped_rate", "parameters": {}}):
         assert bind_formula_literals(raw) == raw
+
+
+def test_coverage_round_tests_or_binds_printed_values_no_test_checked(store):
+    from tests.m4_helpers import RoutedLLM
+    median = {"claim_id": 1, "operation": "grouped_rate", "input_evidence": [TRIAL_ANCHOR], "method_evidence": [P2],
+              "population": TREATED, "group_by": ["Site"], "aggregation": "median_of_groups", "parameters": EVENT}
+
+    def draft(tests):
+        d = _draft()
+        d["claims"][0]["reported_values"] = [{"text": "50%", "value": 50, "unit": "percent", "relation": "=", "anchor": P1}]
+        d["claims"][1]["reported_values"] = [{"text": "± 0.15", "value": 0.15, "unit": "raw", "relation": "=", "anchor": P1}]
+        d["tests"] = tests
+        return d
+
+    # a new test for the unbound 50%, and a new test for the SE that the validator rejects (its binding is undone)
+    llm = RoutedLLM({"compile*": draft([]), "coverage": {
+        "tests": [{"test_id": "T101", **median},
+                  {"test_id": "T102", "claim_id": 2, "operation": "grouped_aggregate", "input_evidence": [TRIAL_ANCHOR],
+                   "method_evidence": [P2], "parameters": {"column": "Biomarker", "statistic": "sem"}}],
+        "bindings": [{"value_id": 0, "test_id": "T101"}, {"value_id": 1, "test_id": "T102"}, {"value_id": 1, "test_id": "T001"}]}})
+    compiled = compile_paper(store, PID, llm)
+    assert [t.test_id for t in compiled.tests] == ["T101"]
+    assert {rv.text: rv.test_id for rv in compiled.reported_values} == {"50%": "T101", "± 0.15": None}
+    assert any("coverage test T102 rejected" in w for w in compiled.warnings)
+    assert any("2 unchecked printed values, 1 new tests accepted, 1 values newly bound" in w for w in compiled.warnings)
+    prompt = next(p for p in llm.prompts if p["purpose"] == "coverage")["user"]
+    assert '"text": "50%"' in prompt and "(none)" in prompt
+    cmp = execute_and_compare(compiled, store).comparisons
+    assert [(c.test_id, c.match_status) for c in cmp] == [("T101", "exact_match")]
+
+    # a binding to an accepted test of the same claim that already computes the value; never across claims
+    llm = RoutedLLM({"compile*": draft([{"test_id": "T001", **median}]), "coverage": {
+        "tests": [], "bindings": [{"value_id": 0, "test_id": "T001"}, {"value_id": 1, "test_id": "T001"}]}})
+    compiled = compile_paper(store, PID, llm)
+    assert {rv.text: rv.test_id for rv in compiled.reported_values} == {"50%": "T001", "± 0.15": None}
+    assert "T001 (claim 1, grouped_rate)" in next(p for p in llm.prompts if p["purpose"] == "coverage")["user"]

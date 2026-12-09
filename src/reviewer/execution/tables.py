@@ -9,6 +9,7 @@ are converted under an explicit QualifierPolicy and every conversion is counted.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -77,6 +78,19 @@ class Table:
         folded = [c for c in self.columns if _fold(c.header) == _fold(ref)]
         if len(folded) == 1:
             return folded[0]
+        labelled = _LABELLED.match(ref)
+        if labelled:
+            # the label this module prints in schemas ('B: Brenner gradient', 'C: Group / Mean'): the letter fixes the
+            # column, which is the only way to name one of several columns that share a header
+            letter, name = labelled.group(1), _fold(labelled.group(2))
+            hit = [c for c in self.columns if c.letter == letter
+                   and name in (_fold(c.header), _fold(c.label().split(": ", 1)[1]), _unmarked(c.header))]
+            if len(hit) == 1:
+                return hit[0]
+        marked = [c for c in self.columns if _unmarked(c.header) and _unmarked(c.header) == _unmarked(ref)]
+        if len(marked) == 1:
+            # the same header without its footnote mark ('Mutation identified in tumor tissue*')
+            return marked[0]
         for sep in (" / ", " | ", "::"):
             if sep in ref:
                 group, _, header = ref.rpartition(sep)
@@ -111,6 +125,15 @@ def _fold(s: Any) -> str:
     return re.sub(r"\s+", " ", str(s)).strip().casefold()
 
 
+_LABELLED = re.compile(r"^([A-Z]{1,3}):\s+(.+)$")
+_FOOTNOTE_MARKS = re.compile(r"[\s*†‡§¶¹²³⁰-₟ᵃ-ᵛ]+$")
+
+
+def _unmarked(s: Any) -> str:
+    """A header without trailing footnote marks (*, daggers, section signs, superscripts), folded."""
+    return _fold(_FOOTNOTE_MARKS.sub("", str(s)))
+
+
 def to_numeric(s: pd.Series, legend: dict[str, str], policy: QualifierPolicy | None) -> tuple[np.ndarray, dict[str, int]]:
     counts = {"exact": 0, "not_available": 0, "text": 0, "blank": 0}
     if pd.api.types.is_numeric_dtype(s.dtype) and not pd.api.types.is_bool_dtype(s.dtype):
@@ -143,12 +166,28 @@ def to_numeric(s: pd.Series, legend: dict[str, str], policy: QualifierPolicy | N
     return out, counts
 
 
+_PLAIN_NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+
+
+def canonical_number(text: str) -> str | None:
+    """One spelling per number for matching: '1.000000000000000000e+02', '100.0' and '100' are all '100' (files
+    written by numpy.savetxt and similar tools print every value in scientific notation). None for anything else."""
+    t = text.strip()
+    if not _PLAIN_NUMBER.fullmatch(t):
+        return None
+    f = float(t)
+    if not math.isfinite(f):
+        return None
+    return str(int(f)) if f.is_integer() and abs(f) < 1e15 else repr(f)
+
+
 def norm_text(v: Any) -> str:
     if v is None or (isinstance(v, float) and v != v):
         return ""
     if isinstance(v, float) and v.is_integer():
         v = int(v)
-    return re.sub(r"\s+", " ", str(v)).strip().casefold()
+    text = re.sub(r"\s+", " ", str(v)).strip().casefold()
+    return canonical_number(text) or text
 
 
 # ------------------------------------------------------------ loading
@@ -258,7 +297,7 @@ def _load_range(store, paper_id, source, sheet, cells, anchor_id) -> Table:
 def _load_csv(store, index, source, anchor_id) -> Table:
     meta = index.get(anchor_id)
     loc = meta.location if meta else {}
-    records, _ = read_csv_rows(Path(index.root_dir) / source.source_path)
+    records, _ = read_csv_rows(source.on_disk(index.root_dir))
     grid = [row for _, row in records]
     lines = [ln for ln, _ in records]
     header_row = loc.get("header_row") or 1
@@ -300,6 +339,81 @@ def cell_value(store: EvidenceStore, anchor_id: str) -> tuple[Any, str]:
     if len(values) != 1 or len(values[0]) != 1:
         raise TableError(f"{anchor_id!r} is a range; a single cell is needed")
     return values[0][0], anchor.anchor_id
+
+
+def cells_printing(table: Table, value: float, unit: str = "raw", text: str = "") -> list[tuple[int, Column]]:
+    """Every data cell of `table` that holds `value` (a percent also as its proportion): numeric cells by value,
+    text cells ('0.50 +/- 0.06') when the printed number appears in them. Rows are df row positions, in order."""
+    from reviewer.textnorm import normalize, number_printed_in
+
+    targets = [value] + ([value / 100.0] if unit == "percent" else [])
+    token = next((m.group(0) for m in re.finditer(r"\d+(?:\.\d+)?", normalize(text or ""))), None)
+    hits: list[tuple[int, Column]] = []
+    for col in table.columns:
+        series = table.df[col.key]
+        numbers = pd.to_numeric(series, errors="coerce").to_numpy(dtype=float)
+        mask = np.zeros(len(series), dtype=bool)
+        for t in targets:
+            mask |= np.isclose(numbers, t, rtol=1e-9, atol=1e-12)
+        if token is not None:  # pre-filter text cells on the printed digits, then check exactly
+            texty = np.isnan(numbers) & series.notna().to_numpy()
+            if texty.any():
+                cand = series[texty].astype(str)
+                for idx in cand.index[cand.str.contains(re.escape(token), regex=True)]:
+                    if number_printed_in(value, str(series.loc[idx]), text or None):
+                        mask[series.index.get_loc(idx)] = True
+        hits.extend((int(i), col) for i in np.flatnonzero(mask))
+    return sorted(hits, key=lambda h: (h[0], h[1].index))
+
+
+def cell_anchor_of(table: Table, row: int, col: Column) -> str | None:
+    """The finest citable anchor of one data cell: a sheet cell, or the CSV line; None for R data frames."""
+    n = table.row_numbers[row]
+    if table.kind == "sheet":
+        return f"{table.anchor_id}!{col.letter}{n}"
+    if table.kind == "csv":
+        return f"{table.anchor_id}:L{n}"
+    return None
+
+
+def cell_labels(store: EvidenceStore, cell_anchor: str) -> dict[str, str]:
+    """What a sheet or CSV cell is: its column header and its row label (the first text cell to its left)."""
+    anchor = store.resolve(cell_anchor)
+    if anchor is None or anchor.source_type != "excel_cell" or anchor.location.get("start") != anchor.location.get("end"):
+        return {}
+    from reviewer.evidence.store import _parse_cell
+
+    rc = _parse_cell(str(anchor.location.get("start", "")))
+    if rc is None:
+        return {}
+    r, c = rc
+    paper_id = anchor.paper_id
+    index = store.indexes.get(paper_id)
+    source = next((f for f in index.files if f.source_path == anchor.source_path), None) if index else None
+    if source is None:
+        return {}
+    try:
+        if source.kind == "csv":
+            rows = [cells for _, cells in read_csv_rows(source.on_disk(index.root_dir))[0]]
+            meta = index.get(f"{paper_id}:{source.source_path}")
+        else:
+            sheet = anchor.location.get("sheet")
+            rows = store.cache.load("grid", source.sha256)[sheet]
+            meta = index.get(f"{paper_id}:{source.source_path}:{sheet}")
+    except (KeyError, FileNotFoundError, ValueError):
+        return {}
+    header_row = (meta.location.get("header_row") if meta else None) or None
+    out: dict[str, str] = {}
+    if header_row and header_row - 1 < len(rows) and c < len(rows[header_row - 1]):
+        h = rows[header_row - 1][c]
+        if h is not None and str(h).strip():
+            out["column_header"] = str(h).strip()[:80]
+    if r < len(rows):
+        for v in rows[r][:c]:
+            if v is not None and str(v).strip() and pd.isna(pd.to_numeric(str(v).strip(), errors="coerce")):
+                out["row_label"] = str(v).strip()[:80]
+                break
+    return out
 
 
 def sheet_legend(store: EvidenceStore, cell_anchor: str) -> dict[str, str]:

@@ -28,6 +28,24 @@ def quote_in(anchor: EvidenceAnchor | None, quote: str | None) -> bool:
     return contains(anchor.content_excerpt, quote, fuzzy=is_fuzzy(anchor))
 
 
+def _may_start(line: str, q: str, head: str) -> bool:
+    """Whether a quote (normalized, case-folded) can start on this line: the line holds its first 20 characters, or
+    the line ends with the quote's start (a first line shorter than 20 characters, such as 'x0 = np.zeros(4)')."""
+    if not line:
+        return False
+    if head in line:
+        return True
+    probe = q[:6]
+    if len(probe) < 6:
+        return False
+    pos = line.find(probe)
+    while pos != -1:
+        if q.startswith(line[pos:]):
+            return True
+        pos = line.find(probe, pos + 1)
+    return False
+
+
 def _line_range(store: EvidenceStore, paper_id: str, source_path: str, quote: str) -> str | None:
     """Find the line span of a doc/code/CSV file that holds `quote` (strict match)."""
     index = store.indexes[paper_id]
@@ -35,9 +53,10 @@ def _line_range(store: EvidenceStore, paper_id: str, source_path: str, quote: st
     if source is None or source.kind not in LINE_KINDS:
         return None
     lines = store._file_lines(index, source)
-    head = normalize(quote).casefold()[:20]
+    q = normalize(quote).casefold()
+    head = q[:20]
     for i, line in enumerate(lines):
-        if head not in normalize(line).casefold():
+        if not _may_start(normalize(line).casefold(), q, head):
             continue
         for j in range(i, min(len(lines), i + MAX_LINE_SPAN)):
             if contains("\n".join(lines[i:j + 1]), quote):
@@ -45,14 +64,29 @@ def _line_range(store: EvidenceStore, paper_id: str, source_path: str, quote: st
     return None
 
 
+def narrow_to_lines(store: EvidenceStore, anchor_id: str, quote: str | None) -> str:
+    """A whole text, code or CSV file cited for a quote is cited at the lines that hold the quote instead
+    (`<paper>:<file>:L12-L15`). Any other anchor, or a quote not found in the file's lines, is returned unchanged."""
+    if not quote or not quote.strip():
+        return anchor_id
+    anchor = store.resolve(anchor_id)
+    if anchor is None or anchor.anchor_id != f"{anchor.paper_id}:{anchor.source_path}" or anchor.paper_id not in store.indexes:
+        return anchor_id
+    try:
+        return _line_range(store, anchor.paper_id, anchor.source_path, quote) or anchor_id
+    except (OSError, KeyError, ValueError):
+        return anchor_id
+
+
 def locate_quote(store: EvidenceStore, paper_id: str, quote: str, hint: str | None = None) -> str | None:
-    """Return an anchor of `paper_id` that holds `quote`: the hint first, then every page and text file."""
+    """Return an anchor of `paper_id` that holds `quote`: the hint first, then every page and text file. A whole
+    text, code or CSV file is narrowed to the line range that holds the quote."""
     if not quote or not quote.strip() or paper_id not in store.indexes:
         return None
     if hint:
         anchor = store.resolve(hint)
         if anchor is not None and anchor.paper_id == paper_id and quote_in(anchor, quote):
-            return hint
+            return narrow_to_lines(store, hint, quote)
     index = store.indexes[paper_id]
     pages = [a for a in index.anchors if a.source_type in PAGE_TYPES and "page" in a.location]
     hint_path = store.resolve(hint).source_path if hint and store.resolve(hint) else None

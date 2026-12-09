@@ -21,6 +21,8 @@ MAX_PAGE_CHARS = 16000
 MAX_TEXT_CHARS = 160_000
 MAX_DOC_CHARS = 6000
 MAX_MANIFEST_CHARS = 50_000
+MAX_CODE_CHARS = 24_000  # the authors' analysis code, shown as text (never run)
+MAX_CODE_LINE_CHARS = 300
 PAGE_TYPES = ("pdf_text", "supplement_pdf")
 
 
@@ -29,6 +31,7 @@ class PaperContext:
     paper_id: str
     text_block: str
     manifest_block: str
+    code_block: str = ""
     ocr_pages: set[str] = field(default_factory=set)
     unread_pages: list[str] = field(default_factory=list)  # image-only pages without a transcription
     duplicate_pages: dict[str, str] = field(default_factory=dict)
@@ -98,6 +101,53 @@ def build_docs_block(store: EvidenceStore, paper_id: str) -> str:
             body.append(f"L{i}: {line}")
             used += len(line)
         parts.append(f"=== DOCUMENT {paper_id}:{f.source_path} (cite lines as {paper_id}:{f.source_path}:L<n>)\n" + "\n".join(body))
+    return "\n\n".join(parts)
+
+
+def build_code_block(store: EvidenceStore, paper_id: str, budget: int = MAX_CODE_CHARS) -> str:
+    """The supplied analysis code as text, so tests can follow the authors' filters and model choices.
+
+    Scripts are listed by line (cite `<paper>:<file>:L<n>`), notebooks by code cell (cite the cell anchor). Blank
+    lines are dropped and long lines cut; the block stops at `budget` characters and says what it left out.
+    """
+    index = store.indexes[paper_id]
+    cells: dict[str, list] = {}
+    for a in index.anchors:
+        if a.source_type == "code_line" and a.location.get("cell"):
+            cells.setdefault(a.source_path, []).append(a)
+    parts, left_out = [], []
+    for f in index.files:
+        if f.kind != "code":
+            continue
+        if budget <= 0:
+            left_out.append(f.source_path)
+            continue
+        if f.source_path in cells:
+            head = f"=== CODE {paper_id}:{f.source_path} (notebook; cite a cell by its anchor)"
+            items = [(f"--- {a.anchor_id} (lines {a.location.get('start_line')}-{a.location.get('end_line')})",
+                      [ln for ln in a.content_excerpt.splitlines() if ln.strip()]) for a in sorted(cells[f.source_path], key=lambda a: a.location["cell"])]
+            body = []
+            for label, lines in items:
+                body.append(label)
+                body.extend(ln[:MAX_CODE_LINE_CHARS] for ln in lines)
+        else:
+            head = f"=== CODE {paper_id}:{f.source_path} (cite lines as {paper_id}:{f.source_path}:L<n>)"
+            try:
+                lines = read_text_lines(Path(index.root_dir) / f.source_path)
+            except (OSError, ValueError):
+                continue
+            body = [f"L{i}: {ln[:MAX_CODE_LINE_CHARS]}" for i, ln in enumerate(lines, start=1) if ln.strip()]
+        kept, used = [], len(head)
+        for ln in body:
+            if used + len(ln) > budget:
+                kept.append(f"[... {len(body) - len(kept)} more lines not shown]")
+                break
+            kept.append(ln)
+            used += len(ln) + 1
+        budget -= used
+        parts.append(head + "\n" + "\n".join(kept))
+    if left_out:
+        parts.append(f"[code files not shown: {', '.join(left_out)}]")
     return "\n\n".join(parts)
 
 
@@ -175,4 +225,5 @@ def build_context(store: EvidenceStore, paper_id: str) -> PaperContext:
     if docs:
         ctx.text_block += "\n\n" + docs
     ctx.manifest_block = build_manifest(store, paper_id) or "(no tabular data supplied)"
+    ctx.code_block = build_code_block(store, paper_id)
     return ctx

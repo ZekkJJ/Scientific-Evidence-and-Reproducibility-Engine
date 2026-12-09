@@ -21,6 +21,7 @@ from reviewer.compiler.ir import SIRTestSpec
 from reviewer.compiler.methodology import compile_paper
 from reviewer.compiler.recheck import failed_tests, recheck_failed, revised_id
 from reviewer.compiler.validation import SpecValidator
+from reviewer.execution.receipts import ReportedValue
 from reviewer.execution.run import execute_and_compare
 from reviewer.linker.citations import LinkContext, check_assertion
 from reviewer.textnorm import blind_targets, mask_numbers
@@ -140,9 +141,10 @@ def test_revise_sir_runs_one_corrected_blind_test_and_shows_both_receipts(base):
 
 
 def test_a_corrected_test_that_still_fails_leaves_the_value_unchecked(base):
-    # a second reading that no re-check confirmed is not evidence of an error in the paper
+    # a second reading that no re-check confirmed is not evidence of an error in the paper: here the original
+    # test lands below the printed 40% (0.33) and the corrected one above it (1.0), so the readings disagree
     out = run(base, decide({"test_id": "T005", "outcome": "revise_sir", "defect": "d", "revised_test": {
-        "population": {"filters": CONTROL["filters"] + [{"column": "Site", "op": "==", "value": "S3"}]},
+        "population": {"filters": CONTROL["filters"] + [{"column": "Site", "op": "==", "value": "S1"}]},
         "description": "pooled responder rate at one site, control arm"}}))
     a4 = out["a"][4]
     assert not a4.contradictions and [c.test_id for _, c in a4.unconfirmed] == ["T9005"] and len(a4.withdrawn) == 1
@@ -151,6 +153,41 @@ def test_a_corrected_test_that_still_fails_leaves_the_value_unchecked(base):
     assert any("T9005" in f.text and "not itself confirmed" in f.text for f in facts)
     missing = missing_information(out["book"], list(out["a"].values()))
     assert any("Claim 4" in m.text and "unchecked" in m.text for m in missing)
+
+
+def test_two_raw_data_readings_on_one_side_still_leave_the_value_unchecked(base):
+    # original 0.33 and corrected 0.0 both fall below the printed 40%, but both read raw rows: an unseen
+    # preprocessing step could explain both, so the value stays unchecked
+    out = run(base, decide({"test_id": "T005", "outcome": "revise_sir", "defect": "d", "revised_test": {
+        "population": {"filters": CONTROL["filters"] + [{"column": "Site", "op": "==", "value": "S2"}]},
+        "description": "pooled responder rate at one site, control arm"}}))
+    a4 = out["a"][4]
+    assert not a4.failed_twice and [c.test_id for _, c in a4.unconfirmed] == ["T9005"]
+    assert "Contradicted" not in a4.allowed
+
+
+def test_two_summary_readings_on_one_side_are_detected_for_the_reasons():
+    # Strittmatter-type: a z statistic from printed estimates and SEs, 4.85 then 3.43 after the re-check, printed 2.44.
+    # The agreement is reported in the reasons; it no longer counts against the claim (seen live: two misreadings of
+    # one reclassification table, 3.38% and 5.55% against a correct printed 2.60%)
+    from reviewer.adjudication.uncertainty import _failed_twice_on_one_side
+    from reviewer.compiler.ir import SIRTestSpec
+    from reviewer.execution.receipts import ComparisonResult, RecheckResult
+
+    rv = ReportedValue(claim_id=3, text="2.44", value=2.44, relation="=", anchor=P1)
+    def cmp(tid, value):
+        return ComparisonResult(test_id=tid, claim_id=3, receipt_run_id=f"R-{tid}", reported_value=2.44,
+                                reported_anchor=P1, recomputed_value=value, match_status="mismatch", delta=value - 2.44)
+    def spec(tid, op):
+        return SIRTestSpec(test_id=tid, claim_id=3, operation=op, input_evidence=[P1], parameters={})
+    r = RecheckResult(test_id="T005", claim_id=3, outcome="revise_sir", original_run_id="R-T005", revised_test_id="T9005")
+    pairs = [(rv, cmp("T005", 4.85)), (rv, cmp("T9005", 3.43))]
+    summary = {"T005": spec("T005", "formula"), "T9005": spec("T9005", "formula")}
+    assert _failed_twice_on_one_side(rv, pairs[1][1], pairs, [r], summary)
+    below = [(rv, cmp("T005", 4.85)), (rv, cmp("T9005", 1.2))]
+    assert not _failed_twice_on_one_side(rv, below[1][1], below, [r], summary)  # opposite sides: readings disagree
+    raw = {"T005": spec("T005", "grouped_rate"), "T9005": spec("T9005", "grouped_rate")}
+    assert not _failed_twice_on_one_side(rv, pairs[1][1], pairs, [r], raw)
 
 
 def test_a_record_count_that_misses_the_printed_total_is_a_coverage_gap_not_a_contradiction(tmp_path):
@@ -213,6 +250,16 @@ def test_an_unchanged_revision_counts_as_method_correct(base):
     assert out["execution"].recheck("T005").outcome == "method_correct" and out["a"][4].default == "Contradicted"
 
 
+def test_a_named_defect_without_a_real_correction_withdraws_the_comparison(base):
+    # live: the re-check named the defect (a group count used as its own denominator) but resubmitted the same test;
+    # counting that as method_correct confirmed a contradiction the re-check itself had explained away
+    out = run(base, decide({"test_id": "T005", "outcome": "revise_sir", "defect": "the denominator is the wrong group",
+                            "revised_test": {"description": "same computation, reworded"}}))
+    r = out["execution"].recheck("T005")
+    assert r.outcome == "schema_insufficient" and r.withdrawn and "left unchecked" in r.reason
+    assert out["a"][4].default == "Cannot be assessed"
+
+
 def test_missing_or_unknown_decisions_leave_the_comparison_standing(base):
     out = run(base, decide({"test_id": "T005", "outcome": "probably fine"}))
     assert not out["execution"].rechecks and out["a"][4].default == "Contradicted"
@@ -252,3 +299,16 @@ def test_null_fields_in_the_reply_are_accepted(base):
                             "revised_test": "none"}))
     r = out["execution"].recheck("T005")
     assert r.outcome == "schema_insufficient" and r.defect == "" and out["a"][4].default == "Cannot be assessed"
+
+
+def test_a_method_correct_decision_whose_reason_names_a_defect_does_not_confirm_the_test():
+    # seen live: "the test averages all four focal-shift values, which is a different quantity from the single 1.49-NA
+    # value the paper prints ... the test does not restrict to the NA 1.49 row", returned as method_correct
+    from reviewer.compiler.recheck import names_a_defect
+    assert names_a_defect("The test averages all four rows, which is a different quantity from the single value printed.")
+    assert names_a_defect("The test does not restrict to the NA 1.49 row the table specifies.")
+    assert names_a_defect("It uses the wrong denominator for the rate.")
+    # ordinary confirmations, including ones that mention what the paper does not do, are left alone
+    assert not names_a_defect("The test computes the pooled rate over all treated rows, as the methods describe.")
+    assert not names_a_defect("The paper does not restrict the population, so the test uses every row.")
+    assert not names_a_defect("The denominator choice (total nucleotides sequenced) is the only one the paper supplies.")

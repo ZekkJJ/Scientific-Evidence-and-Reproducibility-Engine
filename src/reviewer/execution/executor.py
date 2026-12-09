@@ -98,6 +98,9 @@ def execute_spec(spec: SIRTestSpec, store: EvidenceStore, paper_id: str) -> Exec
     if value is None:
         return ExecutionReceipt(**base, status="missing_data", stderr="operator produced no value", computed_metadata=meta_common)
     meta = {**meta_common, "scale": result.scale, **_jsonable(result.metadata)}
+    report = getattr(op.params.model_validate(spec.parameters), "report", None)
+    if isinstance(report, str):
+        meta.setdefault("report", report)  # what the value is (a rate, a statistic, a p-value), for the comparator
     return ExecutionReceipt(**base, status="ok", computed_value=value, computed_metadata=meta)
 
 

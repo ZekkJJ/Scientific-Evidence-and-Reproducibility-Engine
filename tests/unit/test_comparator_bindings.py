@@ -60,3 +60,14 @@ def test_values_of_another_kind_are_not_rival_siblings():
     # a count can never equal a percent: those bindings are set aside already, so the count's mismatch stands
     out = compare_bound(receipt(658.0, "count"), [rv("805", 805, "count"), rv("82%", 82, "percent"), rv("47%", 47, "percent")])
     assert statuses(out) == ["mismatch", "unassessable", "unassessable"] and not any(is_ambiguous(r) for r in out)
+
+
+def test_a_printed_p_value_is_compared_with_the_tests_own_p_value_not_its_statistic():
+    # a paired t test reports t = 75.7; 'p < .0001' was graded against 75.7 and called a failed check
+    r = receipt(75.73)
+    r = r.model_copy(update={"computed_metadata": {"scale": "raw", "test": {"statistic": 75.73, "pvalue": 1e-300}}})
+    out = compare_bound(r, [rv("t = 35.69", 35.69), rv("p < .0001", 0.0001, relation="<")])
+    assert statuses(out) == ["mismatch", "exact_match"]  # the statistic still fails: a test's p-value is no binding slip
+    assert "own p-value" in out[1].notes
+    corr = receipt(0.17).model_copy(update={"computed_metadata": {"scale": "raw", "test": {"statistic": 0.17, "pvalue": 0.0268}}})
+    assert statuses(compare_bound(corr, [rv("rho = 0.17", 0.17), rv("P = 0.027", 0.027)])) == ["exact_match", "exact_match"]

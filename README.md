@@ -1,112 +1,484 @@
-# Scientific Compiler: traceable review and reproduction of scientific papers
+<div align="center">
 
-AI Robotix Hackathon entry. Point the system at a paper folder (or a collection of them). For each paper it extracts the main claims, turns the paper's methods into blind test specifications, recomputes the reported numbers from the supplied data and tables, and compares them with what the authors printed. It then writes a review dossier in which every finding cites an exact location: a PDF page, a spreadsheet cell, a CSV or code line, or an execution receipt. A final pass writes a short summary of the whole collection.
+# Scientific Compiler
 
-The model never grades its own work. Numbers are recomputed by deterministic Python operators and compared by a trusted comparator. The verdicts the language model may choose are bounded by what actually ran, and every assertion in the output must pass a citation linker that checks the cited file, the quote and every number before the assertion is printed.
+### Automated, Traceable Peer Review and Deterministic Reproduction of Scientific Papers
 
-<!-- TODO: add the Writeup and video links once published. -->
+*The AI that designs a check never gets to declare it passed.*
 
-## Quick start
+[![Python 3.12 | 3.13](https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge)](LICENSE)
+[![Zero AGPL/GPL](https://img.shields.io/badge/AGPL%20%2F%20GPL-None-16A34A?style=for-the-badge)](#dependencies-licenses-and-credits)
+[![Managed by uv](https://img.shields.io/badge/Managed%20by-uv-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
+[![Operators: 19 Deterministic](https://img.shields.io/badge/Operators-19%20Deterministic-0EA5E9?style=for-the-badge)](#built-in-deterministic-operators)
+[![Offline Tests: 638](https://img.shields.io/badge/Offline%20Tests-638%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](#test-suite)
 
-Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 automatically; the project supports Python 3.12 and 3.13) and an API key from OpenAI, Anthropic or Google (Gemini). One key is enough: the provider is picked from whichever key is set (see [Configuration](#configuration)).
+[![OpenAI gpt-6.2-sol](https://img.shields.io/badge/OpenAI-gpt--6.2--sol-10A37F?style=flat-square&logo=openai&logoColor=white)](#providers-and-configuration)
+[![Anthropic claude-sonnet-5-5](https://img.shields.io/badge/Anthropic-claude--sonnet--5--5-D97757?style=flat-square&logo=anthropic&logoColor=white)](#providers-and-configuration)
+[![Google gemini-4-hydrogen](https://img.shields.io/badge/Google-gemini--4--hydrogen-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](#providers-and-configuration)
+[![Watch Demo Video](https://img.shields.io/badge/Demo%20Video-3%3A24%20Walkthrough-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/calQoshfSi8)
+[![Kaggle Writeup](https://img.shields.io/badge/Writeup-Full%20Report-20BEFF?style=flat-square&logo=kaggle&logoColor=white)](docs/kaggle_writeup.md)
+[![AI Robotix Hackathon 2026](https://img.shields.io/badge/AI%20Robotix%20Hackathon-2026-6366F1?style=flat-square)](#at-a-glance)
 
-```powershell
-# Windows PowerShell
-git clone <this repository> reviewer; cd reviewer
-uv sync
-$env:OPENAI_API_KEY = '<your key>'   # or ANTHROPIC_API_KEY, or GEMINI_API_KEY
-uv run review --input 'C:\path\to\paper_folder' --output 'C:\path\to\output'
-```
+<br/>
+
+**[Quick Start](#quick-start)** · **[Visual Walkthrough](#visual-walkthrough)** · **[Architecture](#architecture)** · **[19 Operators](#built-in-deterministic-operators)** · **[Verdict Rules](#verdict-and-comparator-rules)** · **[Configuration](#providers-and-configuration)** · **[Benchmarks](#benchmarks-and-live-results)** · **[Reliability](#reliability-and-failure-isolation)** · **[Tests](#test-suite)**
+
+</div>
+
+---
+
+## At a Glance
+
+Ask an ordinary LLM whether a paper's data support its claims and you get a fluent answer nobody can audit, written by a model that can talk itself into agreeing. **Scientific Compiler** treats a scientific paper the way a compiler treats a program:
+
+1. **The language model only writes blind test specifications** — never grading its own work and never seeing the printed target inside the executor.
+2. **Nineteen built-in deterministic Python operators** recompute the paper's numbers directly from supplied CSV, Excel, and R (`.rda`/`.rds`) files, emitting hashed execution receipts.
+3. **One trusted comparator** meets the computed and printed values without rounding discrepancies away; every failed test is audited by a **target-masked blind re-check** before it can count against the paper.
+4. **Verdicts are bounded in code** (`Verified`, `Contradicted`, or `Cannot be assessed`), and an **assertion-level citation firewall** removes any claim or sentence whose anchor, quote, number, or entailment check fails.
+
+| Metric | Measured Result | Evidence |
+|---|---|---|
+| **Single command** | One paper folder or a full collection | `uv run review --input <dir> --output <dir>` |
+| **Papers tested end-to-end** | **30 papers** across 20+ scientific fields | 5 starter + 5 multi-field PLOS + 20 unseen PLOS |
+| **Speed per paper** *(5-paper parallel)* | **14–32 s** (`claude-sonnet-5-5`) · **60–78 s** (dev, final code) · **68–100 s** (`gpt-6.2-sol`) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
+| **Cost per paper** | **\$0.011** (`gpt-6-luna`) · **\$0.053–\$0.063** (dev, final code) · **\$0.24–\$0.33** (`sonnet` / `sol`) | Recorded per paper in `run_report.json` |
+| **Built-in statistical operators** | **19 deterministic operators** (no arbitrary author code executed) | [`src/reviewer/execution/operators.py`](src/reviewer/execution/operators.py) |
+| **Independent citation audit** | **0 fabricated citations** / **0 broken anchors** across 497 assertions & 905 anchors | [`docs/citation_audit.md`](docs/citation_audit.md) |
+| **False contradictions** | **0** in the final-code runs (every verdict audited against the files) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
+| **Offline test suite** | **638 tests** passing (starter regressions skip on a fresh clone without the data; no key or network needed) | [Test Suite](#test-suite) |
+| **License & dependencies** | **MIT**; zero AGPL or GPL packages (all versions pinned in `uv.lock`) | [Dependencies, Licenses, and Credits](#dependencies-licenses-and-credits) |
+
+> [!IMPORTANT]
+> **Every guarantee below is enforced in Python code, not merely requested in a prompt.**
+
+| Code-Enforced Guarantee | Where It Is Enforced |
+|---|---|
+| **Blind execution:** the executor never sees printed target values; tests that leak their target are rejected before running | [`execution/executor.py`](src/reviewer/execution/executor.py), [`compiler/validation.py`](src/reviewer/compiler/validation.py) |
+| **Single comparison boundary:** computed and printed values meet in one deterministic module only; rounding is exact, p-values never cross thresholds, counts never miss by one | [`execution/comparator.py`](src/reviewer/execution/comparator.py) |
+| **Masked re-check:** every failed test is audited with every printed form of the target replaced by `[masked]` before it can stand as a contradiction | [`compiler/recheck.py`](src/reviewer/compiler/recheck.py) |
+| **Bounded verdicts:** any verdict outside what the executed checks allow is clamped to the deterministic default | [`adjudication/uncertainty.py`](src/reviewer/adjudication/uncertainty.py) |
+| **Zero unverified output:** every assertion must pass deterministic anchor, quote, and number checks plus a batched entailment check; failing assertions are removed | [`linker/citations.py`](src/reviewer/linker/citations.py), [`linker/grounding.py`](src/reviewer/linker/grounding.py) |
+| **Interactive offline provenance:** every run writes a self-contained `report.html` with strict CSP, clickable citations, and full receipts | [`report_html.py`](src/reviewer/report_html.py) |
+| **Strict isolation & Rule 5b safety:** no supplied author code executes on the host machine; no LLM call declares tools, web search, or external retrieval | [`execution/sandbox.py`](src/reviewer/execution/sandbox.py), [`llm.py`](src/reviewer/llm.py) |
+
+---
+
+## Visual Walkthrough
+
+Every run generates a self-contained, zero-network **`report.html`** alongside the JSON and Markdown dossiers. Click any citation to open the exact PDF page with the quoted passage highlighted, spreadsheet cell, CSV line, or code line; click any recomputed number to inspect its full execution receipt.
+
+> **Video walkthrough (3:24):** [Watch on YouTube (`youtu.be/calQoshfSi8`)](https://youtu.be/calQoshfSi8) · **Full Competition Writeup:** [`docs/kaggle_writeup.md`](docs/kaggle_writeup.md)
+
+*Screenshots below are rendered from saved runs. Paper excerpts come from an open-access paper: Iwasaki et al. (2022), PLOS ONE, CC BY, DOI `10.1371/journal.pone.0278651`.*
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/report_1_overview.png"><img src="docs/images/report_1_overview.png" alt="Run overview in report.html" width="100%"/></a>
+      <br/>
+      <b>1. Run Overview.</b> Starter collection (final code, development model): 5 papers in 299 s for &#36;0.26, 18 Verified, 0 Contradicted, 21 Cannot be assessed, 413 statements citation-checked; verdict totals, statements citation-checked, and per-paper verdict pills, recommendations, runtime, and cost.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/report_2_claim.png"><img src="docs/images/report_2_claim.png" alt="Verified claim with receipts" width="100%"/></a>
+      <br/>
+      <b>2. Verified Claim by Raw-Data Reproduction.</b> Five blind tests recomputed sample size, mean, SD, and both range ends directly from the authors' observations; every line links to its receipt and PDF page.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/report_3_citation.png"><img src="docs/images/report_3_citation.png" alt="Opened citation showing highlighted PDF text" width="100%"/></a>
+      <br/>
+      <b>3. Opened Citation.</b> Clicking any anchor reveals the source PDF page text with the quoted passage highlighted verbatim (the two garbled characters come from the PDF's own text layer).
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/report_4_receipt.png"><img src="docs/images/report_4_receipt.png" alt="Opened execution receipt in dark mode" width="100%"/></a>
+      <br/>
+      <b>4. Opened Execution Receipt (Dark Mode).</b> Shows the test specification, input file anchors, recomputed value (<code>13.6528</code>), operator code hash, exact comparison against printed <code>13.65</code>, and raw receipt JSON.
+    </td>
+  </tr>
+</table>
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- [**`uv`**](https://docs.astral.sh/uv/) — installs Python `3.12` automatically (supports Python `3.12` and `3.13`). No R installation, OCR binaries, or system packages are required.
+- **One API key** from OpenAI, Anthropic, or Google Gemini. Provider auto-detection picks the matching provider from whichever key is set.
+
+> [!TIP]
+> **Which key should you use?**
+> - **`OPENAI_API_KEY` (`gpt-6.2-sol`) — Recommended for review quality.** Extracted the most claims across 10 papers (71 vs 42 for Sonnet), verified the most (25 vs 16), with **0 overclaims** on manual audit (~\$0.27–\$0.33/paper).
+> - **`ANTHROPIC_API_KEY` (`claude-sonnet-5-5`) — Fast alternative.** 3–5× faster (14–32 s wall time/paper) at similar cost (~\$0.24–\$0.30/paper), with fewer claims tested.
+> - **`REVIEWER_LLM_MODEL=gpt-6-luna` (with `OPENAI_API_KEY`) — Budget option.** ~\$0.011/paper, though more conservative (left 20 of 29 starter claims `Cannot be assessed`).
+
+### Install and Run
+
+#### macOS / Linux
 
 ```bash
-# macOS / Linux
-git clone <this repository> reviewer && cd reviewer
+git clone https://github.com/ZekkJJ/Cypress reviewer && cd reviewer
 uv sync
 export OPENAI_API_KEY='<your key>'    # or ANTHROPIC_API_KEY, or GEMINI_API_KEY
 uv run review --input /path/to/paper_folder --output /path/to/output
 ```
 
-`--input` accepts either:
+#### Windows PowerShell
 
-- a **single paper folder** in the competition format (`paper.pdf`, `README.md`, and optionally `data/` and `supplements/`); it is reviewed as a one-paper collection named after the folder; or
-- a **collection** directory with one such folder per paper.
+```powershell
+git clone https://github.com/ZekkJJ/Cypress reviewer; cd reviewer
+uv sync
+$env:OPENAI_API_KEY = '<your key>'    # or ANTHROPIC_API_KEY, or GEMINI_API_KEY
+uv run review --input 'C:\path\to\paper_folder' --output 'C:\path\to\output'
+```
 
-Instead of exporting the key you can put it (for example `OPENAI_API_KEY=...`) in a `.env` file in the directory you run the command from (see `.env.example`). Variables already set in the shell take precedence over `.env`.
+> [!NOTE]
+> - You can alternatively place your key in a `.env` file in the working directory (see [`.env.example`](.env.example)). Shell environment variables always take precedence over `.env`.
+> - Run `uv sync --compile-bytecode` once after installation to speed up cold start-ups (otherwise `pandas` and `xarray` compile bytecode on first import).
 
-Optional: `uv sync --compile-bytecode` once after installing makes later start-ups faster (pandas and xarray otherwise compile on first import).
+### Accepted Input Layout
 
-### Command-line options
+`--input` automatically detects whether you passed a **single paper folder** or a **collection directory** containing multiple paper folders:
 
-| Option | Default | Meaning |
+```text
+single_paper_folder/             # or collection_dir/<paper_1>/, <paper_2>/, ...
+├── paper.pdf                    # Main manuscript PDF
+├── README.md                    # Optional dataset / supplement notes
+├── data/                        # Optional: .csv, .tsv, .xlsx, .xls, .rda, .rds, .txt
+└── supplements/                 # Optional: supplementary tables, scripts (.R, .py, .ipynb), docs
+```
+
+### CLI Options and Exit Codes
+
+```bash
+uv run review --input <DIR> --output <DIR> [OPTIONS]
+uv run review-report <OUTPUT_DIR>          # Rebuild report.html from any finished run (offline, $0)
+```
+
+| Option | Default | Description |
 |---|---|---|
-| `--input DIR` | required | A paper folder or a collection of paper folders |
-| `--output DIR` | required | Where dossiers, the collection summary and the run report are written |
+| `--input DIR` | *required* | Path to one paper folder or a collection directory of paper folders |
+| `--output DIR` | *required* | Output directory for dossiers, collection summary, telemetry, and `report.html` |
 | `--paper TEXT` | all papers | Only review papers whose folder name contains `TEXT` (repeatable) |
-| `--workers N` | 5 | Papers reviewed in parallel |
-| `--resume` | off | Reuse the evidence index and the compiled-claims checkpoints of a previous run in the same output directory |
-| `--no-llm` | off | Deterministic run with no model calls: claims are quoted from the paper but not tested |
-| `--deadline SECONDS` | 1200 per wave of `--workers` papers, at least 2400 | After this, papers still running get a fallback dossier so no paper is left without a review |
+| `--workers N` | `5` | Number of papers reviewed concurrently |
+| `--resume` | off | Reuse cached evidence indices and compiled-claims checkpoints from a prior run in `--output` |
+| `--no-llm` | off | Fully deterministic dry run with zero LLM calls (quotes claims without testing them) |
+| `--deadline SECONDS` | `max(2400, 1200 × waves)` | Soft deadline after which unfinished papers receive fallback dossiers so runs never hang |
 
-The command exits with status 0 when every paper has a valid dossier, 1 if any output is missing, and 2 if `--input` does not exist. It prints one summary line, for example: `5 dossiers (5 full, 0 deterministic, 0 minimal) in … s; tokens … in / … out; cost $…; missing outputs 0`.
+**Exit status:** `0` when every discovered paper has a valid dossier; `1` if any output is missing; `2` if `--input` does not exist. On exit, the CLI prints a one-line summary:
+`5 dossiers (5 full, 0 deterministic, 0 minimal) in … s; tokens … in / … out; cost $…; missing outputs 0`.
+
+---
 
 ## Outputs
 
-```
+Every run writes a structured, machine-validated output bundle:
+
+```text
 <output>/
-  dossiers/<paper_id>.json   one dossier per paper (machine-readable, validated schema)
-  dossiers/<paper_id>.md     the same dossier, rendered for reading
-  collection_summary.json    conflicting findings, shared data, shared topics, further evidence needed
-  collection_summary.md
-  run_report.json            models, per-stage and per-paper time, tokens, estimated cost, errors
-  _artifacts/                evidence index, parsed-table cache and per-paper checkpoints
-                             (work/<paper_id>/compiled.json, execution/, dossier.json)
+├── report.html                      # Self-contained offline UI (verdicts, clickable citations, receipts, dark mode)
+├── run_report.json                  # Models used, per-stage & per-paper timings, tokens, estimated USD, errors
+├── collection_summary.json          # Cross-paper synthesis (schema-validated)
+├── collection_summary.md            # Human-readable collection report
+├── dossiers/
+│   ├── <paper_id>.json              # Machine-readable, Pydantic-validated review dossier
+│   └── <paper_id>.md                # Clean Markdown rendering of the same dossier
+└── _artifacts/
+    ├── evidence_index/              # Indexed anchors & parsed-table hash cache
+    └── work/<paper_id>/             # Per-paper checkpoints (compiled.json, execution/, dossier.json)
 ```
 
-Each dossier has the sections the competition asks for: summary (at most 150 words), numbered main claims, an evidence check with one verdict per claim, a data-and-code check (verified / failed / could not be run), reporting gaps (documented problems kept separate from missing information), questions for the authors, and a recommendation (Accept / Minor revision / Major revision / Reject) with a confidence level. Every assertion carries `evidence_ids` and, where it cites a page, a verbatim `quote`.
+<details>
+<summary><b>Click to inspect dossier sections, <code>report.html</code> security, and <code>run_report.json</code> fields</b></summary>
 
-`run_report.json` contains, among other things:
+#### Per-Paper Dossier Sections
+Each `<paper_id>.json` and `<paper_id>.md` includes every required peer-review section:
+- **Summary** (at most 150 words)
+- **Main claims** (numbered, each backed by a verbatim quote and anchor)
+- **Evidence check** (one bounded verdict per claim: `Verified`, `Contradicted`, or `Cannot be assessed`, plus `verification_scope` and rationale)
+- **Data and code check** (categorized into *verified*, *failed*, and *could not be run*)
+- **Reporting gaps** (documented methodological/reporting problems strictly separated from missing information)
+- **Questions for the authors**
+- **Recommendation** (`Accept`, `Minor revision`, `Major revision`, or `Reject`) with a bounded confidence level
 
-- `models`: the provider, preferred model and endpoint for each role; `llm_usage` lists the models that actually answered, with their calls and tokens;
-- `stage_seconds` (ingest, collection) and, under `papers.<paper_id>`, each paper's `stage_seconds`, `seconds`, `llm_calls`, tokens and `estimated_usd`;
-- `per_paper`: `wall_seconds_per_paper` (whole run divided by papers), `mean_paper_seconds`, `max_paper_seconds`, `estimated_usd_per_paper`, `max_paper_usd`;
-- `dossier_paths`: `full`, `deterministic` (LLM adjudication failed; built from the checks alone) or `minimal` (nothing could be compiled);
-- `errors`, `paper_errors` and `missing_outputs`.
+Every assertion carries `evidence_ids` and, whenever it cites a page, a verbatim `quote`.
 
-## Configuration
+#### `report.html` Security & Interactivity
+- Self-contained single file; **loads nothing from the network** (enforced via Content-Security-Policy) and escapes all untrusted paper text.
+- Includes verdict filters, automatic light/dark mode (`prefers-color-scheme`), inline page-excerpt viewer with highlighted quotes, cell/line viewer, and expandable receipt inspector.
+- Rebuildable anytime via `uv run review-report <output_dir>`. If HTML generation ever fails, the error is logged to `run_report.json` without affecting the JSON/Markdown dossiers.
 
-Set one provider key; nothing else is needed. The provider is picked from whichever key is set:
+#### `run_report.json` Telemetry Schema
+- `models`: configured provider, preferred model, and endpoint per role; `llm_usage` logs the **actual** models that answered, with call counts and input/output tokens.
+- `stage_seconds`: ingestion and collection synthesis wall time; under `papers.<paper_id>`: per-stage seconds, total seconds, `llm_calls`, tokens, and `estimated_usd`.
+- `per_paper`: `wall_seconds_per_paper` (total wall time ÷ papers), `mean_paper_seconds`, `max_paper_seconds`, `estimated_usd_per_paper`, and `max_paper_usd`.
+- `dossier_paths`: classifies every dossier as `full`, `deterministic` (built from checks alone if adjudication failed), or `minimal` (if compilation failed).
+- `errors`, `paper_errors`, and `missing_outputs`.
 
-| Key variable | Provider | Default model (fallbacks in order) | API | Listed price, USD per 1M tokens in / out |
+</details>
+
+---
+
+## Architecture
+
+Scientific Compiler runs an **8-stage pipeline** (7 per-paper passes executing in parallel across isolated workers, followed by a collection-level synthesis pass). Notice the **hard blinding wall**: printed values flow around the executor directly into the comparator, and are masked out before reaching the blind re-check.
+
+```mermaid
+flowchart TD
+    IN["Paper Folder(s)<br/>paper.pdf, README.md, data/, supplements/"] --> S1
+
+    S1["1. Ingestion & Evidence Index<br/>PDFium + Vision (image-only) + Excel/CSV/R/Code<br/>Every page, cell, and line → citable anchor"]
+
+    S1 --> S2
+
+    subgraph WORKER ["Per-Paper Isolated Worker (Parallel across papers)"]
+        S2["2. Methodology Compiler (LLM, medium effort)<br/>Extracts claims + verbatim quotes, printed values, ≤ 20 blind tests<br/>Deterministic repair + Validator rejects target leakage or bad columns"]
+
+        S2 -- "Blind Test Specs ONLY<br/>(no printed targets)" --> S3
+        S2 -- "Printed Values<br/>(bypass executor)" --> S4
+
+        S3["3. Blind Executor (Deterministic Python)<br/>19 built-in statistical & arithmetic operators<br/>Emits hashed ExecutionReceipts (no author code run)"]
+
+        S3 -- "Computed Values + Receipts" --> S4
+
+        S4["4. Trusted Comparator (Deterministic)<br/>Exact rounding, threshold-safe p-values, exact counts<br/>Detects bounds, reversals, alternative estimators, self-error guards"]
+
+        S4 -- "Failed tests only<br/>(all target forms replaced by [masked])" --> S5
+        S5["5. Blind Re-Check (LLM, medium effort)<br/>Audits failed tests without seeing printed answers<br/>method_correct · revise_sir (re-run 3→4) · schema_insufficient"]
+
+        S4 -- "Passed / unmatched" --> S6
+        S5 -- "Confirmed / revised / withdrawn" --> S6
+
+        S6["6. Bounded Adjudicator (LLM, low effort)<br/>Derives verification_scope & clamps verdicts to allowed set<br/>Deterministic fallback if LLM call fails"]
+
+        S6 --> S7
+        S7["7. Citation Firewall (Deterministic + 1 Batched LLM Call)<br/>Verifies anchors, verbatim quotes, every number, & entailment<br/>1 repair pass → remaining failures stripped / downgraded"]
+    end
+
+    S7 --> S8["8. Collection Synthesizer (LLM + Citation Firewall)<br/>Cross-paper conflicts (≥ 2 papers) & verified shared-data signals"]
+    S8 --> OUT["Outputs<br/>dossiers/*.json & *.md · collection_summary.* · run_report.json · report.html"]
+
+    style S3 fill:#0c4a6e,stroke:#38bdf8,color:#ffffff
+    style S4 fill:#14532d,stroke:#4ade80,color:#ffffff
+    style S5 fill:#78350f,stroke:#fbbf24,color:#ffffff
+    style S7 fill:#4c1d95,stroke:#c084fc,color:#ffffff
+```
+
+### Stage-by-Stage Engineering Breakdown
+
+1. **Ingestion and Evidence Index** (`src/reviewer/ingestion/`, `src/reviewer/evidence/`)
+   - Discovers files agnostically without knowing any paper by name and indexes every unit as a citable anchor.
+   - Reads PDFs via `pypdfium2` and classifies every page's text health (`text`, `ocr_layer`, `garbled`, `raster_only`, `low_text`). Image-only pages are transcribed by the vision model (**up to 12 pages per paper**) or explicitly reported as unreadable rather than guessed.
+   - Reads `.xlsx`/`.xls` via `python-calamine`, `openpyxl`, and `xlrd` (preserving exact cell coordinates even when tables start below blank header rows), CSV/TSV line by line, R `.rda`/`.rds` files via `rdata`, and scripts/READMEs line by line.
+   - Reads data inside supplied `.zip` archives (`S1 Data.zip`): only tables, workbooks, data frames and text are extracted, into the run's own cache (never the input folder), and cited as `<archive>/<member>`. Guards cover path traversal, encrypted members, nested archives and zip bombs (size and ratio caps counted on the bytes actually read); code inside an archive is never extracted or run.
+   - Parses large workbooks and R data files in an isolated subprocess with a content-hashed cross-paper cache. Scientific notation matches plain spelling (`1.0e+02` ↔ `100`) so row filters match either format.
+
+2. **Methodology Compiler** (`src/reviewer/compiler/`)
+   - One LLM call (plus at most one repair call) consumes paper text (explicitly marked untrusted) and a schema manifest of supplied tables, returning main claims with verbatim quotes, reported numbers, errata notices, methodological concerns, and **up to 20 blind test specifications**.
+   - **Pre-validation deterministic repairs** preserve valid work without introducing leakage: whole-table citations are narrowed to exact CSV lines or sheet cells; printed numbers used as formula inputs (e.g., `18` and `149` in `"12% (18 of 149)"`) are unbound as targets rather than triggering false leakage rejections; target text inside descriptions is masked; CSV cells accept spreadsheet-style coordinates (`data.csv!E3`).
+   - **Deterministic Validator** rejects any test containing its own target value, referencing nonexistent files/columns/group labels/model levels, omitting required censored-value handling (`<0.10`), declaring unused formula inputs, or reading one cell twice as both numerator and denominator. Claims whose verbatim quotes are absent from the source files are dropped.
+   - **Coverage round:** printed values no accepted test checks get up to **16 extra tests**, prioritising each claim's central result and both sides of every stated comparison, with their own repair round. Tests bound to several different printed numbers at once are unbound first, so each value can be rebound to the right test.
+   - **Near-miss labels:** a category label the model misspells (`mixed-anonymity` vs the data's `mixed-anonymous`) is repaired to the data's own spelling, with a warning.
+   - Prompts explicitly instruct the compiler **not** to test adjusted/model-based estimates with crude recomputations or cross-validated metrics with in-sample fits.
+
+3. **Blind Executor** (`src/reviewer/execution/executor.py`, `operators.py`, `receipts.py`)
+   - Executes every validated test specification using the **19 built-in operators** without ever receiving the paper's printed answer.
+   - **Complete-case rates:** when an outcome column has blank rows, the rate operator also reports the rate over complete cases; a printed value that matches only that rate is `compatible_under_assumption`, with the denominator choice documented.
+   - Emits an immutable `ExecutionReceipt` recording run ID, exact input anchors, parameters, **operator source-code hash**, execution status, and computed value.
+   - **Supplied code is never executed** in this release; `.R`, `.py`, and `.ipynb` files are indexed for `file:Lstart-Lend` citations and listed under *could not be run* (`isolation_unavailable` when Docker is absent; a locked-down Docker lane is scaffolded in `sandbox.py` but intentionally disabled).
+
+4. **Trusted Comparator** (`src/reviewer/execution/comparator.py`)
+   - The single place where computed values meet printed values. Enforces exact rounding, threshold-safe p-value checking, exact count equality, bound checks (`P < 10⁻⁹⁶`), sign/ratio inversion detection (`direction_reversed`), and open-method alternative estimators (`compatible_under_assumption`).
+   - Enforces domain-general sanity semantics: p-values only compare against p-values (never rates, means, or t-statistics); unsigned magnitudes paired with decrease phrasing (`"reducing … by 9%"`, `"0.355 fewer"`) compare by magnitude unless an explicit sign is present; relative differences (`"X underestimates Y by 23%"`) also check the alternate baseline; variable-prefixed group labels (`"P = 2.1"`) match computed group `"2.1"`; ambiguous 1-to-many bindings (one scalar test bound to multiple distinct printed values) are marked `unassessable` rather than counting as false mismatches.
+
+5. **Blind Re-Check of Failed Tests** (`src/reviewer/compiler/recheck.py`)
+   - Triggered only when a test fails (or returns one number bound to several distinct printed values and matches none). One LLM call per paper inspects the test spec, method excerpts, table schemas (row counts, title/footnote rows), and blind receipt with **every printed form of the target replaced by `[masked]`**.
+   - Returns one of three structured outcomes:
+     - `method_correct` — test faithfully implements the paper's fixed procedure; contradiction stands.
+     - `revise_sir` — names the concrete defect and proposes one corrected test spec, which re-runs through the same validator → executor → comparator pipeline (both receipts are preserved; if the correction fails too, the comparison is left unchecked).
+     - `schema_insufficient` — files or schema cannot express the paper's method; comparison is withdrawn to `Cannot be assessed`.
+   - When a re-check shows that a test reads the wrong item, the claim's other failed tests that read the same table are left unchecked too.
+   - Guards prevent contradictory re-checks: a crude test against an adjusted paper figure is never `method_correct`; resubmitting an equivalent computation after naming a defect withdraws the comparison; a `method_correct` whose own rationale describes a defect (`"a different quantity from"`, `"does not restrict to"`) is deterministically withdrawn.
+
+6. **Bounded Adjudicator** (`src/reviewer/adjudication/`)
+   - Derives each claim's `verification_scope` (`raw_reproduction`, `summary_arithmetic`, `static_inspection`, or `unassessable`), resolves errata against the supplied files (already applied vs active), and computes the legal verdict set via [`uncertainty.py`](src/reviewer/adjudication/uncertainty.py).
+   - A claim is `Verified` when every part the supplied files can test was checked and matched; parts the files cannot test (participant-level data not supplied, results shown only as images, outside facts) are listed as missing information, not counted against it. A value that reproduces only under another reading (`compatible_under_assumption`) is `Verified` with the sensitivity documented; `Contradicted` needs a failed check.
+   - One LLM call writes the full dossier; any verdict, recommendation, or confidence outside the allowed bounds is overwritten by the deterministic default. If the LLM call fails, a **deterministic dossier** is synthesized from the checks alone.
+
+7. **Assertion-Level Citation Firewall** (`src/reviewer/linker/`)
+   - **Deterministic gate (free):** verifies every `evidence_id` exists and belongs to the paper, every computed claim cites an intact receipt whose input anchors exist, every quote matches verbatim on clean text (fuzzy matching permitted only on OCR/vision pages), and every cited number appears verbatim in the cited source or receipt.
+   - **Batched entailment gate (1 LLM call/dossier):** checks whether the cited evidence actually supports the assertion (catching *"correct quote, wrong conclusion"*). Failing assertions get one repair pass; anything still failing is **removed, never printed**, and any verdict left unsupported is downgraded to `Cannot be assessed`.
+   - *Measured impact:* in one five-paper run, 316 statements were checked and 40 failed; 24 were cut and 16 were replaced with source-backed wording.
+
+8. **Collection Synthesizer** (`src/reviewer/adjudication/collection.py`)
+   - One LLM call summarizes cross-paper patterns across all generated dossiers, then passes through the same citation firewall.
+   - **Strict evidence rules:** `"Shared data"` requires a programmatically detected signal (identical file hash, shared dataset accession, or named cohort); topical overlap is reported separately as `"Shared topics"`; `"Conflicting findings"` must cite evidence from at least two papers.
+
+---
+
+## Built-in Deterministic Operators
+
+All **19 operators** live in [`src/reviewer/execution/operators.py`](src/reviewer/execution/operators.py). Each runs deterministically on parsed tables or cited summary inputs and hashes its own source code into the `ExecutionReceipt`.
+
+| Category | Operator Key | What It Computes |
+|---|---|---|
+| **Counts & Aggregations** | `cohort_count` | Filtered population counts (with scientific-notation-safe value matching) |
+| | `grouped_rate` | Event rates & proportions across groups (pooled or group-wise) |
+| | `grouped_aggregate` | Group means, medians, SDs, min/max, quantiles, and IQR |
+| | `sum_check` | Column or cross-cell totals (with automatic block-subtotal detection) |
+| | `lookup_value` | Exact row/column table cell lookup with coordinate recording |
+| | `formula` | Deterministic arithmetic expressions over cited table cells or outputs |
+| | `sign_consistency` | Checks direction/sign agreement across derived quantities |
+| | `log2_fold_change` | log₂ fold-change ratios between conditions |
+| **Proportions & Contingency** | `binomial_se` | Binomial proportions and standard errors |
+| | `binomial_test` | Exact binomial hypothesis test |
+| | `contingency_test` | χ² test, Fisher's exact test, 2×2 odds ratio + Woolf CI, Mantel-Haenszel common OR + CI & CMH test |
+| **Group Comparisons** | `two_group_test` | Independent two-sample t-test and Mann-Whitney U test |
+| | `paired_test` | Paired t-test and Wilcoxon signed-rank test |
+| | `k_group_test` | One-way ANOVA and Kruskal-Wallis H test |
+| **Association & Modeling** | `correlation` | Pearson r and Spearman ρ correlations with p-values |
+| | `linear_regression` | OLS coefficients, SE, t, p, CI, R² / adjusted R²; categorical predictors, interactions, and term F-tests (ANCOVA / two-way ANOVA) |
+| | `logistic_regression` | Adjusted odds ratios with Wald confidence intervals, z, p; categorical reference levels & interactions |
+| **Classification & Errata** | `classification_metrics` | Accuracy, precision, recall/sensitivity, specificity, and F₁ |
+| | `erratum_check` | Verifies whether a cited correction/erratum is already reflected in supplied data |
+
+---
+
+## Citations and Traceability Audit
+
+### Evidence Anchor Grammar
+
+Every finding, problem, and receipt links back to an addressable anchor of the form `<paper_id>:<path>[:<locator>]`:
+
+| Anchor Example | Exact Target |
+|---|---|
+| `paper_x:paper.pdf:p4` | Page 4 of the manuscript PDF |
+| `paper_x:paper.pdf:p4:vision` | Vision transcription of image-only page 4 |
+| `paper_x:data/results.xlsx:Sheet1!D12` | Exact cell `D12` on `Sheet1` |
+| `paper_x:data/counts.csv:L3-L3` | Line 3 of `counts.csv` |
+| `paper_x:code/analysis.R:L10-L25` | Lines 10–25 of an author script |
+| `paper_x:data/objects.rda:GeneAlterGBM` | Named object inside an R data archive |
+| `R-paper_x-T003-3819a1fc42` | Hashed execution receipt for test `T003` |
+
+### Independent Citation Audit
+
+Because a system checking its own citations is not independent proof, a separate AI coding-assistant session audited the dossiers line by line against the raw source files across 10 papers, using its own scripts rather than the project's resolver or models (5 starter + 5 PLOS ONE, on an earlier snapshot; full report in [`docs/citation_audit.md`](docs/citation_audit.md)):
+
+- **Full census (497 assertions, 905 anchors):** **0 broken anchors** and **0 fabricated citations**; all 79 verbatim quotes appeared at a location the assertion cites.
+- **115-assertion deep semantic sample:** uncovered 16 assertions (14%) where anchors existed but semantic meaning lagged (mostly from 5 root causes: column-label offsets, denominator mis-bindings, truncated page context, unverified group labels, and unsigned decreases). Every root cause was turned into a domain-general code fix and unit test (`B1`–`B12`).
+
+---
+
+## Verdict and Comparator Rules
+
+### Bounded Verdict Rules
+
+Every claim receives one of three labels — **`Verified`**, **`Contradicted`**, or **`Cannot be assessed`** — strictly bounded by [`src/reviewer/adjudication/uncertainty.py`](src/reviewer/adjudication/uncertainty.py):
+
+| What the Executed Checks Found | Allowed Verdicts *(default first)* |
+|---|---|
+| Evidence cannot test the claim (`unassessable`) | `Cannot be assessed` |
+| Tests or code exist but nothing could be compared (`static_inspection`) | `Cannot be assessed` |
+| Every printed value in the claim was checked and matches | `Verified` |
+| Checked values match, but other printed values in the claim went unchecked | `Verified`, `Cannot be assessed` *(default: whichever covers more values; `Verified` only if checked values carry the central result)* |
+| Reproduced only under an alternative estimator left open by the methods | `Verified`, `Contradicted` *(estimator sensitivity reported)* |
+| Mismatch or reversed direction in a claim-stated number, while other parts match | `Contradicted`, `Verified` |
+| Only mismatches, or an active erratum not reflected in supplied files | `Contradicted` |
+| ≥ 3 raw-data estimates off by one shared factor (≥ 1.2×, either direction) | `Cannot be assessed` *(never `Verified`; shared factor reported)* |
+| Failed test withdrawn by blind re-check (or correction failed too), other parts match | `Cannot be assessed`, `Verified` |
+| Failed check on a value printed *beside* the claim rather than *in* the claim statement | `Cannot be assessed`, `Verified` *(discrepancy reported with caveat)* |
+| Failed statistic whose computation is only cited (`"as outlined by..."`) or unstated | `Cannot be assessed` *(discrepancy reported, not counted as contradiction)* |
+| Row count of a supplied table differs from a cohort total printed in text | `Cannot be assessed`, `Verified` *(coverage gap)* |
+| Cell lookup misses printed value while that value sits in another cell of the same table | Not compared *(treated as no test run; both cells named)* |
+
+> [!NOTE]
+> **Every number in a claim counts** (skipping years and identifiers like `IDH1`), so a claim like *"626 patients … 83% … 63%"* can never be marked `Verified` on `626` alone. Printed inputs of a matching check (`18` and `149` in `"12% (18 of 149)"`) count as checked. Non-decisive discrepancies are still surfaced as *unconfirmed discrepancies* with explicit caveats; unexecuted code and superseded errata values never count against a claim.
+
+#### Case Study: Judgment Under Uncertainty (Strittmatter et al., 1993)
+Strittmatter et al. print Z = 2.44 for the APOE-ε4 allele frequency difference between patients (0.50 ± 0.06) and controls (0.16 ± 0.03). The frequencies and standard errors reproduce, whereas a standard independent-SE Z-test gives 4.855 (5.07 from printed rounded SEs). Because the paper states only that it *"applied the Z statistic as outlined by Schellenberg et al. (17)"*, any formula is an assumption. In live snapshot-4 runs, both `gpt-6.2-sol` and `claude-sonnet-5-5` blind re-checks classified the procedure as **`cited_only`** (quoting that sentence verbatim), leaving the claim **`Cannot be assessed`** while documenting the exact numerical discrepancy among the dossier's problems.
+
+### Comparator Precision Rules
+
+Built in [`src/reviewer/execution/comparator.py`](src/reviewer/execution/comparator.py) never to round a genuine error away:
+
+| Quantity Type | Exact Match | `"Close, does not round"` *(counts as agreement & flagged)* | Never Close *(Mismatch)* |
+|---|---|---|---|
+| **Continuous estimate** *(mean, slope, %)* | Rounds to printed digits (`73%` ↔ `0.7287`; `4.6 × 10⁻⁵` ↔ `4.62e-5`) | Within 1 unit of last printed digit, or within 1% | Anything further |
+| **p-value** | Rounds to printed digits | Within margin **and** on the same side of every threshold (`0.1`, `0.05`, `0.01`, `0.005`, `0.001`, `0.0001`) | Crossing any threshold (e.g., printed `0.049` vs recomputed `0.0504`) |
+| **Exact count** | Strictly equal (`2410 == 2410`) | **Never** | Off by even 1 (caught `7,001` vs `7,011`, which 1% tolerance would have excused) |
+| **Hedged / approximate** (*"nearly 50%"*, `"~3"`) | Within 10% | — | Any p-value crossing a significance threshold |
+| **Shared constant factor** (≥ 3 raw estimates) | — | — | Never `Verified`; `Cannot be assessed` if factor ≥ 1.2× (values < 1.2× remain mismatches; counts & p-values never grouped) |
+| **Double-failed re-check** | — | — | If a re-check correction also fails, left unchecked (even if both miss on the same side) and raised as an author question |
+
+### Guards Against Our Own Errors
+
+Every guard below originated in a live-run audit, names zero papers, and has a dedicated unit test. None widens what counts as a match — each isolates a recognizable reviewer/test error while keeping the note in the dossier:
+
+| Guard | Reviewer Mistake It Prevents |
+|---|---|
+| **Wrong cell** | Shifted row/column lookup when the printed value sits in another cell of the same table (names both cells) |
+| **Coverage gap** | Counting rows in a subset table (e.g., mutated patients only) against a full-cohort total in prose |
+| **Complement** | Grading a false-positive rate (`0.86%`) against a printed specificity (`>99%`) |
+| **Subtotal rows** | Summing a column together with its own block-ending subtotal rows (`2010` vs `1005`) |
+| **Bound beside a match** | Grading a matched correlation (`rho > 0.96`) against the neighboring `P < 0.001` bound |
+| **Unit scale** | Grading picometres (`48000`) against a unit-labeled bound in nanometres (`< 50 nm`) |
+| **Withdrawn by re-check** | Counting a failed test after the blind re-check diagnosed a misreading of the paper |
+| **Guessed model coding** | Contradicting a claim solely from a logistic, adjusted linear, or Mantel-Haenszel mismatch where reference levels/covariates aren't fully stated |
+| **Wrong unit of analysis** | Recomputing a mean/SD across all observations instead of one value per participant (`n` mismatch) |
+| **Arithmetic after exclusion** | Combining numbers printed in separate places across pre- and post-exclusion denominators (e.g., 21 vs 22 tumours) |
+| **Wrong quantity (p-value)** | Comparing a printed p-value (`P < 10⁻⁹⁶`, even without a `"P"` prefix) against a non-p metric like median sensitivity (`0.70`) |
+| **Wrong class sizes** | Recomputing an accuracy from per-class recalls with equal class sizes where the paper's classes differ (`72/72` vs `144/72`) |
+| **Part of a printed form** | Grading one end of a printed range as the value, a number read from a flattened figure grid, a printed number that is a group label (`P = 2.1`), or the printed value used as a formula input |
+| **Stated range** | Treating a value inside a printed `"12 to 15%"` range as a miss (it is a match) |
+| **Denominator from a list** | A rate whose denominator is only the IDs an events table lists |
+| **Unit prefix** | `596.9` for `0.6`, or nm against µm |
+| **Nominal size** | `"200 nm"` beads measured as `210` |
+| **Other weights** | A weighted mean recomputed under weights the paper did not use |
+| **Self-declared departure** | A test whose own stated assumptions say it departs from the paper's method |
+
+---
+
+## Providers and Configuration
+
+Set **one** provider key; the client detects the provider automatically in the order below:
+
+| Priority | Environment Variable | Provider & API | Default Model *(fallbacks in order)* | Listed Price *(USD / 1M in · out)* |
 |---|---|---|---|---|
-| `OPENAI_API_KEY` | OpenAI | `gpt-6.2-sol` (`gpt-6.1-terra`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.1`) | Chat Completions, `openai` SDK | $2 / $10 |
-| `ANTHROPIC_API_KEY` | Anthropic | `claude-sonnet-5-5` (`claude-sonnet-5`, `claude-haiku-5-5`) | Messages API, `anthropic` SDK, streamed | $2 / $10 |
-| `GEMINI_API_KEY` or `GOOGLE_API_KEY` | Google | `gemini-4-hydrogen` (`gemini-3.8-flash`, `gemini-flash-latest`) | Gemini's OpenAI-compatible endpoint | $1.50 / $7.50 |
-| `NEURALWATT_API_KEY` | Neuralwatt (used in development) | `deepseek-v4.1-flash` | OpenAI-compatible | $0.15 / $0.60 |
+| 1 | `OPENAI_API_KEY` | OpenAI — Chat Completions (`openai` SDK) | **`gpt-6.2-sol`** (`gpt-6.1-terra`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.1`) | `$2.00` / `$10.00` |
+| 2 | `ANTHROPIC_API_KEY` | Anthropic — Messages API, streamed (`anthropic` SDK) | **`claude-sonnet-5-5`** (`claude-sonnet-5`, `claude-haiku-5-5`) | `$2.00` / `$10.00` |
+| 3 | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | Google — Gemini OpenAI-compatible endpoint | **`gemini-4-hydrogen`** (`gemini-3.8-flash`, `gemini-flash-latest`) | `$1.50` / `$7.50` |
+| 4 | `NEURALWATT_API_KEY` | Neuralwatt — OpenAI-compatible *(development)* | **`deepseek-v4.1-flash`** | `$0.15` / `$0.60` |
 
-With several keys set, the first in this table is used; `REVIEWER_LLM_PROVIDER` picks another. Prices are the providers' listed prices on 2026-12-07 and are used only for the cost estimate in `run_report.json`.
+*Listed prices are as of 2026-12-07 and are used solely for cost estimation in `run_report.json`. With multiple keys present, the priority order above decides unless `REVIEWER_LLM_PROVIDER` is set.*
 
-**The model is chosen at run time.** Model names change faster than code: OpenAI's gpt-5 family shuts down on 2026-12-11 and gemini-2.5 shut down on 2026-12-01. At the first call of a run, the client lists the models the key can use (one request, no tokens) and takes the first default model on that list. If none is listed, it takes the newest listed release of the same family (a later `gpt-*-sol`, `claude-sonnet-*`, `gemini-*-hydrogen` or `gemini-*-flash`). If listing fails, it tries the defaults in order. A call refused because the model does not exist or the key may not use it moves to the next model, and the whole run remembers that. `REVIEWER_LLM_MODEL` switches all of this off and uses the model you name. The model that actually answered each call is recorded in `run_report.json`.
+### Runtime Model Discovery, Effort Routing, and Parameter Portability
 
-**Reasoning effort per call.** Claim extraction and the blind re-check design the tests that everything downstream depends on, so they run at `medium` effort. Adjudication, the entailment check, citation repair, vision and the collection summary run at `low`. If reasoning uses up the output budget (an empty reply, or JSON cut off mid-object), the call is retried at once at the provider's lowest effort (`low` on OpenAI and Anthropic, `minimal` on Gemini), and later calls of that kind start there.
+- **Automatic model discovery:** Because model IDs deprecate faster than code (e.g., `gpt-5` sunset 2026-12-11, `gemini-2.5` sunset 2026-12-01), the first call lists models accessible to your key (zero tokens) and selects the first available default or newest matching family release (`gpt-*-sol`, `claude-sonnet-*`, `gemini-*-hydrogen`, `gemini-*-flash`). Missing/unauthorized models automatically step to the next fallback and stick for the run. Set `REVIEWER_LLM_MODEL` to pin a single exact ID.
+- **Role-based reasoning effort:** Claim extraction and the blind re-check run at `medium` effort; adjudication, entailment, citation repair, vision, and collection synthesis run at `low`. If reasoning exhausts the output budget (empty reply or truncated JSON), the call immediately retries at the provider's lowest effort (`low` on OpenAI/Anthropic, `minimal` on Gemini) and remembers that ceiling for subsequent calls of the same role.
+- **Provider-native parameter adaptation:** OpenAI receives `max_completion_tokens`, JSON mode, and no `temperature`; Anthropic uses native streamed Messages API with `output_config.effort` and system-prompt caching; Gemini receives `max_tokens` with prompt-enforced JSON. If any endpoint rejects a parameter (HTTP `400`/`422`), the client adapts or drops it, retries, remembers the adaptation, and logs it in `run_report.json`.
+- **Rate-limit resilience:** HTTP `429`, `503`, and `529` pause all workers sharing that provider with growing back-off (`10 → 20 → 40 → 60 s`, or `Retry-After`) for up to 7 minutes per call, making low-quota keys slower rather than degraded.
+- **Zero tools / zero web access:** No LLM request ever declares tools, function calling, or retrieval (`src/reviewer/llm.py`), enforcing Rule 5b by construction.
 
-**Each provider gets only the parameters it accepts.** OpenAI: `max_completion_tokens`, JSON mode, no temperature (its reasoning models accept only the default). Anthropic: the native Messages API, streamed, with `output_config.effort`, the system prompt marked for prompt caching, and no sampling parameters. Gemini: `max_tokens`, with JSON requested in the prompt rather than through JSON mode, and no temperature (the compatible endpoint documents neither). If an endpoint still rejects a parameter (HTTP 400 or 422 naming it), the client drops or adapts it, retries, and remembers it for the rest of the run: it sends `max_completion_tokens` instead of `max_tokens`, or lowers the budget to the limit the error states, or stops sending the parameter. Each adaptation is logged as a failed call in `run_report.json`. Any other error is raised unchanged. Rate limits (HTTP 429), timeouts and server errors are retried by the SDK up to 6 times, honouring `Retry-After`.
-
-Optional overrides:
+### Environment Variables Reference
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `REVIEWER_LLM_PROVIDER` | detected from the keys | `openai`, `anthropic`, `gemini` or `neuralwatt` |
-| `REVIEWER_LLM_MODEL` | chosen at run time (above) | Use this model ID and no other |
-| `REVIEWER_LLM_API_KEY` | none | The key itself; its format (`sk-ant-`, `AIza`, `sk-`) tells the provider |
-| `REVIEWER_LLM_API_KEY_ENV` | the provider's own variable | Name of another variable that holds the key |
-| `REVIEWER_LLM_BASE_URL` | the provider's endpoint | Any other OpenAI-compatible chat-completions endpoint (needs `REVIEWER_LLM_MODEL` and a key) |
-| `REVIEWER_LLM_REASONING_EFFORT` | `medium` for claim extraction and the re-check, `low` otherwise | One effort level for every call |
-| `REVIEWER_LLM_MAX_TOKENS` | `64000` | Output ceiling per call, reasoning included (only tokens used are billed) |
-| `REVIEWER_LLM_PRICE_INPUT_PER_MTOK` / `_OUTPUT_PER_MTOK` | the model's listed price | USD per million tokens, for the cost estimate |
-| `REVIEWER_LLM_DISCOVER` | `1` | `0` skips the model listing and tries the defaults in order |
-| `VISION_*` (same suffixes) | the main provider and model, 16000 tokens | Model used to transcribe image-only PDF pages |
+| `REVIEWER_LLM_PROVIDER` | auto-detected from keys | Force `openai`, `anthropic`, `gemini`, or `neuralwatt` |
+| `REVIEWER_LLM_MODEL` | runtime discovery | Pin one exact model ID (disables listing & fallback) |
+| `REVIEWER_LLM_API_KEY` | none | Pass key directly; prefix (`sk-ant-`, `AIza`/`AQ.`, `sk-`) infers provider |
+| `REVIEWER_LLM_API_KEY_ENV` | provider default | Read API key from a custom environment variable name |
+| `REVIEWER_LLM_BASE_URL` | provider endpoint | Point at any custom OpenAI-compatible gateway or local server |
+| `REVIEWER_LLM_REASONING_EFFORT` | `medium` (compile/re-check), `low` (rest) | Override reasoning effort globally across all calls |
+| `REVIEWER_LLM_MAX_TOKENS` | `64000` | Output ceiling per call including reasoning (only actual tokens bill) |
+| `REVIEWER_LLM_PRICE_INPUT_PER_MTOK` | model listed price | Custom input USD / 1M tokens for `run_report.json` cost reporting |
+| `REVIEWER_LLM_PRICE_OUTPUT_PER_MTOK` | model listed price | Custom output USD / 1M tokens for `run_report.json` cost reporting |
+| `REVIEWER_LLM_DISCOVER` | `1` | Set to `0` to skip runtime model listing and walk defaults directly |
+| `VISION_*` *(same suffixes)* | main provider & model (`16000` max tokens) | Optional dedicated vision model for transcribing image-only PDF pages |
 
-Any other OpenAI-compatible server (a local model, a gateway) works too:
+<details>
+<summary><b>Using a custom OpenAI-compatible server or local model</b></summary>
 
 ```bash
 export REVIEWER_LLM_BASE_URL=http://localhost:8000/v1
@@ -114,144 +486,244 @@ export REVIEWER_LLM_MODEL=<model id>
 export REVIEWER_LLM_API_KEY=<key>
 ```
 
-On PowerShell, use `$env:NAME = 'value'` instead of `export`. Such an endpoint gets standard parameters only, adapted as above when it refuses one. Its cost appears as `null` unless the two price variables are set; it is never guessed. For `VISION_*`, use a model that accepts images, or image-only pages are reported as unreadable.
+*(On PowerShell, use `$env:NAME = 'value'`.)* Custom endpoints receive standard parameters only (adapted automatically if rejected). Reported cost is `null` unless both `REVIEWER_LLM_PRICE_*` variables are supplied; it is never guessed. For `VISION_*`, ensure the chosen model accepts images, otherwise image-only pages are marked unreadable.
 
-Tests: `tests/unit/test_providers.py` (provider detection, model listing and fallback, and the real OpenAI and Anthropic SDKs against mock endpoints, checking each provider's request) and `tests/unit/test_llm_portability.py` (an endpoint that refuses each parameter in turn). No test needs a key or the network.
+Portability is verified offline in [`tests/unit/test_providers.py`](tests/unit/test_providers.py) (real OpenAI and Anthropic SDKs against mock servers) and [`tests/unit/test_llm_portability.py`](tests/unit/test_llm_portability.py) (rejecting each parameter in turn).
 
-No call ever declares a tool, so the model has no web search or external retrieval: the evidence is only what the system puts in the prompt, taken from the paper's own folder.
+</details>
 
-## How it works
+---
 
-The pipeline is a seven-pass "scientific compiler", with a blind re-check between the comparator and the adjudicator. Steps 2 to 7 run per paper, in parallel across papers.
+## Benchmarks and Live Results
 
-1. **Ingestion and evidence index.** Discovers each paper's files without knowing any paper by name and indexes them as citable *anchors*. PDFs are read with pypdfium2. Each page gets a health class (`text`, `ocr_layer`, `garbled`, `raster_only`, `low_text`); image-only pages are sent to the vision model for transcription (up to 12 per paper) or, without one, listed as unreadable rather than guessed. Spreadsheets are read with python-calamine, openpyxl and xlrd (keeping cell coordinates even when tables start below empty rows), CSVs line by line, R data files (`.rda`, `.rds`) with rdata, and text, README and code files line by line. Large workbooks and R files are parsed in a separate process and cached.
-2. **Methodology compiler.** One LLM call (plus at most one repair call) reads the paper text and a manifest of the supplied tables and returns: the main claims, each with a verbatim quote; the numbers the paper reports; and **blind test specifications** that say how to recompute each number from the supplied data or from other printed numbers. A validator rejects any test that contains the value it is meant to recompute, cites a file or column that does not exist, or leaves out required settings such as how to treat censored values (`<0.10`). Claims whose quote cannot be found in the files are dropped. The compiler also records errata notices and methodological concerns, only when their quotes can be located.
-3. **Blind executor.** Runs each test with trusted built-in operators (`execution/operators.py`): cohort counts, grouped rates and aggregates, log2 fold changes, binomial standard errors and tests, contingency tests, two-group, paired and k-group tests (t, Mann-Whitney, Wilcoxon, ANOVA, Kruskal-Wallis), correlations, linear regression (coefficient, standard error, t, p, R²), quantiles and IQR, classification metrics (accuracy, precision, recall, F1), sums, sign consistency, value lookups and arithmetic formulas. The executor never sees the reported value. Each run produces an `ExecutionReceipt` (run ID, input anchors, parameters, operator code hash, status, computed value). **Supplied code is not executed in this version**: it is indexed for file:line citation and reported under "could not be run" (`isolation_unavailable` when Docker is absent; execution in a locked-down Docker container is prepared but not enabled).
-4. **Trusted comparator.** The only component that sees both the computed and the reported value. It applies the printed precision (`73%` matches 72.9%; `4.6 × 10⁻⁵` matches 4.62e-5), bounds (`P < 10⁻⁹⁶`), sign and ratio inversions (`direction_reversed`) and alternative estimators the paper's methods leave open (`compatible_under_assumption`). One recomputed number can equal at most one of several different printed numbers: when a test that returns one number is bound to printed numbers that differ from each other (a stage-II median bound to the stage-I, II and III figures, or a total bound to each of its parts), the extra bindings are marked `unassessable` ("ambiguous binding"), never counted as mismatches.
-5. **Blind re-check of failed tests.** A failed comparison may mean the paper is wrong, or that the test misread the paper. One LLM call per paper (only when a test failed, or returned one number for several different printed numbers and matched none) audits each such test **without seeing the printed value**: it gets the original test, the paper's method excerpts, the input table schemas (row counts, title and footnote rows) and the blind receipt, with every printed form of the target replaced by `[masked]`. It answers `method_correct` (the contradiction stands), `revise_sir` (it names the defect and gives one corrected test, which goes through the same validator, executor and comparator; the original comparison is withdrawn and both receipts are shown; a corrected test that matches counts, one that fails too leaves the value unchecked, since no re-check confirmed it) or `schema_insufficient` (the comparison is withdrawn; that part of the claim becomes "Cannot be assessed"). See [docs/documented_failure.md](docs/documented_failure.md).
-6. **Adjudicator.** Derives each claim's `verification_scope` from what actually ran: `raw_reproduction` (observation-level data recomputed), `summary_arithmetic` (printed summaries recomputed), `static_inspection` (tests or code exist but nothing could be compared) or `unassessable`. Errata are resolved against the supplied files (already applied, or still active). One LLM call then writes the dossier, choosing each verdict only from the verdicts the checks allow (see below). The recommendation and confidence are bounded the same way. If this call fails, a deterministic dossier is built from the checks alone.
-7. **Assertion-level citation linker.** Every assertion is checked deterministically. The cited evidence must exist and belong to the paper. Computed claims must cite a receipt whose input anchors exist. Quotes must appear in the cited page or cell; matching is strict on clean text and fuzzy only on OCR or vision-transcribed pages. Every number must be printed in the cited evidence or produced by a cited receipt. Assertions that pass then go through **one** batched LLM entailment check per dossier (catching "correct quote, wrong conclusion"), one repair attempt, and anything still failing is removed. A verdict left without support is downgraded to "Cannot be assessed".
-8. **Collection synthesizer.** One LLM call writes the collection summary from the dossiers, then the same linker checks it. "Shared data" is only allowed for papers with a detected signal (an identical data file, a common dataset accession or a named cohort); similar topics are reported separately as shared topics. A conflicting finding must cite evidence from at least two papers.
+All measurements below were recorded on **2026-12-09** on a Windows 11 laptop (`AMD Ryzen 7 8845HS`, 8 cores, 15 GB RAM, Python 3.12). Every collection ran as a single command with 5 papers in parallel.
 
-### Citations
+### 1. Judges' Providers (10 Papers: 5 Starter + 5 Multi-Field PLOS)
 
-Evidence IDs are anchors of the form `<paper_id>:<path>[:<locator>]`:
+Measured on code snapshot 4 (an earlier snapshot of the submitted code; later snapshots added operators, judgment guards, and `report.html` without re-running paid providers). **All 20 dossiers on `gpt-6.2-sol` and `claude-sonnet-5-5` were complete (`0` degraded).**
 
-| Example | Points to |
-|---|---|
-| `paper_x:paper.pdf:p4` | page 4 of the paper |
-| `paper_x:paper.pdf:p4:vision` | vision transcription of page 4 |
-| `paper_x:data/results.xlsx:Sheet1!D12` | one spreadsheet cell |
-| `paper_x:data/counts.csv:L3-L3` | one CSV line |
-| `paper_x:code/analysis.R:L10-L25` | lines of a code file |
-| `paper_x:data/objects.rda:<object>` | an object in an R data file |
-| `R-paper_x-T003-<hash>` | the execution receipt of test T003 |
+| Model (`KEY`) | Collection | Total Wall Time | Wall / Paper | Per-Paper Pipeline | Total Cost | Cost / Paper | Claims | Verified | Cannot Be Assessed | Contradicted |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **`gpt-6.2-sol`** (`OPENAI_API_KEY`, default) | Starter (5) | 341 s | 68 s | 184–458 s | \$1.36 | **\$0.27** | 37 | **10** | 27 | 0 |
+| | Multi-field (5) | 499 s | 100 s | 184–458 s | \$1.63 | **\$0.33** | 34 | **15** | 19 | 0 |
+| **`claude-sonnet-5-5`** (`ANTHROPIC_API_KEY`, fast) | Starter (5) | 71 s | **14 s** | 37–48 s | \$1.21 | **\$0.24** | 21 | **11** | 10 | 0 |
+| | Multi-field (5) | 158 s | **32 s** | 37–141 s* | \$1.51 | **\$0.30** | 21 | **5** | 16 | 0 |
+| **`gpt-6-luna`** *(budget; earlier code)* | Starter (5) | 124 s | 25 s | — | \$0.056 | **\$0.011** | 29 | 9 | 20 | 0 |
 
-### Verdicts
+*\*141 s was a single mathematical-finance theory paper; the other 4 finished in 37–48 s.*
 
-Each claim gets one of the competition's labels, **Verified**, **Contradicted** or **Cannot be assessed**. The checks bound which one the model may choose:
+**Manual audit of every `Verified` claim:**
+- **`gpt-6.2-sol` (25 Verified):** ~20 fully sound, 5 partial (multi-part claim with one part checked and scope explicitly stated, e.g., *"This verifies the selection counts, not assay repeatability"*), **0 overclaimed**.
+- **`claude-sonnet-5-5` (16 Verified):** 11 fully sound, 4 partial, **1 overclaimed** (Herbicide claim 5: only the leaching value was recomputed; the main PRE contrast was not).
 
-| What the checks found | Allowed verdicts (default first) |
-|---|---|
-| The evidence cannot test the claim (`unassessable`) | Cannot be assessed |
-| Tests or code exist but nothing could be compared (`static_inspection`) | Cannot be assessed |
-| Every compared number matches | Verified |
-| A number is reproduced only under an alternative estimator the methods leave open | Verified, Contradicted |
-| A mismatch or reversed direction, while other parts of the claim match | Contradicted, Verified |
-| Only mismatches, or an erratum the supplied files still do not reflect | Contradicted |
-| A failed test the blind re-check withdrew, with no corrected test that ran or a corrected test that fails too, while other parts match | Cannot be assessed, Verified |
-| A count of a supplied table's records that differs from a total printed in the text, while other parts match | Cannot be assessed, Verified |
+### 2. Single-Paper Runs (Latency & Cost)
 
-A recomputed number always rules out "Cannot be assessed": checking only summary tables still counts as evidence, and the missing raw data are listed under missing information. Code that could not be run is a limitation of the review, never evidence against a claim, and so is a failed test that the blind re-check found to have misread the paper; when its corrected test reproduces the printed value, that match counts instead, and when the corrected test fails too, the value is left unchecked (a second reading that no re-check confirmed is not evidence of an error in the paper). Values an erratum marks as superseded never count as contradictions. A count of a supplied table's rows that differs from a total printed in the text is reported as a coverage gap, not a contradiction: the file may list only part of the population, for example only the patients with a detected mutation (see the documented failure).
+Measured one paper at a time on a starter paper (Cohen et al., 2018) and an agricultural-science PLOS paper (Herbicide, 2015). Times reflect the paper's own pipeline (`papers.<paper_id>`); ingestion + collection summary add 8–20 s and at most \$0.02.
 
-## Reliability
+| Model | Cohen et al. (2018) | Herbicide (2015) | Notes |
+|---|---|---|---|
+| `gpt-6.2-sol` (`OPENAI_API_KEY`, default) | 233 s · **\$0.21** | 203 s · **\$0.23** | Designed 16 blind tests on each paper |
+| `gpt-6-luna` (`OPENAI_API_KEY`, budget) | 88 s · **\$0.011** | 96 s · **\$0.012** | Designed 11–13 tests; 4/5 starter papers Low confidence |
+| `claude-sonnet-5-5` (`ANTHROPIC_API_KEY`, default) | **37 s** · \$0.16 | **40 s** · \$0.17 | Fastest high-quality provider |
+| `claude-haiku-5-5` (`ANTHROPIC_API_KEY`, fallback) | 55 s · \$0.014 | 96 s · \$0.021 | Last Anthropic fallback |
 
-- **Per-paper isolation.** Each paper runs in its own worker with its own LLM client and checkpoints. A paper that fails gets a fallback dossier (deterministic if its claims were compiled, minimal otherwise), so a failure in one paper never removes another paper's review.
-- **Deadline.** Papers still running after `--deadline` seconds get fallback dossiers, and the run exits instead of hanging on a stuck network call.
-- **Resume.** `--resume` reuses the evidence index and compiled checkpoints in the output directory.
-- **Shared data files.** Papers that ship the same data file share one parsed-table cache entry, keyed by the file's hash. Every write goes to its own temporary file and is renamed into place, with a short retry when Windows reports the file busy, so parallel ingestion never loses a table. (An earlier version lost one: two writers shared a temporary name.)
-- **Output check.** Before exiting, the supervisor verifies that every discovered paper has valid JSON and Markdown output.
-- **Model replies.** Invalid JSON is re-requested once with the validation error. A reply that is empty or cut off mid-JSON because reasoning used the token budget is retried at once at the provider's lowest reasoning effort, and later calls of the same kind skip reasoning from the start.
-- **Provider differences.** A request rejected because of a parameter the endpoint does not accept is adapted and retried, and a model the key cannot use is replaced by the next one (see [Configuration](#configuration)).
-- **Re-check.** If the re-check call fails, the original comparisons stand unchanged.
+### 3. Development Provider (Final Code) & Gemini
 
-## Run details
+Measured with Neuralwatt (`deepseek-v4.1-flash`, listed \$0.15/\$0.60 per 1M tokens, `reasoning_effort=low`, re-check without reasoning):
 
-Measured on the five starter papers with the development provider, because that is the key we had. Judges' runs will use their own provider (see [Configuration](#configuration)); `run_report.json` records the time, tokens and estimated cost of every run, per paper.
+| Metric | Starter Collection (5 papers) | Multi-Field Collection (5 papers) |
+|---|---|---|
+| **Wall time** | **299 s** (60 s/paper; papers 223–264 s each) | **388 s** (78 s/paper; papers 226–358 s each) |
+| **Estimated cost** | **\$0.264** (\$0.053/paper, max \$0.067; 547k in / 304k out) | **\$0.316** (\$0.063/paper, max \$0.071; 554k in / 388k out) |
+| **Outputs** | 5/5 full dossiers, 413 statements citation-checked | 5/5 full dossiers |
+| **Verdicts (final code)** | 18 Verified · 0 Contradicted · 21 Cannot be assessed (39 claims) | 21 Verified · 0 Contradicted · 17 Cannot be assessed (38 claims) |
 
-| | |
-|---|---|
-| Language model | `deepseek-v4.1-flash` (DeepSeek V4.1 Flash), `reasoning_effort=low` (the re-check runs without reasoning on this model: see `src/reviewer/llm.py`) |
-| Provider | Neuralwatt, OpenAI-compatible API (`https://api.neuralwatt.com/v1`) |
-| Vision | the same model, only for image-only PDF pages |
-| Listed price | $0.15 per million input tokens, $0.60 per million output tokens (reasoning tokens bill as output). The estimate uses the listed price, an upper bound: the provider caps energy-billed requests at it. |
-| LLM calls per paper | compile (+ at most 1 repair), 1 re-check only when a test failed, adjudicate, 1 entailment check, at most 1 citation repair; plus 1 collection call and its entailment check per run; plus vision calls for image-only pages. 33 calls in the run below, 1 of them a compile reply cut off by reasoning and retried at once. |
-| Time per paper | 59 s of wall-clock time per paper (cold start, 5 papers in parallel: 296 s for the run, including 31 s of ingestion and 37 s for the collection summary). Each paper's own pipeline took 147–218 s (mean 177 s), most of it waiting on the model. |
-| Cost per paper | $0.044 per paper on average, at most $0.053 ($0.22 for all 5 papers plus the collection summary: 421,279 input and 257,201 output tokens). |
-| Other providers | Not measured. At the same token counts, the listed prices would give about $0.68 per paper with `gpt-6.2-sol` or `claude-sonnet-5-5` and $0.51 with `gemini-4-hydrogen`; the real figure depends on how many reasoning tokens each model spends. |
-| Machine used | Windows 11 laptop, AMD Ryzen 7 8845HS (8 cores), 15 GB RAM, Python 3.12; measured on 2026-12-07 |
+Every verdict of these runs was audited against the files: **no false contradiction remains**. Claim selection varies between runs: the last three starter runs of the final code gave **22, 21 and 18 Verified, with 0 contradictions each time**; the spread comes from which claims the model selects, not from the checks. In the final starter run, 12 of the 21 `Cannot be assessed` are claims the folder cannot test (model estimates needing participant-level data that is not supplied, results shown only as images, outside facts). We list every main claim (38–39 per collection) and mark those the folder cannot test as `Cannot be assessed` instead of leaving them out.
 
-## Documented failure
+- **Gemini (`gemini-4-hydrogen`):** Measured once on the 5 starter papers *before* rate-limit back-off was added: **252 s**, **\$0.655 total** (**\$0.131/paper**; 197k in / 48k out). A low-quota key caused 6 of 19 calls to hit HTTP 429 (3 deterministic fallbacks); the 7-minute back-off added since prevents premature degradation on low quotas.
 
-**False contradictions from tests that misread the paper** (full traces: [docs/documented_failure.md](docs/documented_failure.md)). In the first live run, the compiler wrote tests that misread the data in three papers, and the claims came out **Contradicted** although the paper's numbers are right:
+### 4. Generalization Beyond Starter Papers (25 Open-Access PLOS Papers)
 
-- **Parsons, claim 8.** The CDKN2A deletion rate was computed on a table that lists only altered samples, giving 11/11 = 100% against the printed 50%. The right denominator is the 22 samples named in a table footnote.
-- **Meigs, claim 6.** Two net reclassification improvements left out cells of the reclassification table, giving −0.907 and 1.328 against the printed 2.60% and 2.13%.
-- **Cohen, claim 8.** A filter kept healthy controls among the patients, giving 1617 against the printed 805.
+To verify domain-agnostic behavior without any paper-specific rules or prompts, Scientific Compiler ran on **25 open-access PLOS papers** (24 PLOS ONE, 1 PLOS Biology) with supplied author data and scripts:
 
-Every one of these tests had passed the validator. The comparator was right that the numbers differed; the tests themselves were wrong.
+- **5-paper multi-field collection:** organizational behavior, experimental optics, agricultural/environmental science, mathematical finance, and sports biomechanics.
+- **20-paper unseen collection:** infection epidemiology, radiation oncology, virology, experimental economics, marine biology, computational linguistics, materials science, analytical chemistry, and more — on the code one step before the final (snapshot 17): **149 claims, 38 Verified · 7 Contradicted · 104 Cannot be assessed**, in **953 s** (48 s amortized / 109–303 s per paper) for **\$1.09 total (\$0.054/paper)** on the development provider. 19 of 20 dossiers were full; one paper got a minimal dossier when the model's reply was cut off at its output limit, which now gets one shorter retry.
 
-*Fix:* a **blind re-check** of every failed test (step 5 of "How it works"), which never sees the printed value, plus a validator rule that rejects formula inputs that are declared but never used. In the live re-run, the re-check named the defect and corrected all four misread tests. Each corrected test reproduced the printed value exactly: 0.5, 2.598, 2.130 and 805. The three claims moved from Contradicted to Verified, and the reviews show both receipts. A fifth failed test (Parsons, claim 6: 1.441 against 1.51) was confirmed as following the paper's method, so that contradiction stands. None of the re-check prompts contained a target value.
+Each of the 7 contradictions was audited. **4 are real discrepancies in the papers' own numbers** and recompute the same on every run; the other 3 were false (one paper's accuracy recomputed with equal class sizes where the paper's are 144 and 72) and are fixed in the final code, with a unit test.
 
-**An earlier failure: a unit slip (Meigs et al., 2008).** In an early live run, one claim reported a share of participants as a percentage. The compiler wrote a correct test, but it left the test's output scale as `raw` instead of `proportion`. The test returned the fraction 0.0408, and the comparator compared it literally with the printed 4.1. It reported a **mismatch**, which would have led to a "Contradicted" verdict for a claim the data actually support (0.0408 is 4.08%, which prints as 4.1%).
+| Unseen PLOS Paper | What the Paper Printed | What Scientific Compiler Found in the Data |
+|---|---|---|
+| **Radiotherapy & oral mucositis** | Age range: **32–73 years** | The supplied cohort's youngest patient is **21**; cohort size, median age, upper bound and grade distribution match |
+| **Risk aversion & job offers** | Paired comparison of two salary offers: **t = −8.08** | The same paired comparison gives **t = −38.92**, while the means, SDs, medians and the p-value bound all reproduce |
+| **Risk aversion & job offers** | **18%** always stay home, **21%** always leave | The data flag **19.2%** and **22.3%** of the 7,216 analyzed participants; sample size and the 13.5% exclusion rate reproduce |
+| **California carbon budget** | Default range: **34%** of the mean | Recomputes to **31.2%**; the maximum, mean and alternative percentage match |
 
-*Why it happened:* the operators return proportions, and the compiler must declare the scale of each test. The comparator trusted that declaration, and the language model occasionally omits it.
+---
 
-*Fix:* when a test on the `raw` scale returns a value between −1 and 1, the printed value is a percentage and the literal comparison fails, the comparator now also tries the proportion reading. A match found this way is labelled in the comparison note ("read as a proportion of the printed percent"). The literal reading always wins when it matches, and a genuinely different number still fails (unit tests in `tests/unit/test_execution.py`).
+## Reliability and Failure Isolation
 
-## Tests
+A missing review scores zero for that paper. Every layer is engineered so every paper exits with a schema-valid dossier:
 
-```bash
-uv run pytest            # the full suite (515 tests, all passing on a fresh clone, 2026-12-07)
-uv run pytest -m "not slow"
+- **Per-paper isolation:** Each paper runs in its own worker with an independent LLM client and checkpoint directory (`_artifacts/work/<paper_id>/`). A failure degrades only that paper (`full` → `deterministic` → `minimal`).
+- **Soft deadline (`--deadline`):** Papers still running past the deadline receive fallback dossiers and the process exits cleanly instead of hanging on a stalled HTTP call.
+- **Checkpoint resume (`--resume`):** Reuses saved evidence indices and compiled claims in `--output`.
+- **Atomic cross-paper table cache:** Papers shipping identical data files share one hash-keyed cache entry written to unique temp files and atomically renamed (with Windows file-busy retry).
+- **Pre-exit output validation:** The supervisor verifies valid JSON and Markdown output for every discovered paper before returning exit code `0`.
+- **Self-healing model calls:** Invalid JSON retries once with the Pydantic error; reasoning budget exhaustion drops to minimum effort; rejected parameters adapt and persist; HTTP `429`/`503`/`529` trigger provider-wide back-off up to 7 minutes; if a re-check call fails, original comparisons stand unchanged.
+- **Truncated replies:** a reply cut off at the output limit gets one shorter retry instead of a fallback dossier.
+- **Battle-tested under live failure (`HTTP 402`):** When the development account ran out of credit during a 20-paper run, every later API call returned HTTP 402 — yet **all 20 dossiers were written** (4 full, 2 deterministic, 14 minimal), `missing_outputs` was **0**, and every error was logged in `run_report.json`. *(That run is not used as a quality benchmark.)*
+
+---
+
+## Documented Failures
+
+Full pre-fix and post-fix traces live in [**`docs/documented_failure.md`**](docs/documented_failure.md).
+
+In our first live run on the starter papers (2026-12-07), **three claims came out `Contradicted` even though the authors' numbers were right**. Every test passed the validator and the comparator correctly detected a difference — the tests themselves had misread the papers:
+
+| Paper & Claim | What the Test Misread | Pre-Fix Result vs Printed | Post-Fix (After Blind Re-Check) |
+|---|---|---|---|
+| **Parsons et al. (2008), C8** | Divided 11 altered samples by the 11 rows of an altered-only table instead of the 22 samples in the footnote | `100%` vs `50%` *(False Contradicted)* | Diagnosed defect → **`0.50`** (`Verified`, both receipts kept) |
+| **Meigs et al. (2008), C6** | Two net reclassification improvements omitted cells of the reclassification table | `-0.907` & `1.328` vs `2.60%` & `2.13%` *(False Contradicted)* | Diagnosed defect → **`2.598%` & `2.130%`** (`Verified`) |
+| **Cohen et al. (2018), C8** | Filter failed to exclude healthy controls from the cancer cohort | `1617` vs `805` *(False Contradicted)* | Diagnosed defect → **`805`** (`Verified`) |
+
+**The Fix:** We added **Stage 5 (Target-Masked Blind Re-Check)** plus a validator rule banning unused formula inputs. On live re-run, without ever seeing a target number, the blind re-check identified the defect in all 4 misread tests and produced exact reproductions, while confirming a 5th failed test (`Parsons C6`: `1.441` vs `1.51` mutations/Mb) as following the paper's method.
+
+<details>
+<summary><b>Click to read later failure modes turned into general rules (2026-12-09)</b></summary>
+
+Each case below became a domain-general rule (zero paper names) and a permanent unit test:
+
+- **Meigs, claim 7 (self-denominator):** Group count divided by itself (`100%` vs `24.9%`); re-check named the bug but resubmitted the same formula. *Fix:* validator rejects formulas reading the same cell for two inputs, and re-checks that name a defect without changing the computation withdraw the comparison.
+- **Cohen, claim 1 (subtotal double-counting):** Column summed with its own subtotal rows (`2010` vs `1005`). *Fix:* `sum_check` detects block-ending subtotals automatically.
+- **Cohen, claim 2 (complement rate):** Controls' false-positive rate (`0.86%`) graded against printed specificity (`>99%`). *Fix:* complement guard sets the mismatch aside with an explanatory note.
+- **Parsons, claim 2 (hedged value):** `47.4%` graded strictly against `"nearly 50%"`. *Fix:* explicitly hedged estimates match within 10% (never loosening p-value thresholds).
+- **Multi-field PLOS papers:** Exposed four general comparator rules — unsigned decrease phrasing, variable-prefixed group labels (`"P = 2.1"`), a bound adjacent to a matched value (`rho > 0.96, P < 0.001`), and power-of-1000 unit slips (`48000 pm` vs `< 50 nm`).
+- **Early proportion-scale slip (Meigs):** Operator returned `0.0408` while compiler left scale as `raw`, comparing `0.0408` literally against printed `4.1%`. *Fix:* when a `raw` result in `[-1, 1]` fails literally against a printed percent, the comparator also tests the proportion reading and tags matches as `"read as a proportion of the printed percent"` ([`tests/unit/test_execution.py`](tests/unit/test_execution.py)).
+- **Remaining risk:** The re-check is still an LLM judgment (a wrongly withdrawn contradiction safely lands on `Cannot be assessed`, never `Verified`), and our manual audit noted occasional `Verified` claims resting on partial trend/direction checks.
+
+</details>
+
+---
+
+## Repository Structure
+
+```text
+Cypress/
+├── pyproject.toml                   # Package metadata, entry points (review, review-report), dependencies
+├── uv.lock                          # Fully pinned lockfile
+├── .env.example                     # Safe environment variable template (zero credentials)
+├── LICENSE                          # MIT License
+├── src/reviewer/
+│   ├── cli.py                       # CLI entry point (review)
+│   ├── pipeline.py                  # Single-paper 7-pass orchestrator
+│   ├── supervisor.py                # Parallel worker pool, deadlines, isolation, output validation
+│   ├── llm.py                       # Multi-provider client, model discovery, effort routing, back-off (no tools)
+│   ├── telemetry.py                 # Timings, token accounting, cost estimation (run_report.json)
+│   ├── renderer.py                  # Dossier & collection Markdown rendering
+│   ├── report_html.py               # Offline self-contained report.html builder (review-report)
+│   ├── sources.py                   # Source snippet & receipt formatting for HTML provenance
+│   ├── textnorm.py                  # Text & numeric normalization helpers
+│   ├── ingestion/                   # Discovery, PDFium loader, vision transcription, Excel/CSV/R/text loaders, hash cache
+│   ├── evidence/                    # Anchor models, verbatim/fuzzy quote matcher, EvidenceStore
+│   ├── compiler/                    # SIR schema, context builder, claim extractor, methodology compiler, validator, blind re-check
+│   ├── execution/                   # 19 deterministic operators, blind executor, trusted comparator, receipts, sandbox guard
+│   ├── adjudication/                # Verdict bounding, uncertainty rules, errata resolution, facts, collection synthesis
+│   └── linker/                      # Deterministic citation checks & batched LLM entailment firewall
+├── tests/
+│   ├── unit/                        # 567 unit tests (operators, comparator, validator, re-check, linker, providers, HTML)
+│   ├── integration/                 # 22 end-to-end pipeline, concurrency, deadline, resume, & CLI tests (mock LLM)
+│   ├── adversarial/                 # 14-case synthetic break matrix (test_break_matrix.py)
+│   └── scientific/                  # 23 starter-collection regression tests (auto-skipped when data absent)
+└── docs/
+    ├── kaggle_writeup.md            # Full competition submission writeup
+    ├── documented_failure.md        # Complete pre-fix / post-fix failure traces
+    ├── citation_audit.md            # Independent 497-assertion / 905-anchor citation audit
+    └── images/                      # Screenshots of report.html used in README
 ```
 
-The suites are:
+---
 
-- `tests/unit`: ingestion, operators, comparator, compiler validation, the blind re-check, adjudication, linker, provider detection and portability (mock endpoints for OpenAI, Anthropic and Gemini), cache concurrency;
-- `tests/integration`: the end-to-end pipeline with a fake language model, including concurrency, failure isolation, the deadline, resume, the paper filter, single-folder input and the CLI;
-- `tests/adversarial`: a 14-case break matrix, including the wrong estimator, shifted spreadsheet coordinates, reversed groups, resolved versus active errata, censored values, correct quote with wrong conclusion, hardcoded expected results, summary-only data, similar topics without shared data, unrunnable code, prompt injection inside the paper, renamed folders, shuffled columns and a clean control;
-- `tests/scientific`: regression checks on the starter collection, skipped unless it is available (set `REVIEWER_STARTER_COLLECTION` to its path).
+## Test Suite
 
-No test calls a real model: provider keys are removed and `.env` is not loaded during tests.
+No test ever calls a live model or the network — provider keys are stripped and `.env` is ignored during test execution.
 
-## Dependencies and licenses
+```bash
+uv run pytest                  # Full offline suite: 638 tests (starter regressions auto-skip without the data)
+uv run pytest -m "not slow"    # Fast feedback subset
+```
 
-| Package | Version | License | Used for |
+| Suite | Tests | What It Verifies |
+|---|---:|---|
+| [`tests/unit/`](tests/unit) | **567** | Ingestion formats, all 19 operators, exact comparator bindings, compiler repairs & validator, blind re-check, verdict clamping, citation linker, HTML report builder, cache concurrency, and real OpenAI/Anthropic SDK portability against mock endpoints |
+| [`tests/integration/`](tests/integration) | **22** | Full end-to-end pipeline with a fake LLM: parallel execution, per-paper failure isolation, deadline fallbacks, `--resume`, `--paper` filters, single-folder vs collection input, non-biomedical papers, and CLI exit codes |
+| [`tests/adversarial/`](tests/adversarial/test_break_matrix.py) | **14** | **14-case synthetic break matrix:** wrong estimator, shifted spreadsheet coordinates, reversed groups, resolved vs active errata, censored values (`<0.10`), correct quote with wrong conclusion, hardcoded expected targets, summary-only data, similar topics without shared data, unrunnable code, **prompt injection inside paper text**, renamed folders, shuffled columns, and a clean control |
+| [`tests/scientific/`](tests/scientific) | **23** | Starter-collection ingestion & operator regression checks (automatically skipped unless `REVIEWER_STARTER_COLLECTION` points to local starter data) |
+
+---
+
+## Design Trade-Offs and Limitations
+
+### Key Design Choices
+
+| Choice | Rationale |
+|---|---|
+| **Blind executor + single comparator** | Prevents test specifications from being bent toward a known printed target; enforces separation of test design, execution, and grading in code. |
+| **19 built-in operators over LLM-generated scripts** | Deterministic, hashed on every receipt, independent of column naming quirks, and safe on a judge's machine with zero arbitrary code execution. |
+| **Target-masked blind re-check** | Prevents confirmation-biased denominator hunting while catching genuine test misreadings before falsely accusing a paper. |
+| **Deterministic firewall before 1 batched entailment call** | Free checks eliminate invented anchors, quotes, and numbers upfront; one cheap entailment call catches semantic leaps; failing assertions are stripped rather than printed. |
+| **No tools / no web retrieval / no external downloads** | Guarantees Rule 5b compliance (zero risk of pulling external peer reviews, commentaries, or retraction notices) and full determinism from folder + model API alone. |
+| **Strict MIT + zero AGPL/GPL stack** | Clean commercial-compatible licensing (`pypdfium2` over PyMuPDF), with zero paper-specific rules or regexes anywhere in `src/`. |
+
+### Known Limitations
+
+- **Supplied code is not executed:** `.R`, `.py`, and `.ipynb` files are indexed for line-accurate citation and static inspection, not run on the host.
+- **Cited external datasets are not downloaded:** Only files inside the input paper folder are used as evidence (trading some Rule 5a coverage for safety and determinism).
+- **Chart-only numbers:** Figures are transcribed only on image-only pages; numbers shown exclusively inside charts on text pages are reported as missing information.
+- **Operator coverage:** Complex statistical models outside the 19 built-in operators (e.g., mixed-effects or Cox/survival models) are checked via printed summary arithmetic where possible, otherwise marked `Cannot be assessed`.
+- **LLM stochasticity & conservative bias:** Claim extraction can vary across runs; a wrong test that happens to match numerically is not re-checked; and our conservative guards (unconfirmed double-failed corrections, non-contradicting guessed model codings, shared-factor escalations) intentionally prefer `Cannot be assessed` over false `Contradicted` verdicts.
+- **20-paper benchmark scope:** Every provider ran live end-to-end, while the 20-paper unseen PLOS batch ran on the development provider only.
+
+---
+
+## Dependencies, Licenses, and Credits
+
+This project is released under the [**MIT License**](LICENSE) (OSI-approved, no commercial-use restrictions). All package versions are pinned in `uv.lock`; **PyMuPDF and all AGPL/GPL packages are deliberately excluded.**
+
+| Package | Version | License | Role |
 |---|---|---|---|
-| openai | 3.65.0 | Apache-2.0 | client for OpenAI, Gemini's OpenAI-compatible endpoint and other compatible servers |
-| anthropic | 2.18.0 | Apache-2.0 | client for Anthropic's Messages API |
-| pypdfium2 | 5.15.2 | BSD-3-Clause / Apache-2.0 (PDFium) | PDF text, page health, page rendering |
-| pdfplumber | 0.11.11 | MIT | single-page table extraction helper (installed, not yet called by the pipeline) |
-| python-calamine | 0.10.0 | MIT | fast Excel reading |
-| openpyxl | 3.1.5 | MIT | Excel cells and coordinates |
-| xlrd | 2.0.2 | BSD | legacy `.xls` files |
-| rdata | 1.1.0 | MIT | R `.rda` / `.rds` files |
-| pandas | 3.1.2 | BSD-3-Clause | tables |
-| scipy | 1.18.1 | BSD-3-Clause | statistical tests |
-| pydantic | 2.14.4 | MIT | schemas and validation |
-| pytest (dev) | 9.2.0 | MIT | tests |
+| `openai` | `3.65.0` | Apache-2.0 | OpenAI, Gemini OpenAI-compatible, and custom OpenAI-compatible client |
+| `anthropic` | `2.18.0` | Apache-2.0 | Native Anthropic Messages API client (streamed) |
+| `pypdfium2` | `5.15.2` | BSD-3-Clause / Apache-2.0 | PDF text extraction, page health classification, and page rendering |
+| `pdfplumber` | `0.11.11` | MIT | Single-page table extraction helper *(installed, not yet called by pipeline)* |
+| `python-calamine` | `0.10.0` | MIT | Fast Excel workbook reading |
+| `openpyxl` | `3.1.5` | MIT | Excel cell values and exact coordinate mapping |
+| `xlrd` | `2.0.2` | BSD | Legacy `.xls` spreadsheet reading |
+| `rdata` | `1.1.0` | MIT | R `.rda` / `.rds` data file loading |
+| `pandas` | `3.1.2` | BSD-3-Clause | Tabular manipulation |
+| `scipy` | `1.18.1` | BSD-3-Clause | Statistical hypothesis tests & distributions |
+| `pydantic` | `2.14.4` | MIT | Strict data schemas, validation, and serialization |
+| `pytest` *(dev)* | `9.2.0` | MIT | Offline test suite |
 
-Transitive dependencies include numpy (BSD-3-Clause), pdfminer.six (MIT) and xarray (Apache-2.0); exact versions are pinned in `uv.lock`. PyMuPDF and other AGPL or GPL packages are deliberately not used.
+*Transitive dependencies include `numpy` (BSD-3-Clause), `pdfminer.six` (MIT), and `xarray` (Apache-2.0); environment managed with `uv`.*
 
-This project's own license: [MIT](LICENSE), an OSI-approved license that places no limit on commercial use. The papers, data and code in the competition collection keep their own licenses and are not part of this repository.
+### Models, Data, and Development Assistance
 
-## Limitations
+- **Models evaluated:** DeepSeek V4.1 Flash (Neuralwatt, development & 20-paper batch), OpenAI (`gpt-6.2-sol`, `gpt-6-luna`), Anthropic (`claude-sonnet-5-5`, `claude-haiku-5-5`), and Google (`gemini-4-hydrogen`). No model was trained or fine-tuned.
+- **Development assistance:** An AI coding assistant (Anthropic's Claude Code) was used during development to help write code, tests, and documentation; it is not part of the submitted runtime system, which calls only the configured provider APIs above.
+- **Data policy:** No competition papers, data, or third-party papers are redistributed in this repository. All third-party papers retain their original licenses.
 
-- Supplied code is indexed and cited but not executed.
-- Figures are not read as images unless a PDF page is image-only. Numbers that appear only inside a chart cannot be recomputed and are reported as missing information.
-- Reproduction is limited to the built-in operators (now including linear regression, quantiles, classification metrics, paired and k-group tests). Analyses they cannot express (for example, logistic regression, mixed or survival models) are checked through the paper's own printed numbers where possible, otherwise marked "Cannot be assessed".
-- Public datasets that a paper cites (allowed by the rules) are not downloaded; only the supplied folder is used as evidence.
-- Only the Neuralwatt profile has run live end to end; the OpenAI, Anthropic and Gemini profiles are tested against mock endpoints that check every request the SDKs send. Model listing, fallback and parameter adaptation exist so that a judge's key works even when a default model is missing or refuses a parameter.
-- The language model decides which claims are "main" and how to test them. The validator and linker catch invalid tests and unsupported statements, and the blind re-check audits every failed test. A test that answers the wrong question but happens to *match* is not re-checked, and the re-check itself is a model's judgement (see the documented failure).
-- Claim extraction varies between runs: two runs on the same paper can pick different main claims and tests, so verdicts for a paper can differ between runs. The verdict rules are built to stay conservative whatever the compiler produces (a mismatch only counts when the test's binding is unambiguous, the test was not itself a re-check's unconfirmed correction, and it is not merely a count of a file's rows).
+<details>
+<summary><b>Click to view all 30 papers cited for development, regression testing, and generalization (5 starter + 25 open-access PLOS DOIs)</b></summary>
+
+#### Starter Collection (5 papers — development & local regression tests only; not in repository)
+- Meigs et al. (2008) — *Genotype Score in Addition to Common Risk Factors for Prediction of Type 2 Diabetes*
+- Cohen et al. (2018) — *Detection and localization of surgically resectable cancers with a multi-analyte blood test (CancerSEEK)*
+- Strittmatter et al. (1993) — *Apolipoprotein E: High-avidity binding to β-amyloid and increased frequency of type 4 allele in late-onset familial Alzheimer disease*
+- Parsons et al. (2008) — *An Integrated Genomic Analysis of Human Glioblastoma Multiforme*
+- Mathys et al. (2019) — *Single-cell transcriptomic analysis of Alzheimer's disease*
+
+#### Generalization Collection (25 open-access PLOS papers, Creative Commons licenses; not in repository)
+`10.1371/journal.pone.0354236` · `10.1371/journal.pone.0134616` · `10.1371/journal.pone.0131200` · `10.1371/journal.pone.0343055` · `10.1371/journal.pone.0278651` *(screenshots above)* · `10.1371/journal.pone.0222321` · `10.1371/journal.pone.0237515` · `10.1371/journal.pone.0346251` · `10.1371/journal.pone.0309689` · `10.1371/journal.pone.0253404` · `10.1371/journal.pbio.2002731` · `10.1371/journal.pone.0229130` · `10.1371/journal.pone.0146310` · `10.1371/journal.pone.0299196` · `10.1371/journal.pone.0245261` · `10.1371/journal.pone.0195907` · `10.1371/journal.pone.0251346` · `10.1371/journal.pone.0288548` · `10.1371/journal.pone.0326146` · `10.1371/journal.pone.0264695` · `10.1371/journal.pone.0288453` · `10.1371/journal.pone.0255597` · `10.1371/journal.pone.0161327` · `10.1371/journal.pone.0353469` · `10.1371/journal.pone.0234688`
+
+</details>

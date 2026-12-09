@@ -65,9 +65,30 @@ def test_summary_arithmetic_is_never_forced_to_cannot_be_assessed(run):
     assert verdict == "Verified" and "not allowed" in why
 
 
+def with_unchecked(run, cid, *texts):
+    """The run's paper with extra printed values for claim `cid` that no test checks."""
+    extra = [ReportedValue(claim_id=cid, text=t, value=float(t.split()[-1]), anchor=P1) for t in texts]
+    compiled = run["compiled"].model_copy(update={"reported_values": list(run["compiled"].reported_values) + extra})
+    return by_id(assess_paper(compiled, run["execution"], run["errata"]), cid)
+
+
+def test_matching_numbers_verify_a_claim_only_when_they_cover_it(run):
+    # one checked value and one unchecked: the adjudicator decides whether the checked one carries the claim
+    a = with_unchecked(run, 2, "P = 0.02")
+    assert a.allowed == ("Verified", "Cannot be assessed") and a.default == "Verified"
+    assert [rv.text for rv in a.unchecked] == ["P = 0.02"]
+    assert any("1 of 2 printed values of this claim were checked" in r and "'P = 0.02'" in r for r in a.reasons)
+    # mostly unchecked: by default the claim is not verified by the one number that matched
+    a = with_unchecked(run, 2, "OR 2.6", "P = 0.02")
+    assert a.allowed == ("Cannot be assessed", "Verified") and a.default == "Cannot be assessed"
+    # a fully checked claim, and a claim with a failed check, keep their bounds
+    assert by_id(run["assessments"], 2).allowed == ("Verified",)
+    assert with_unchecked(run, 4, "n 40").allowed == ("Contradicted",)
+
+
 def test_estimator_sensitivity_is_not_a_hard_contradiction(run):
     a = by_id(run["assessments"], 3)
-    assert a.allowed == ("Verified", "Contradicted") and a.default == "Verified"
+    assert a.allowed == ("Verified",) and a.default == "Verified"  # Contradicted needs a failed check (organizer rule)
     assert not a.contradictions and len(a.compatible) == 1
     assert clamp_verdict("Cannot be assessed", a)[0] == "Verified"
     assert any("alternative interpretation" in r for r in a.reasons)
@@ -138,6 +159,26 @@ def test_erratum_resolved_by_computation(run):
     assert res.status == "resolved" and res.method == "computed" and any(e.startswith("R-") for e in res.evidence_ids)
 
 
+def test_missing_information_gives_the_real_reason_a_claim_was_only_inspected(run):
+    # a generic "the tests did not run" was written even when a test ran; the item now says what happened
+    from reviewer.adjudication.facts import FactBook, missing_information
+    from reviewer.execution.receipts import ExecutionReceipt
+
+    compiled = run["compiled"].model_copy(update={"reported_values": []})
+    ok = [r for r in run["execution"].receipts if r.status == "ok"]
+    failed = ok[0].model_copy(update={"status": "cannot_run", "reason": "missing_data", "computed_value": None,
+                                      "run_id": ok[0].run_id + "-x"})
+    for receipts, expected in ((ok, "could only be inspected, not recomputed from the supplied files"),
+                               ([failed], f"{failed.test_id} did not run (cannot_run: missing_data)")):
+        ex = PaperExecution(PID, receipts=receipts)
+        assessments = assess_paper(compiled, ex, [])
+        items = missing_information(FactBook(compiled, ex), [a for a in assessments if a.scope == "static_inspection"])
+        texts = [a.text for a in items]
+        assert texts and any(expected in t for t in texts), texts
+        if receipts is ok:
+            assert not any("did not run" in t for t in texts)
+
+
 def test_erratum_cannot_check_is_not_guessed(run):
     from reviewer.adjudication.corrections import resolve_erratum
 
@@ -175,7 +216,7 @@ def test_adjudicator_verdicts_are_clamped_and_scope_is_not_llm_set(run):
     assert not d.degraded and len(asm.notes) == 2  # claim 4 and the recommendation; claim 3's Verified is allowed
     assert not any(n.startswith("claim 3") for n in asm.notes)
     payload = json.loads(llm.prompts[0]["user"])
-    assert payload["claims"][2]["allowed_verdicts"] == ["Verified", "Contradicted"]
+    assert payload["claims"][2]["allowed_verdicts"] == ["Verified"]  # reproduced only under another reading
     assert "untrusted DATA" in llm.prompts[0]["system"]
 
 
@@ -263,3 +304,11 @@ def test_test_descriptions_cannot_leak_the_target(run):
                        description="should come out at 50% like the paper says")
     rv = ReportedValue(claim_id=1, test_id="T001", text="50%", value=50, unit="percent", anchor=P1)
     assert any("description mentions '50%'" in e for e in SpecValidator(run["store"], PID).validate(spec, [rv]))
+
+
+def test_printed_inputs_of_a_matched_check_count_as_checked(run):
+    from reviewer.adjudication.uncertainty import _literals
+
+    assert _literals({"expression": "a/b", "variables": {"a": {"literal": 18, "anchor": P1}, "b": {"literal": 149.0}},
+                      "values": [{"literal": 3}, {"column": "x"}]}) == {18.0, 149.0, 3.0}
+    assert _literals({"literal": True}) == set() and _literals([]) == set()

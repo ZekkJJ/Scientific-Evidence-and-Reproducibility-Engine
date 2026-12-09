@@ -31,9 +31,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from reviewer.compiler.ir import SIRTestSpec
 from reviewer.evidence.store import EvidenceStore
 from reviewer.execution.tables import (
+    canonical_number,
     QualifierPolicy,
     Table,
     TableError,
+    cell_labels,
     cell_value,
     load_table,
     norm_text,
@@ -83,6 +85,14 @@ class ValueRef(_Strict):
     column: str | None = None
     row: RowSelector | None = None
     literal: float | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _table_means_anchor(cls, data: Any) -> Any:
+        # a lookup written as {"table": <table anchor>, "column": ..., "row": ...}: the same reference under another key
+        if isinstance(data, dict) and "table" in data and "anchor" not in data:
+            data = {("anchor" if k == "table" else k): v for k, v in data.items()}
+        return data
 
     @model_validator(mode="after")
     def _one_kind(self) -> "ValueRef":
@@ -188,10 +198,14 @@ class ContingencyParams(_Strict):
     counts: list[list[ValueRef]] | None = Field(default=None, description="explicit table of counts")
     row_column: str | None = Field(default=None, description="or cross-tabulate two columns of the input table")
     col_column: str | None = None
-    method: Literal["chi2", "fisher"]
-    correction: bool = Field(default=True, description="Yates continuity correction (chi2 on 2x2 only)")
+    method: Literal["chi2", "fisher", "mantel_haenszel"]
+    correction: bool = Field(default=True, description="Yates continuity correction (chi2 on 2x2, and the Mantel-Haenszel statistic)")
     alternative: Literal["two-sided", "less", "greater"] = "two-sided"
-    report: Literal["p_value", "statistic", "odds_ratio"] = "p_value"
+    strata_column: str | None = Field(default=None, description="mantel_haenszel: the column whose levels are the strata adjusted for")
+    row_level: Any = Field(default=None, description="2x2 odds ratios: the row_column level counted as exposed (first row)")
+    col_level: Any = Field(default=None, description="2x2 odds ratios: the col_column level counted as the outcome (first column)")
+    ci_level: float = Field(default=0.95, gt=0, lt=1)
+    report: Literal["p_value", "statistic", "odds_ratio", "ci_lower", "ci_upper"] = "p_value"
 
     @model_validator(mode="after")
     def _source(self) -> "ContingencyParams":
@@ -199,6 +213,8 @@ class ContingencyParams(_Strict):
             raise ValueError("give either counts or row_column/col_column")
         if self.row_column is not None and self.col_column is None:
             raise ValueError("cross-tabulation needs col_column")
+        if self.method == "mantel_haenszel" and (self.row_column is None or self.strata_column is None):
+            raise ValueError("mantel_haenszel needs row_column, col_column and strata_column")
         return self
 
 
@@ -219,21 +235,78 @@ class CorrelationParams(_Strict):
     report: Literal["r", "p_value"] = "r"
 
 
+def _check_terms(p: Any) -> None:
+    """Shared checks of a model's terms: distinct columns, categorical columns and interaction pairs among them."""
+    names = [norm_text(c) for c in (p.outcome, p.predictor, *p.covariates)]
+    if len(set(names)) != len(names):
+        raise ValueError("outcome, predictor and covariates must be different columns")
+    terms = set(names[1:])
+    if any(norm_text(c) not in terms for c in p.categorical):
+        raise ValueError("every categorical column must be the predictor or a covariate")
+    if any(norm_text(k) not in {norm_text(c) for c in p.categorical} for k in p.reference):
+        raise ValueError("reference levels are given only for categorical columns")
+    for pair in p.interactions:
+        if len(pair) != 2 or any(norm_text(c) not in terms for c in pair) or norm_text(pair[0]) == norm_text(pair[1]):
+            raise ValueError("each interaction is a pair [a, b] of two different predictor/covariate columns")
+    test_term = getattr(p, "test_term", None)
+    if test_term is not None:
+        parts = [norm_text(x) for x in test_term.replace("*", ":").split(":")]
+        if len(parts) > 2 or any(x not in terms for x in parts):
+            raise ValueError("test_term names the predictor, a covariate, or an interaction 'a:b' of the model")
+        if len(parts) == 2 and not any({norm_text(a), norm_text(b)} == set(parts) for a, b in p.interactions):
+            raise ValueError("test_term 'a:b' must be one of the model's interactions")
+
+
+_CATEGORICAL = "predictor/covariate columns entered as categories: one 0/1 indicator per level except the reference"
+_REFERENCE = "reference level of a categorical column (default: its first level in sorted order)"
+_INTERACTIONS = "pairs [a, b] of predictor/covariate columns whose product terms enter the model"
+_LEVEL = "categorical predictor: the level whose indicator is reported (needed when it has more than two levels)"
+_TEST_TERM = "the term an F test drops: the predictor (default), a covariate, or an interaction 'a:b'"
+
+
 class LinearRegressionParams(_Strict):
     outcome: str = Field(description="dependent-variable column")
     predictor: str = Field(description="the predictor whose coefficient / std_error / t_statistic / p_value is reported")
     covariates: list[str] = Field(default_factory=list, description="other predictor columns held fixed in the same model")
+    categorical: list[str] = Field(default_factory=list, description=_CATEGORICAL)
+    reference: dict[str, Any] = Field(default_factory=dict, description=_REFERENCE)
+    interactions: list[list[str]] = Field(default_factory=list, description=_INTERACTIONS)
+    level: Any = Field(default=None, description=_LEVEL)
     intercept: bool = True
     se_type: Literal["classical", "hc1"] = Field(default="classical", description="hc1 = heteroskedasticity-robust (White, n/(n-k) scaled)")
-    report: Literal["coefficient", "std_error", "t_statistic", "p_value", "intercept", "r_squared", "adj_r_squared", "n"] = "coefficient"
+    ci_level: float = Field(default=0.95, gt=0, lt=1)
+    test_term: str | None = Field(default=None, description=_TEST_TERM)
+    f_type: Literal["sequential", "drop"] = Field(
+        default="sequential", description="sequential = R anova() (terms added in order: predictor, covariates, interactions); "
+                                          "drop = the model without the term against the full model")
+    report: Literal["coefficient", "std_error", "t_statistic", "p_value", "ci_lower", "ci_upper", "f_statistic", "f_p_value",
+                    "intercept", "r_squared", "adj_r_squared", "n"] = "coefficient"
 
     @model_validator(mode="after")
     def _distinct(self) -> "LinearRegressionParams":
-        names = [norm_text(c) for c in (self.outcome, self.predictor, *self.covariates)]
-        if len(set(names)) != len(names):
-            raise ValueError("outcome, predictor and covariates must be different columns")
+        _check_terms(self)
         if self.report == "intercept" and not self.intercept:
             raise ValueError("report 'intercept' needs intercept=true")
+        if self.report in ("f_statistic", "f_p_value") and not self.intercept:
+            raise ValueError("F tests need intercept=true")
+        return self
+
+
+class LogisticRegressionParams(_Strict):
+    outcome: str = Field(description="binary outcome column: coded 0/1, or set `event` to the value counted as 1")
+    event: Any = Field(default=None, description="outcome value counted as the event (1); every other non-empty value is 0")
+    predictor: str = Field(description="the predictor whose odds ratio / coefficient / std_error / z_statistic / p_value is reported")
+    covariates: list[str] = Field(default_factory=list, description="other predictor columns adjusted for in the same model")
+    categorical: list[str] = Field(default_factory=list, description=_CATEGORICAL)
+    reference: dict[str, Any] = Field(default_factory=dict, description=_REFERENCE)
+    interactions: list[list[str]] = Field(default_factory=list, description=_INTERACTIONS)
+    level: Any = Field(default=None, description=_LEVEL)
+    ci_level: float = Field(default=0.95, gt=0, lt=1)
+    report: Literal["odds_ratio", "or_ci_lower", "or_ci_upper", "coefficient", "std_error", "z_statistic", "p_value", "n"] = "odds_ratio"
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "LogisticRegressionParams":
+        _check_terms(self)
         return self
 
 
@@ -410,7 +483,8 @@ def _display(v: Any) -> str:
         return ""
     if isinstance(v, float) and v.is_integer():
         v = int(v)
-    return str(v).strip()
+    text = str(v).strip()
+    return canonical_number(text) or text
 
 
 def _filter_mask(ctx: OpContext, table: Table, f: Filter) -> np.ndarray:
@@ -480,7 +554,18 @@ def op_grouped_rate(ctx: OpContext, p: GroupedRateParams) -> OpResult:
     if p.denominator is not None:
         n_all = int(round(ctx.value(p.denominator, "denominator")))
     meta: dict[str, Any] = {"aggregation": agg, "pooled": {"k": k_all, "n": n_all, "rate": k_all / n_all if n_all else None},
-                            "per_group": per_group, "distinct": p.distinct}
+                            "per_group": per_group, "distinct": p.distinct, "denominator_given": p.denominator is not None}
+    if p.denominator is None:
+        # rows with no recorded value in a column the event reads count as non-events above; the complete-case rate
+        # (those rows out of the denominator) is reported beside it, for the comparator to weigh
+        recorded = np.ones(len(table.df), dtype=bool)
+        for f in p.event:
+            if f.op != "not_blank":
+                recorded &= (table.series(f.column).map(norm_text) != "").to_numpy()
+        n_known = _count(table, pop & recorded, p.distinct)
+        if 0 < n_known < n_all:
+            k_known = _count(table, event & recorded, p.distinct)
+            meta["pooled_complete_cases"] = {"k": k_known, "n": n_known, "rate": k_known / n_known}
     rates = [g["rate"] for g in per_group.values() if g["rate"] is not None]
     if agg == "per_group":
         if not per_group:
@@ -579,7 +664,19 @@ def op_grouped_aggregate(ctx: OpContext, p: GroupedAggregateParams) -> OpResult:
         if not vals:
             raise TableError("no non-empty groups")
         return OpResult(float(statistics.median(vals) if agg == "median_of_groups" else statistics.fmean(vals)), "raw", meta)
-    v = stat(pop)
+    mask = pop
+    if p.statistic in ("sum", "mean"):
+        # a column of blocks that each end in their own subtotal ('I', 'II', 'III', then 'I-III') counts every unit
+        # twice; the subtotal rows are left out, and the figure with them stays in the metadata
+        rows = np.flatnonzero(pop & ~np.isnan(values))
+        totals = subtotal_positions(values[rows].tolist())
+        if totals:
+            mask = pop.copy()
+            mask[rows[totals]] = False
+            meta["subtotal_rows_excluded"] = [int(np.asarray(table.row_numbers)[r]) for r in rows[totals]]
+            meta[f"{p.statistic}_with_subtotals"] = stat(pop)
+            meta["n_used"] = int((mask & ~np.isnan(values)).sum())
+    v = stat(mask)
     if v is None:
         raise TableError(f"no usable values in column {p.column!r} for the population")
     return OpResult(v, "raw", meta)
@@ -653,7 +750,66 @@ def op_binomial_test(ctx: OpContext, p: BinomialTestParams) -> OpResult:
     return OpResult(float(res.pvalue), "raw", meta)
 
 
+def _first(values: list[str], level: Any) -> list[str]:
+    """Levels with `level` (when given) moved first: the exposed row or the outcome column of a 2x2 odds ratio."""
+    if level is None:
+        return values
+    want = _display(level)
+    if want not in values:
+        raise TableError(f"level {level!r} does not occur; levels: {values[:12]}")
+    return [want] + [v for v in values if v != want]
+
+
+def _mantel_haenszel(ctx: OpContext, p: ContingencyParams) -> OpResult:
+    """Mantel-Haenszel common odds ratio over strata, its Robins-Breslow-Greenland confidence interval, and the
+    Cochran-Mantel-Haenszel chi-square test (1 df)."""
+    t = ctx.table()
+    pop = ctx.population(t)
+    rows = t.series(p.row_column)[pop].map(_display).to_numpy(dtype=object)
+    cols = t.series(p.col_column)[pop].map(_display).to_numpy(dtype=object)
+    strata = t.series(p.strata_column)[pop].map(_display).to_numpy(dtype=object)
+    keep = (rows != "") & (cols != "") & (strata != "")
+    rows, cols, strata = rows[keep], cols[keep], strata[keep]
+    rlev = _first(sorted(set(rows), key=_level_key), p.row_level)
+    clev = _first(sorted(set(cols), key=_level_key), p.col_level)
+    if len(rlev) != 2 or len(clev) != 2:
+        raise TableError(f"Mantel-Haenszel needs two row and two column levels, got rows {rlev[:6]} and columns {clev[:6]}")
+    R = S = PR = PSQR = QS = sum_a = sum_ea = sum_va = 0.0
+    per = []
+    for s in sorted(set(strata), key=_level_key):
+        m = strata == s
+        exp_, out_ = rows[m] == rlev[0], cols[m] == clev[0]
+        a, b = float(np.sum(exp_ & out_)), float(np.sum(exp_ & ~out_))
+        c, d = float(np.sum(~exp_ & out_)), float(np.sum(~exp_ & ~out_))
+        n = a + b + c + d
+        per.append({"stratum": s, "table": [[a, b], [c, d]]})
+        if n < 2:
+            continue
+        r_i, s_i, p_i, q_i = a * d / n, b * c / n, (a + d) / n, (b + c) / n
+        R, S = R + r_i, S + s_i
+        PR, PSQR, QS = PR + p_i * r_i, PSQR + p_i * s_i + q_i * r_i, QS + q_i * s_i
+        sum_a += a
+        sum_ea += (a + b) * (a + c) / n
+        sum_va += (a + b) * (c + d) * (a + c) * (b + d) / (n * n * (n - 1))
+    if R == 0 or S == 0:
+        raise TableError("the Mantel-Haenszel odds ratio is 0 or infinite (an empty cell in every stratum)")
+    or_mh = R / S
+    var_log = PR / (2 * R * R) + PSQR / (2 * R * S) + QS / (2 * S * S)
+    zcrit = float(stats.norm.ppf((1 + p.ci_level) / 2))
+    lo, hi = or_mh * math.exp(-zcrit * math.sqrt(var_log)), or_mh * math.exp(zcrit * math.sqrt(var_log))
+    dev = max(abs(sum_a - sum_ea) - (0.5 if p.correction else 0.0), 0.0)
+    stat = dev * dev / sum_va if sum_va > 0 else float("nan")
+    pval = float(stats.chi2.sf(stat, 1))
+    meta = {"method": "Mantel-Haenszel common odds ratio; Robins-Breslow-Greenland CI; Cochran-Mantel-Haenszel test",
+            "exposed_row": rlev[0], "outcome_column": clev[0], "strata": per, "odds_ratio": or_mh, "ci": [lo, hi],
+            "ci_level": p.ci_level, "statistic": stat, "p_value": pval, "continuity_correction": p.correction}
+    out = {"odds_ratio": or_mh, "ci_lower": lo, "ci_upper": hi, "statistic": stat, "p_value": pval}[p.report]
+    return OpResult(float(out), "raw", meta)
+
+
 def op_contingency_test(ctx: OpContext, p: ContingencyParams) -> OpResult:
+    if p.method == "mantel_haenszel":
+        return _mantel_haenszel(ctx, p)
     if p.counts is not None:
         table_counts = np.array([[ctx.value(v, f"count[{i}][{j}]") for j, v in enumerate(row)] for i, row in enumerate(p.counts)], dtype=float)
         labels: dict[str, Any] = {}
@@ -664,11 +820,24 @@ def op_contingency_test(ctx: OpContext, p: ContingencyParams) -> OpResult:
         cols = t.series(p.col_column)[pop].map(_display)
         keep = (rows != "") & (cols != "")
         ct = pd.crosstab(rows[keep], cols[keep])
+        ct = ct.reindex(index=_first([str(x) for x in ct.index], p.row_level),
+                        columns=_first([str(x) for x in ct.columns], p.col_level))
         table_counts = ct.to_numpy(dtype=float)
         labels = {"rows": [str(x) for x in ct.index], "columns": [str(x) for x in ct.columns]}
     if table_counts.ndim != 2 or min(table_counts.shape) < 2:
         raise TableError(f"contingency table must be at least 2x2, got shape {table_counts.shape}")
     meta: dict[str, Any] = {"table": table_counts.tolist(), **labels}
+    if p.report in ("ci_lower", "ci_upper"):
+        if table_counts.shape != (2, 2):
+            raise TableError("an odds-ratio confidence interval needs a 2x2 table")
+        (a, b), (c, d) = table_counts
+        if min(a, b, c, d) == 0:
+            raise TableError("an empty cell: the Woolf confidence interval of the odds ratio is undefined")
+        half = float(stats.norm.ppf((1 + p.ci_level) / 2)) * math.sqrt(1 / a + 1 / b + 1 / c + 1 / d)
+        ratio = (a * d) / (b * c)
+        lo, hi = ratio * math.exp(-half), ratio * math.exp(half)
+        meta["odds_ratio_ci"] = {"method": "Woolf (logit)", "level": p.ci_level, "odds_ratio": ratio, "ci": [lo, hi]}
+        return OpResult(float(lo if p.report == "ci_lower" else hi), "raw", meta)
     if p.method == "fisher":
         if table_counts.shape != (2, 2):
             raise TableError("Fisher's exact test is implemented for 2x2 tables only")
@@ -728,22 +897,88 @@ def op_correlation(ctx: OpContext, p: CorrelationParams) -> OpResult:
     return OpResult(float(res.statistic if p.report == "r" else res.pvalue), "raw", meta)
 
 
+def _level_key(v: str) -> tuple:
+    try:
+        return (0, float(v), v)
+    except ValueError:
+        return (1, 0.0, v)
+
+
+def model_terms(ctx: OpContext, t: Table, pop: np.ndarray, p: Any) -> dict[str, list[tuple[str, np.ndarray]]]:
+    """Each model term (predictor, covariates, then interactions) -> its design columns as (label, full-length array).
+
+    A numeric column is one column; a categorical one is one 0/1 indicator per level except the reference (treatment
+    coding, as R and SPSS use by default); an interaction a:b is every product of a's columns with b's."""
+    cats = {norm_text(c) for c in p.categorical}
+    refs = {norm_text(k): _display(v) for k, v in p.reference.items()}
+    terms: dict[str, list[tuple[str, np.ndarray]]] = {}
+    for name in [p.predictor, *p.covariates]:
+        label = t.resolve(name).label()
+        if norm_text(name) in cats:
+            disp = t.series(name).map(_display).to_numpy(dtype=object)
+            levels = sorted({d for d, keep in zip(disp, pop) if keep and d != ""}, key=_level_key)
+            if len(levels) < 2:
+                raise TableError(f"categorical column {label!r} has fewer than two levels in the population")
+            ref = refs.get(norm_text(name), levels[0])
+            if ref not in levels:
+                raise TableError(f"reference level {ref!r} does not occur in {label!r}; its levels: {levels[:12]}")
+            missing = disp == ""
+            terms[norm_text(name)] = [(f"{label}[{lev}]", np.where(missing, np.nan, (disp == lev).astype(float)))
+                                      for lev in levels if lev != ref]
+        else:
+            col = ctx.numeric(t, name, pop)
+            if not np.any(pop & ~np.isnan(col)):
+                raise TableError(f"column {label!r} has no numeric values in the population; list it in `categorical` "
+                                 f"if it holds categories")
+            terms[norm_text(name)] = [(label, col)]
+    for a, b in p.interactions:
+        ta, tb = terms[norm_text(a)], terms[norm_text(b)]
+        terms[f"{norm_text(a)}:{norm_text(b)}"] = [(f"{la}:{lb}", xa * xb) for la, xa in ta for lb, xb in tb]
+    return terms
+
+
+def _reported_index(terms: dict[str, list[tuple[str, np.ndarray]]], p: Any) -> int:
+    """Position among all design columns (no intercept) of the predictor column whose estimate is reported."""
+    keys = list(terms)
+    start = sum(len(terms[k]) for k in keys[:keys.index(norm_text(p.predictor))])
+    cols = terms[norm_text(p.predictor)]
+    if len(cols) == 1:
+        return start
+    if p.level is None:
+        raise TableError(f"the categorical predictor has {len(cols)} indicator columns ({[c for c, _ in cols][:8]}); "
+                         f"set `level` to the level whose estimate is reported")
+    hit = [i for i, (lab, _) in enumerate(cols) if lab.endswith(f"[{_display(p.level)}]")]
+    if not hit:
+        raise TableError(f"level {p.level!r} is the reference level or not a level of the predictor")
+    return start + hit[0]
+
+
+def _term_key(name: str) -> str:
+    return ":".join(norm_text(x) for x in name.replace("*", ":").split(":"))
+
+
+def _ssr(X: np.ndarray, Y: np.ndarray) -> float:
+    beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+    e = Y - X @ beta
+    return float(e @ e)
+
+
 def op_linear_regression(ctx: OpContext, p: LinearRegressionParams) -> OpResult:
-    """Ordinary least squares on the complete rows of the population (QR solve, no external model library)."""
+    """Ordinary least squares on the complete rows of the population (QR solve, no external model library), with
+    categorical predictors (treatment coding), interaction terms, confidence intervals and F tests of a term."""
     t = ctx.table()
     pop = ctx.population(t)
-    names = [p.predictor, *p.covariates]
     y = ctx.numeric(t, p.outcome, pop)
-    xs = [ctx.numeric(t, c, pop) for c in names]
-    for ref, col in zip([p.outcome, *names], [y, *xs]):
-        if not np.any(pop & ~np.isnan(col)):
-            raise TableError(f"column {t.resolve(ref).label()!r} has no numeric values in the population; "
-                             f"regression needs numeric (e.g. 0/1-coded) columns")
+    if not np.any(pop & ~np.isnan(y)):
+        raise TableError(f"column {t.resolve(p.outcome).label()!r} has no numeric values in the population; "
+                         f"regression needs a numeric outcome")
+    terms = model_terms(ctx, t, pop, p)
+    design = [c for cols in terms.values() for c in cols]
     ok = pop & ~np.isnan(y)
-    for col in xs:
+    for _, col in design:
         ok &= ~np.isnan(col)
     n = int(ok.sum())
-    X = np.column_stack(([np.ones(n)] if p.intercept else []) + [col[ok] for col in xs])
+    X = np.column_stack(([np.ones(n)] if p.intercept else []) + [col[ok] for _, col in design])
     Y = y[ok]
     k = X.shape[1]
     df = n - k
@@ -773,25 +1008,130 @@ def op_linear_regression(ctx: OpContext, p: LinearRegressionParams) -> OpResult:
     pvals = 2 * stats.t.sf(np.abs(tvals), df)
     r2 = 1 - ssr / sst
     adj = 1 - (1 - r2) * (n - int(p.intercept)) / df
-    labels = (["(intercept)"] if p.intercept else []) + [t.resolve(c).label() for c in names]
-    coefs = {lab: {"coefficient": float(beta[i]), "std_error": _clean(float(se[i])), "t_statistic": _clean(float(tvals[i])),
-                   "p_value": _clean(float(pvals[i]))} for i, lab in enumerate(labels)}
+    labels = (["(intercept)"] if p.intercept else []) + [lab for lab, _ in design]
+    i = int(p.intercept) + _reported_index(terms, p)
+    tcrit = float(stats.t.ppf((1 + p.ci_level) / 2, df))
+    coefs = {lab: {"coefficient": float(beta[j]), "std_error": _clean(float(se[j])), "t_statistic": _clean(float(tvals[j])),
+                   "p_value": _clean(float(pvals[j]))} for j, lab in enumerate(labels)}
     meta: dict[str, Any] = {
-        "method": "ordinary least squares (numpy QR)", "outcome": t.resolve(p.outcome).label(), "predictor": labels[int(p.intercept)],
-        "covariates": labels[int(p.intercept) + 1:], "intercept": p.intercept, "se_type": p.se_type, "n": n,
+        "method": "ordinary least squares (numpy QR)", "outcome": t.resolve(p.outcome).label(), "predictor": labels[i],
+        "covariates": [lab for j, lab in enumerate(labels) if j != i and lab != "(intercept)"], "intercept": p.intercept,
+        "se_type": p.se_type, "n": n, "categorical": list(p.categorical), "interactions": [list(x) for x in p.interactions],
+        "ci_level": p.ci_level, "ci": [float(beta[i] - tcrit * se[i]), float(beta[i] + tcrit * se[i])],
         "n_rows_in_population": int(pop.sum()), "n_dropped_incomplete": int(pop.sum()) - n, "df_resid": df,
         "coefficients": coefs, "r_squared": r2, "adj_r_squared": adj, "residual_std_error": math.sqrt(ssr / df),
         "r_squared_definition": "centered: 1 - SSR/sum((y - mean y)^2)" if p.intercept
         else "uncentered (no intercept): 1 - SSR/sum(y^2), as R and statsmodels report",
         "p_value_definition": f"two-sided, Student t with {df} df", "numpy_version": np.__version__, "scipy_version": scipy.__version__,
     }
-    i = int(p.intercept)
-    if p.report in ("std_error", "t_statistic", "p_value") and exact_fit:
-        raise TableError("the fit is exact (zero residuals): standard errors are zero, so std_error, t and p are undefined")
+    if p.report in ("std_error", "t_statistic", "p_value", "ci_lower", "ci_upper", "f_statistic", "f_p_value") and exact_fit:
+        raise TableError("the fit is exact (zero residuals): standard errors are zero, so std_error, t, p and F are undefined")
     if p.report == "n":
         return OpResult(n, "count", meta)
+    if p.report in ("f_statistic", "f_p_value"):
+        key = _term_key(p.test_term or p.predictor)
+        blocks, at = [], 1
+        for name, cols in terms.items():
+            blocks.append((name, list(range(at, at + len(cols)))))
+            at += len(cols)
+        pos = [b for b, (name, _) in enumerate(blocks) if name == key]
+        if not pos:
+            raise TableError(f"test_term {p.test_term!r} is not a term of the model")
+        drop = blocks[pos[0]][1]
+        if p.f_type == "drop":
+            ssr_without = _ssr(np.delete(X, drop, axis=1), Y)
+            ssr_with = ssr
+        else:  # sequential: the terms before it, then with it; the residual mean square is the full model's
+            before = [0] + [c for _, cols in blocks[:pos[0]] for c in cols]
+            ssr_without = _ssr(X[:, before], Y)
+            ssr_with = _ssr(X[:, before + drop], Y)
+        q = len(drop)
+        f_stat = ((ssr_without - ssr_with) / q) / (ssr / df)
+        f_p = float(stats.f.sf(f_stat, q, df))
+        meta["f_test"] = {"term": key, "type": p.f_type, "df_num": q, "df_den": df, "f_statistic": f_stat, "p_value": f_p,
+                          "definition": "R anova() sequential sums of squares" if p.f_type == "sequential"
+                          else "model without the term against the full model"}
+        return OpResult(float(f_stat if p.report == "f_statistic" else f_p), "raw", meta)
     out = {"coefficient": beta[i], "std_error": se[i], "t_statistic": tvals[i], "p_value": pvals[i],
+           "ci_lower": beta[i] - tcrit * se[i], "ci_upper": beta[i] + tcrit * se[i],
            "intercept": beta[0], "r_squared": r2, "adj_r_squared": adj}[p.report]
+    return OpResult(float(out), "raw", meta)
+
+
+def op_logistic_regression(ctx: OpContext, p: LogisticRegressionParams) -> OpResult:
+    """Binary logistic regression by maximum likelihood (Newton-Raphson, no external model library) on the complete
+    rows of the population: adjusted odds ratios with Wald confidence intervals and z tests, as R glm() and SPSS
+    report them."""
+    t = ctx.table()
+    pop = ctx.population(t)
+    label = t.resolve(p.outcome).label()
+    if p.event is not None:
+        disp = t.series(p.outcome).map(_display).to_numpy(dtype=object)
+        event = _display(p.event)
+        if not any(d == event for d, keep in zip(disp, pop) if keep):
+            raise TableError(f"event value {p.event!r} does not occur in {label!r} in the population")
+        y = np.where(disp == "", np.nan, (disp == event).astype(float))
+    else:
+        y = ctx.numeric(t, p.outcome, pop)
+        found = set(np.unique(y[pop & ~np.isnan(y)]).tolist())
+        if not found or not found <= {0.0, 1.0}:
+            raise TableError(f"{label!r} is not coded 0/1 in the population (values {sorted(found)[:6]}); set `event` "
+                             f"to the outcome value counted as 1")
+    terms = model_terms(ctx, t, pop, p)
+    design = [c for cols in terms.values() for c in cols]
+    ok = pop & ~np.isnan(y)
+    for _, col in design:
+        ok &= ~np.isnan(col)
+    n = int(ok.sum())
+    X = np.column_stack([np.ones(n)] + [col[ok] for _, col in design])
+    Y = y[ok]
+    k = X.shape[1]
+    if n <= k:
+        raise TableError(f"too few complete rows: n={n} for {k} coefficients")
+    if Y.min() == Y.max():
+        raise TableError("the outcome takes only one value in the analysed rows")
+    if int(np.linalg.matrix_rank(X)) < k:
+        raise TableError("the predictors are collinear (a constant, duplicated or empty indicator column)")
+    beta = np.zeros(k)
+    converged = False
+    for _ in range(100):
+        mu = 1.0 / (1.0 + np.exp(-np.clip(X @ beta, -35, 35)))
+        info = (X * (mu * (1 - mu))[:, None]).T @ X
+        try:
+            step = np.linalg.solve(info, X.T @ (Y - mu))
+        except np.linalg.LinAlgError:
+            raise TableError("the information matrix is singular (separation or collinearity)") from None
+        beta = beta + step
+        if float(np.max(np.abs(step))) < 1e-10:
+            converged = True
+            break
+    if not converged or float(np.max(np.abs(beta))) > 25:
+        raise TableError("the logistic model does not converge (complete or quasi-complete separation): the odds ratios "
+                         "are not finite")
+    mu = 1.0 / (1.0 + np.exp(-np.clip(X @ beta, -35, 35)))
+    cov = np.linalg.inv((X * (mu * (1 - mu))[:, None]).T @ X)
+    se = np.sqrt(np.clip(np.diag(cov), 0.0, None))
+    z = beta / se
+    pvals = 2 * stats.norm.sf(np.abs(z))
+    zcrit = float(stats.norm.ppf((1 + p.ci_level) / 2))
+    i = 1 + _reported_index(terms, p)
+    labels = ["(intercept)"] + [lab for lab, _ in design]
+    loglik = float(np.sum(Y * np.log(np.clip(mu, 1e-300, None)) + (1 - Y) * np.log(np.clip(1 - mu, 1e-300, None))))
+    meta: dict[str, Any] = {
+        "method": "binary logistic regression, maximum likelihood (Newton-Raphson); Wald SEs, z tests and CIs",
+        "outcome": label, "event": _display(p.event) if p.event is not None else 1, "predictor": labels[i], "n": n,
+        "n_rows_in_population": int(pop.sum()), "n_dropped_incomplete": int(pop.sum()) - n, "n_events": int(Y.sum()),
+        "categorical": list(p.categorical), "interactions": [list(x) for x in p.interactions], "ci_level": p.ci_level,
+        "coefficients": {lab: {"coefficient": float(beta[j]), "odds_ratio": float(math.exp(beta[j])),
+                               "std_error": _clean(float(se[j])), "z_statistic": _clean(float(z[j])),
+                               "p_value": _clean(float(pvals[j]))} for j, lab in enumerate(labels)},
+        "log_likelihood": loglik, "numpy_version": np.__version__, "scipy_version": scipy.__version__,
+    }
+    if p.report == "n":
+        return OpResult(n, "count", meta)
+    out = {"odds_ratio": math.exp(beta[i]), "or_ci_lower": math.exp(beta[i] - zcrit * se[i]),
+           "or_ci_upper": math.exp(beta[i] + zcrit * se[i]), "coefficient": beta[i], "std_error": se[i],
+           "z_statistic": z[i], "p_value": pvals[i]}[p.report]
     return OpResult(float(out), "raw", meta)
 
 
@@ -935,8 +1275,45 @@ def op_sum_check(ctx: OpContext, p: SumParams) -> OpResult:
     t = ctx.table()
     pop = ctx.population(t)
     values = ctx.numeric(t, p.column, pop)
-    used = values[pop & ~np.isnan(values)]
-    return OpResult(float(used.sum()), "raw", {"n_terms": int(len(used))})
+    keep = pop & ~np.isnan(values)
+    used = values[keep]
+    totals = subtotal_positions(used.tolist())
+    if not totals:
+        return OpResult(float(used.sum()), "raw", {"n_terms": int(len(used))})
+    rows = np.asarray(t.row_numbers)[keep]
+    parts = np.delete(used, totals)
+    return OpResult(float(parts.sum()), "raw", {"n_terms": int(len(parts)), "subtotal_rows_excluded": [int(rows[i]) for i in totals],
+                                                "sum_with_subtotals": float(used.sum())})
+
+
+def subtotal_positions(values: list[float]) -> list[int]:
+    """Positions of subtotal rows, when the column is made of blocks that each end in their own sum.
+
+    Tables often print a subtotal after each group (stages I, II, III, then 'I-III') or a grand total last; summing
+    such a column counts every unit twice. The pattern must cover the whole column: at least two blocks of two or
+    more parts each closed by its exact sum (optionally followed by a grand total), or one block of three or more
+    parts closed by its sum. Otherwise nothing is excluded.
+    """
+    def same(a: float, b: float) -> bool:
+        return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
+
+    totals: list[int] = []
+    block, n_block, grand = 0.0, 0, 0.0
+    for i, v in enumerate(values):
+        if n_block >= 2 and same(v, block):
+            totals.append(i)
+            grand += block
+            block, n_block = 0.0, 0
+        elif n_block == 0 and len(totals) >= 2 and same(v, grand) and i == len(values) - 1:
+            totals.append(i)  # a grand total of the subtotalled blocks
+        else:
+            block += v
+            n_block += 1
+    if n_block:
+        return []
+    if len(totals) >= 2:
+        return totals
+    return totals if totals and totals[0] >= 3 else []
 
 
 def op_sign_consistency(ctx: OpContext, p: SignConsistencyParams) -> OpResult:
@@ -960,7 +1337,11 @@ def op_sign_consistency(ctx: OpContext, p: SignConsistencyParams) -> OpResult:
 
 
 def op_lookup_value(ctx: OpContext, p: LookupParams) -> OpResult:
-    return OpResult(ctx.value(p.value, "value"), "raw", {})
+    value = ctx.value(p.value, "value")
+    meta: dict[str, Any] = {}
+    if p.value.literal is None and p.value.column is None:  # one cell: record what it is, for readers and the re-check
+        meta = {"cell": p.value.anchor, **cell_labels(ctx.store, p.value.anchor)}
+    return OpResult(value, "raw", meta)
 
 
 _BINOPS = {ast.Add: _op.add, ast.Sub: _op.sub, ast.Mult: _op.mul, ast.Div: _op.truediv, ast.Pow: _op.pow}
@@ -1053,14 +1434,25 @@ OPERATORS: dict[str, OperatorDef] = {
         OperatorDef("binomial_se", BinomialSEParams, op_binomial_se, _NEVER, summary="sqrt(p(1-p)/n) from p or k, and n"),
         OperatorDef("binomial_test", BinomialTestParams, op_binomial_test, _NEVER, summary="exact binomial test p-value"),
         OperatorDef("contingency_test", ContingencyParams, op_contingency_test, lambda p: p.row_column is not None,
-                    summary="chi-square or Fisher exact test on explicit counts or a cross-tabulation of two columns"),
+                    lambda p: [c for c in (p.row_column, p.col_column, p.strata_column) if c],
+                    summary="chi-square or Fisher exact test on explicit counts or a cross-tabulation of two columns; "
+                            "2x2 odds_ratio with Woolf ci_lower/ci_upper (row_level = exposed, col_level = outcome); "
+                            "mantel_haenszel: odds ratio adjusted for strata_column, its CI, and the CMH chi-square test"),
         OperatorDef("two_group_test", TwoGroupTestParams, op_two_group_test, _ALWAYS, _cols("value_column"),
                     summary="Mann-Whitney U or t-test between two groups of rows"),
         OperatorDef("correlation", CorrelationParams, op_correlation, _ALWAYS, _cols("x", "y"), summary="Pearson or Spearman correlation"),
         OperatorDef("linear_regression", LinearRegressionParams, op_linear_regression, _ALWAYS,
                     lambda p: [p.outcome, p.predictor, *p.covariates],
                     summary="OLS of outcome on predictor (+ covariates) over complete rows; coefficient/std_error/t_statistic/p_value "
-                            "are the predictor's (two-sided t, n-k df); also intercept, r_squared, adj_r_squared, n; se_type hc1 = robust SEs"),
+                            "/ci_lower/ci_upper are the predictor's (two-sided t, n-k df; with `level` for a categorical predictor); "
+                            "categorical columns get treatment coding, interactions add product terms (ANCOVA, two-way ANOVA); "
+                            "f_statistic/f_p_value test one term (test_term; sequential as R anova(), or drop); also intercept, "
+                            "r_squared, adj_r_squared, n; se_type hc1 = robust SEs"),
+        OperatorDef("logistic_regression", LogisticRegressionParams, op_logistic_regression, _ALWAYS,
+                    lambda p: [p.outcome, p.predictor, *p.covariates],
+                    summary="binary logistic regression (maximum likelihood) of outcome (0/1, or `event`) on predictor + covariates: "
+                            "the predictor's adjusted odds_ratio, or_ci_lower/or_ci_upper (Wald), coefficient, std_error, "
+                            "z_statistic, p_value, n; categorical columns, reference levels and interactions as in linear_regression"),
         OperatorDef("classification_metrics", ClassificationMetricsParams, op_classification_metrics, _ALWAYS,
                     summary="confusion matrix of true vs predicted labels (positive_label vs every other label); precision = PPV, "
                             "recall = sensitivity, npv, f1, balanced_accuracy, or the counts tp/fp/tn/fn"),
