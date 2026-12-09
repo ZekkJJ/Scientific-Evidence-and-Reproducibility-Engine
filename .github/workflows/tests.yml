@@ -26,7 +26,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # this action publishes exact tags only
         with:
           enable-cache: true
       - name: Install (Python version from .python-version, locked dependencies)
