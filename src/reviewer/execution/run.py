@@ -18,6 +18,7 @@ from reviewer.execution.comparator import compare_bound
 from reviewer.execution.executor import execute_paper
 from reviewer.execution.receipts import ComparisonResult, ExecutionReceipt, RecheckResult, ReportedValue
 from reviewer.execution.sandbox import supplied_code_receipts
+from reviewer.execution.table_audit import audit_printed_tables
 
 
 @dataclass
@@ -30,6 +31,7 @@ class PaperExecution:
     rechecks: list[RecheckResult] = field(default_factory=list)  # blind audits of failed tests
     revised_tests: list[SIRTestSpec] = field(default_factory=list)  # corrected tests a re-check ran
     threshold_tests: list[SIRTestSpec] = field(default_factory=list)  # tests rerun without an exclusion threshold
+    audit_receipts: list[ExecutionReceipt] = field(default_factory=list)  # printed tables checked against themselves
 
     def pairs(self) -> list[tuple[ReportedValue, ComparisonResult]]:
         return list(zip(self.reported, self.comparisons))
@@ -46,7 +48,7 @@ class PaperExecution:
         return list(compiled.tests) + list(self.revised_tests) + list(self.threshold_tests)
 
     def receipt(self, run_id: str) -> ExecutionReceipt | None:
-        return next((r for r in self.receipts + self.code_receipts if r.run_id == run_id), None)
+        return next((r for r in self.receipts + self.code_receipts + self.audit_receipts if r.run_id == run_id), None)
 
     @classmethod
     def from_json(cls, data: dict) -> "PaperExecution":
@@ -57,7 +59,8 @@ class PaperExecution:
                    reported=[ReportedValue.model_validate(r) for r in data.get("reported", [])],
                    rechecks=[RecheckResult.model_validate(r) for r in data.get("rechecks", [])],
                    revised_tests=[SIRTestSpec.model_validate(t) for t in data.get("revised_tests", [])],
-                   threshold_tests=[SIRTestSpec.model_validate(t) for t in data.get("threshold_tests", [])])
+                   threshold_tests=[SIRTestSpec.model_validate(t) for t in data.get("threshold_tests", [])],
+                   audit_receipts=[ExecutionReceipt.model_validate(r) for r in data.get("audit_receipts", [])])
 
     def to_json(self) -> dict:
         return {"paper_id": self.paper_id,
@@ -67,7 +70,8 @@ class PaperExecution:
                 "reported": [r.model_dump(mode="json") for r in self.reported],
                 "rechecks": [r.model_dump(mode="json") for r in self.rechecks],
                 "revised_tests": [t.model_dump(mode="json") for t in self.revised_tests],
-                "threshold_tests": [t.model_dump(mode="json") for t in self.threshold_tests]}
+                "threshold_tests": [t.model_dump(mode="json") for t in self.threshold_tests],
+                "audit_receipts": [r.model_dump(mode="json") for r in self.audit_receipts]}
 
     def save(self, out_dir: Path) -> None:
         path = out_dir / "execution" / f"{self.paper_id}.json"
@@ -143,6 +147,7 @@ def execute_and_compare(compiled: CompiledPaper, store: EvidenceStore, out_dir: 
     index = store.indexes[pid]
     code = [f.source_path for f in index.files if f.kind == "code"]
     result.code_receipts = supplied_code_receipts(pid, Path(index.root_dir), code)
+    result.audit_receipts = audit_printed_tables(store, pid)
 
     taken = {t.test_id for t in compiled.tests}
     variants = threshold_alternatives(compiled.tests) + denominator_alternatives(compiled.tests)

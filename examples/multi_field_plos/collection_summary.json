@@ -1,0 +1,71 @@
+{
+ "paper_ids": [
+  "01_Wollner_2026_Brainstorming",
+  "02_Bratton_2015_Microscope_Focal_Shift",
+  "03_Herbicide_2015_Environmental_Impact",
+  "04_Saito_2026_Discount_Curves",
+  "05_Iwasaki_2022_Hurdles"
+ ],
+ "conflicting_findings": [],
+ "shared_data": [],
+ "shared_topics": [],
+ "further_evidence_needed": [
+  {
+   "assertion_id": "FE1",
+   "text": "Testing the mediator claims in 01_Wollner_2026_Brainstorming requires participant- or round-level data and the model code; the supplied idea-level files do not permit reproducing the reported participant/round regressions.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p1",
+    "01_Wollner_2026_Brainstorming:paper.pdf:p8",
+    "01_Wollner_2026_Brainstorming:paper.pdf:p11"
+   ],
+   "evidence_role": "absence_of_evidence",
+   "quote": null
+  },
+  {
+   "assertion_id": "FE2",
+   "text": "The poor novelty inter-rater agreement in samples 1 and 2 needs judge-level ratings or a sensitivity analysis to establish whether mean judge ratings support the novelty outcome.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+   ],
+   "evidence_role": "absence_of_evidence",
+   "quote": null
+  },
+  {
+   "assertion_id": "FE3",
+   "text": "Recomputing the ring-sphere and cell-membrane focal-shift estimates requires the active-contour/stretched-circle fitting procedure or fitted outputs; the supplied outline data alone do not allow the geometric fit.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+   ],
+   "evidence_role": "absence_of_evidence",
+   "quote": null
+  },
+  {
+   "assertion_id": "FE4",
+   "text": "Recomputing the approximately 0.001 root mean squared deviation requires the two-dimensional order-six polynomial fit to the S09 surface and theory at two wavelengths; no supplied operator performs this fit.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p6"
+   ],
+   "evidence_role": "absence_of_evidence",
+   "quote": null
+  },
+  {
+   "assertion_id": "FE6",
+   "text": "The PRE/POST median EIQ comparison cannot be reproduced without the simulation seed or simulated dataset.",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p7"
+   ],
+   "evidence_role": "absence_of_evidence",
+   "quote": null
+  },
+  {
+   "assertion_id": "FE8",
+   "text": "The supplied senseman.csv has 155 records while the analyzed Senseman dataset is described as 116 herbicides after exclusions; the filtering steps need to be documented.",
+   "evidence_ids": [
+    "R-03_Herbicide_2015_Environmental_Impact-T8018-1eb0892990",
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p5"
+   ],
+   "evidence_role": "computed_receipt",
+   "quote": "Of the herbicides included in Kovach et al. [12], 116 herbicides had maximum use rates less than 20 kg/ha listed by Senseman et al. [13]; this group of 116 herbicides will be referred to as the Senseman data set (S1 Dataset)."
+  }
+ ]
+}

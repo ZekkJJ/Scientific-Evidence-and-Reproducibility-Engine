@@ -11,7 +11,7 @@
 [![Zero AGPL/GPL](https://img.shields.io/badge/AGPL%20%2F%20GPL-None-16A34A?style=for-the-badge)](#dependencies-licenses-and-credits)
 [![Managed by uv](https://img.shields.io/badge/Managed%20by-uv-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![Operators: 19 Deterministic](https://img.shields.io/badge/Operators-19%20Deterministic-0EA5E9?style=for-the-badge)](#built-in-deterministic-operators)
-[![Offline Tests: 638](https://img.shields.io/badge/Offline%20Tests-638%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](#test-suite)
+[![Offline Tests: 685](https://img.shields.io/badge/Offline%20Tests-685%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](#test-suite)
 
 [![OpenAI gpt-6.2-sol](https://img.shields.io/badge/OpenAI-gpt--6.2--sol-10A37F?style=flat-square&logo=openai&logoColor=white)](#providers-and-configuration)
 [![Anthropic claude-sonnet-5-5](https://img.shields.io/badge/Anthropic-claude--sonnet--5--5-D97757?style=flat-square&logo=anthropic&logoColor=white)](#providers-and-configuration)
@@ -41,12 +41,12 @@ Ask an ordinary LLM whether a paper's data support its claims and you get a flue
 |---|---|---|
 | **Single command** | One paper folder or a full collection | `uv run review --input <dir> --output <dir>` |
 | **Papers tested end-to-end** | **30 papers** across 20+ scientific fields | 5 starter + 5 multi-field PLOS + 20 unseen PLOS |
-| **Speed per paper** *(5-paper parallel)* | **14–32 s** (`claude-sonnet-5-5`) · **60–78 s** (dev, final code) · **68–100 s** (`gpt-6.2-sol`) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
-| **Cost per paper** | **\$0.011** (`gpt-6-luna`) · **\$0.053–\$0.063** (dev, final code) · **\$0.24–\$0.33** (`sonnet` / `sol`) | Recorded per paper in `run_report.json` |
-| **Built-in statistical operators** | **19 deterministic operators** (no arbitrary author code executed) | [`src/reviewer/execution/operators.py`](src/reviewer/execution/operators.py) |
-| **Independent citation audit** | **0 fabricated citations** / **0 broken anchors** across 497 assertions & 905 anchors | [`docs/citation_audit.md`](docs/citation_audit.md) |
-| **False contradictions** | **0** in the final-code runs (every verdict audited against the files) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
-| **Offline test suite** | **638 tests** passing (starter regressions skip on a fresh clone without the data; no key or network needed) | [Test Suite](#test-suite) |
+| **Speed per paper** *(5-paper parallel)* | **60–78 s** (dev, snapshot 19) · **47 s** (`claude-sonnet-5-5`, latest code) · snapshot 4: **14–32 s** (`claude-sonnet-5-5`), **68–100 s** (`gpt-6.2-sol`) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
+| **Cost per paper** | **\$0.053–\$0.063** (dev, snapshot 19) · **\$0.50** (`claude-sonnet-5-5`, latest code) · snapshot 4: **\$0.24–\$0.33** (`sonnet` / `sol`), **\$0.011** (`gpt-6-luna`) | Recorded per paper in `run_report.json` |
+| **Built-in statistical operators** | **19 deterministic operators**, plus up to 8 confirm-only checked scripts per paper (supplied author code is never executed) | [`src/reviewer/execution/operators.py`](src/reviewer/execution/operators.py) |
+| **Pre-fix citation audit** | **0 fabricated citations** / **0 broken anchors** across 497 assertions & 905 anchors | [`docs/citation_audit.md`](docs/citation_audit.md) |
+| **False contradictions** | **0** in the latest runs (dev snapshot 19; `claude-sonnet-5-5` latest code), every verdict audited against the files | [Benchmarks and Live Results](#benchmarks-and-live-results) |
+| **Offline test suite** | **685 tests** passing (24 starter regressions auto-skip on a fresh clone without the data; no key or network needed) | [Test Suite](#test-suite) |
 | **License & dependencies** | **MIT**; zero AGPL or GPL packages (all versions pinned in `uv.lock`) | [Dependencies, Licenses, and Credits](#dependencies-licenses-and-credits) |
 
 > [!IMPORTANT]
@@ -60,7 +60,8 @@ Ask an ordinary LLM whether a paper's data support its claims and you get a flue
 | **Bounded verdicts:** any verdict outside what the executed checks allow is clamped to the deterministic default | [`adjudication/uncertainty.py`](src/reviewer/adjudication/uncertainty.py) |
 | **Zero unverified output:** every assertion must pass deterministic anchor, quote, and number checks plus a batched entailment check; failing assertions are removed | [`linker/citations.py`](src/reviewer/linker/citations.py), [`linker/grounding.py`](src/reviewer/linker/grounding.py) |
 | **Interactive offline provenance:** every run writes a self-contained `report.html` with strict CSP, clickable citations, and full receipts | [`report_html.py`](src/reviewer/report_html.py) |
-| **Strict isolation & Rule 5b safety:** no supplied author code executes on the host machine; no LLM call declares tools, web search, or external retrieval | [`execution/sandbox.py`](src/reviewer/execution/sandbox.py), [`llm.py`](src/reviewer/llm.py) |
+| **Confirm-only checked scripts:** a model-written script that holds its target is rejected; its result can verify a printed value but never count against one, and its p-value never counts either way | [`execution/checked_code.py`](src/reviewer/execution/checked_code.py), [`execution/comparator.py`](src/reviewer/execution/comparator.py) |
+| **Strict isolation & Rule 5b safety:** no supplied author code executes; model-written scripts run only in a separate, locked-down Python process with no keys; no LLM call declares tools, web search, or external retrieval | [`execution/sandbox.py`](src/reviewer/execution/sandbox.py), [`llm.py`](src/reviewer/llm.py) |
 
 ---
 
@@ -70,6 +71,8 @@ Every run generates a self-contained, zero-network **`report.html`** alongside t
 
 > **Video walkthrough (3:24):** [Watch on YouTube (`youtu.be/calQoshfSi8`)](https://youtu.be/calQoshfSi8) · **Full Competition Writeup:** [`docs/kaggle_writeup.md`](docs/kaggle_writeup.md)
 
+Inspect the five [open-access example dossiers and their run log](examples/multi_field_plos/README.md), or open the saved [interactive report](examples/multi_field_plos/report.html) locally.
+
 *Screenshots below are rendered from saved runs. Paper excerpts come from an open-access paper: Iwasaki et al. (2022), PLOS ONE, CC BY, DOI `10.1371/journal.pone.0278651`.*
 
 <table>
@@ -77,7 +80,7 @@ Every run generates a self-contained, zero-network **`report.html`** alongside t
     <td width="50%" valign="top">
       <a href="docs/images/report_1_overview.png"><img src="docs/images/report_1_overview.png" alt="Run overview in report.html" width="100%"/></a>
       <br/>
-      <b>1. Run Overview.</b> Starter collection (final code, development model): 5 papers in 299 s for &#36;0.26, 18 Verified, 0 Contradicted, 21 Cannot be assessed, 413 statements citation-checked; verdict totals, statements citation-checked, and per-paper verdict pills, recommendations, runtime, and cost.
+      <b>1. Run Overview.</b> Starter collection (development model, snapshot 19): 5 papers in 299 s for &#36;0.26, 18 Verified, 0 Contradicted, 21 Cannot be assessed, 413 statements citation-checked; verdict totals, statements citation-checked, and per-paper verdict pills, recommendations, runtime, and cost.
     </td>
     <td width="50%" valign="top">
       <a href="docs/images/report_2_claim.png"><img src="docs/images/report_2_claim.png" alt="Verified claim with receipts" width="100%"/></a>
@@ -111,7 +114,7 @@ Every run generates a self-contained, zero-network **`report.html`** alongside t
 > [!TIP]
 > **Which key should you use?**
 > - **`OPENAI_API_KEY` (`gpt-6.2-sol`) — Recommended for review quality.** Extracted the most claims across 10 papers (71 vs 42 for Sonnet), verified the most (25 vs 16), with **0 overclaims** on manual audit (~\$0.27–\$0.33/paper).
-> - **`ANTHROPIC_API_KEY` (`claude-sonnet-5-5`) — Fast alternative.** 3–5× faster (14–32 s wall time/paper) at similar cost (~\$0.24–\$0.30/paper), with fewer claims tested.
+> - **`ANTHROPIC_API_KEY` (`claude-sonnet-5-5`) — Fast alternative.** 14–32 s wall time/paper at ~\$0.24–\$0.30/paper on snapshot 4; on the latest code (more calls per paper: coverage and code rounds) one starter run took 47 s/paper at ~\$0.50/paper and verified 23 of 28 claims.
 > - **`REVIEWER_LLM_MODEL=gpt-6-luna` (with `OPENAI_API_KEY`) — Budget option.** ~\$0.011/paper, though more conservative (left 20 of 29 starter claims `Cannot be assessed`).
 
 ### Install and Run
@@ -119,7 +122,7 @@ Every run generates a self-contained, zero-network **`report.html`** alongside t
 #### macOS / Linux
 
 ```bash
-git clone https://github.com/ZekkJJ/Cypress reviewer && cd reviewer
+git clone https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine reviewer && cd reviewer
 uv sync
 export OPENAI_API_KEY='<your key>'    # or ANTHROPIC_API_KEY, or GEMINI_API_KEY
 uv run review --input /path/to/paper_folder --output /path/to/output
@@ -128,7 +131,7 @@ uv run review --input /path/to/paper_folder --output /path/to/output
 #### Windows PowerShell
 
 ```powershell
-git clone https://github.com/ZekkJJ/Cypress reviewer; cd reviewer
+git clone https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine reviewer; cd reviewer
 uv sync
 $env:OPENAI_API_KEY = '<your key>'    # or ANTHROPIC_API_KEY, or GEMINI_API_KEY
 uv run review --input 'C:\path\to\paper_folder' --output 'C:\path\to\output'
@@ -287,7 +290,9 @@ flowchart TD
    - Executes every validated test specification using the **19 built-in operators** without ever receiving the paper's printed answer.
    - **Complete-case rates:** when an outcome column has blank rows, the rate operator also reports the rate over complete cases; a printed value that matches only that rate is `compatible_under_assumption`, with the denominator choice documented.
    - Emits an immutable `ExecutionReceipt` recording run ID, exact input anchors, parameters, **operator source-code hash**, execution status, and computed value.
-   - **Supplied code is never executed** in this release; `.R`, `.py`, and `.ipynb` files are indexed for `file:Lstart-Lend` citations and listed under *could not be run* (`isolation_unavailable` when Docker is absent; a locked-down Docker lane is scaffolded in `sandbox.py` but intentionally disabled).
+   - **Supplied code is never executed**; `.R`, `.py`, and `.ipynb` files are indexed for `file:Lstart-Lend` citations and listed under *could not be run* (`isolation_unavailable` when Docker is absent; a locked-down Docker lane is scaffolded in `sandbox.py` but intentionally disabled).
+   - **Checked code lane** (`execution/checked_code.py`): after the coverage round, a *code round* lets the model write up to **8 short Python scripts** (operation `python_code`) for printed values no built-in operator can test, such as a median across tumour types of a per-type share, or a set operation across sheets. Each script must pass a static allowlist (no imports; no file, network or process access; no names or attributes starting with an underscore; no `eval`/`exec`/`getattr`/`query`; it must assign `result`), and a script that holds its target value is rejected. It runs in a separate `python -I -B` process in an empty temporary folder, with every key-like environment variable removed, restricted builtins, a runtime audit hook that refuses file opens outside the Python install, writes, processes, network and non-numeric imports, and a 25 s limit; it gets one trial run and one repair. **This runs model-written code on the host in a restricted process, not a container; Docker is not used.** The report shows each script's code.
+   - **Confirm-only:** a script's result can verify a printed value but never contradict it. A mismatch is reported under documented problems as an *unconfirmed discrepancy* (found only by a script the compiler wrote, which may not follow the paper's exact procedure), listed with the failed checks as not counting against the claim, and the claim defaults to `Cannot be assessed`. A script's p-value never verifies or refutes a printed p-value, because its test, sidedness and sample cannot be established.
 
 4. **Trusted Comparator** (`src/reviewer/execution/comparator.py`)
    - The single place where computed values meet printed values. Enforces exact rounding, threshold-safe p-value checking, exact count equality, bound checks (`P < 10⁻⁹⁶`), sign/ratio inversion detection (`direction_reversed`), and open-method alternative estimators (`compatible_under_assumption`).
@@ -410,6 +415,7 @@ Built in [`src/reviewer/execution/comparator.py`](src/reviewer/execution/compara
 | **Exact count** | Strictly equal (`2410 == 2410`) | **Never** | Off by even 1 (caught `7,001` vs `7,011`, which 1% tolerance would have excused) |
 | **Hedged / approximate** (*"nearly 50%"*, `"~3"`) | Within 10% | — | Any p-value crossing a significance threshold |
 | **Shared constant factor** (≥ 3 raw estimates) | — | — | Never `Verified`; `Cannot be assessed` if factor ≥ 1.2× (values < 1.2× remain mismatches; counts & p-values never grouped) |
+| **Checked script** (`python_code`) | Verifies the printed value | — | Never counts against the claim: reported as an unconfirmed discrepancy. A script's p-value never counts either way (Strittmatter regression: a script's unpooled two-proportion z test gives p ≈ 1.2 × 10⁻⁶ against the printed `P = 0.014`, reported as unconfirmed, never a contradiction) |
 | **Double-failed re-check** | — | — | If a re-check correction also fails, left unchecked (even if both miss on the same side) and raised as an author question |
 
 ### Guards Against Our Own Errors
@@ -500,6 +506,15 @@ All measurements below were recorded on **2026-12-09** on a Windows 11 laptop (`
 
 ### 1. Judges' Providers (10 Papers: 5 Starter + 5 Multi-Field PLOS)
 
+**Latest code, `claude-sonnet-5-5`, 5 starter papers:** 5/5 full dossiers, 0 errors, 37 model calls (6–8 per paper), 798k input / 88k output tokens. **23 Verified · 0 Contradicted · 5 Cannot be assessed** (28 claims). Wall time **234 s** (47 s/paper; papers 95–204 s each). Estimated cost **\$2.48** (**\$0.50/paper**, max \$0.99), from token counts at the listed \$2 / \$10 per million tokens. Two earlier runs of the same code verified 21 of 27 and 26 of 31 claims; claim extraction varies from run to run.
+
+> [!NOTE]
+> These calls went through a local test harness that routes the model calls via the Claude Code CLI on a subscription (not in the repository), not an API key; the pipeline code was the same as with a key. The run predates the last adjudicator-prompt change.
+
+**Audit of a `claude-sonnet-5-5` starter run:** ten AI agents checked all 27 verdicts against the papers and data, with a second agent trying to refute each finding. They found **zero false `Verified` verdicts**; the errors were 4 claims left `Cannot be assessed` that should have been `Verified`. Fixes: a printed percent written as a proportion (`75%` as `0.75`) is restored instead of dropped; a row label cut short in the table summary selects its row when it begins exactly one row's label; lookups of a supplied table are worded "looked up", not "recomputed"; "a blind re-check found the test follows the paper's described method" is written only when the paper states the method (not when it only cites another paper); the scope sentence no longer claims observation-level data is missing; and the adjudicator never writes "all figures reproduce" while values went unchecked.
+
+**Snapshot 4, both judges' providers:**
+
 Measured on code snapshot 4 (an earlier snapshot of the submitted code; later snapshots added operators, judgment guards, and `report.html` without re-running paid providers). **All 20 dossiers on `gpt-6.2-sol` and `claude-sonnet-5-5` were complete (`0` degraded).**
 
 | Model (`KEY`) | Collection | Total Wall Time | Wall / Paper | Per-Paper Pipeline | Total Cost | Cost / Paper | Claims | Verified | Cannot Be Assessed | Contradicted |
@@ -527,7 +542,7 @@ Measured one paper at a time on a starter paper (Cohen et al., 2018) and an agri
 | `claude-sonnet-5-5` (`ANTHROPIC_API_KEY`, default) | **37 s** · \$0.16 | **40 s** · \$0.17 | Fastest high-quality provider |
 | `claude-haiku-5-5` (`ANTHROPIC_API_KEY`, fallback) | 55 s · \$0.014 | 96 s · \$0.021 | Last Anthropic fallback |
 
-### 3. Development Provider (Final Code) & Gemini
+### 3. Development Provider (Snapshot 19) & Gemini
 
 Measured with Neuralwatt (`deepseek-v4.1-flash`, listed \$0.15/\$0.60 per 1M tokens, `reasoning_effort=low`, re-check without reasoning):
 
@@ -536,9 +551,9 @@ Measured with Neuralwatt (`deepseek-v4.1-flash`, listed \$0.15/\$0.60 per 1M tok
 | **Wall time** | **299 s** (60 s/paper; papers 223–264 s each) | **388 s** (78 s/paper; papers 226–358 s each) |
 | **Estimated cost** | **\$0.264** (\$0.053/paper, max \$0.067; 547k in / 304k out) | **\$0.316** (\$0.063/paper, max \$0.071; 554k in / 388k out) |
 | **Outputs** | 5/5 full dossiers, 413 statements citation-checked | 5/5 full dossiers |
-| **Verdicts (final code)** | 18 Verified · 0 Contradicted · 21 Cannot be assessed (39 claims) | 21 Verified · 0 Contradicted · 17 Cannot be assessed (38 claims) |
+| **Verdicts (snapshot 19)** | 18 Verified · 0 Contradicted · 21 Cannot be assessed (39 claims) | 21 Verified · 0 Contradicted · 17 Cannot be assessed (38 claims) |
 
-Every verdict of these runs was audited against the files: **no false contradiction remains**. Claim selection varies between runs: the last three starter runs of the final code gave **22, 21 and 18 Verified, with 0 contradictions each time**; the spread comes from which claims the model selects, not from the checks. In the final starter run, 12 of the 21 `Cannot be assessed` are claims the folder cannot test (model estimates needing participant-level data that is not supplied, results shown only as images, outside facts). We list every main claim (38–39 per collection) and mark those the folder cannot test as `Cannot be assessed` instead of leaving them out.
+Every verdict of these runs was audited against the files: **no false contradiction remains**. Claim selection varies between runs: three consecutive starter runs (snapshots 17 to 19) gave **22, 21 and 18 Verified, with 0 contradictions each time**; the spread comes from which claims the model selects, not from the checks. In the final starter run, 12 of the 21 `Cannot be assessed` are claims the folder cannot test (model estimates needing participant-level data that is not supplied, results shown only as images, outside facts). Every main claim is listed (38–39 per collection); those the folder cannot test are marked `Cannot be assessed`.
 
 - **Gemini (`gemini-4-hydrogen`):** Measured once on the 5 starter papers *before* rate-limit back-off was added: **252 s**, **\$0.655 total** (**\$0.131/paper**; 197k in / 48k out). A low-quota key caused 6 of 19 calls to hit HTTP 429 (3 deterministic fallbacks); the 7-minute back-off added since prevents premature degradation on low quotas.
 
@@ -549,7 +564,7 @@ To verify domain-agnostic behavior without any paper-specific rules or prompts, 
 - **5-paper multi-field collection:** organizational behavior, experimental optics, agricultural/environmental science, mathematical finance, and sports biomechanics.
 - **20-paper unseen collection:** infection epidemiology, radiation oncology, virology, experimental economics, marine biology, computational linguistics, materials science, analytical chemistry, and more — on the code one step before the final (snapshot 17): **149 claims, 38 Verified · 7 Contradicted · 104 Cannot be assessed**, in **953 s** (48 s amortized / 109–303 s per paper) for **\$1.09 total (\$0.054/paper)** on the development provider. 19 of 20 dossiers were full; one paper got a minimal dossier when the model's reply was cut off at its output limit, which now gets one shorter retry.
 
-Each of the 7 contradictions was audited. **4 are real discrepancies in the papers' own numbers** and recompute the same on every run; the other 3 were false (one paper's accuracy recomputed with equal class sizes where the paper's are 144 and 72) and are fixed in the final code, with a unit test.
+Each of the 7 contradictions was audited. **4 are real discrepancies in the papers' own numbers** and recompute the same on every run; the other 3 were false (one paper's accuracy recomputed with equal class sizes where the paper's are 144 and 72) and are fixed in the latest code, with a unit test.
 
 | Unseen PLOS Paper | What the Paper Printed | What Scientific Compiler Found in the Data |
 |---|---|---|
@@ -609,7 +624,7 @@ Each case below became a domain-general rule (zero paper names) and a permanent 
 ## Repository Structure
 
 ```text
-Cypress/
+Scientific-Evidence-and-Reproducibility-Engine/
 ├── pyproject.toml                   # Package metadata, entry points (review, review-report), dependencies
 ├── uv.lock                          # Fully pinned lockfile
 ├── .env.example                     # Safe environment variable template (zero credentials)
@@ -627,14 +642,14 @@ Cypress/
 │   ├── ingestion/                   # Discovery, PDFium loader, vision transcription, Excel/CSV/R/text loaders, hash cache
 │   ├── evidence/                    # Anchor models, verbatim/fuzzy quote matcher, EvidenceStore
 │   ├── compiler/                    # SIR schema, context builder, claim extractor, methodology compiler, validator, blind re-check
-│   ├── execution/                   # 19 deterministic operators, blind executor, trusted comparator, receipts, sandbox guard
+│   ├── execution/                   # 19 deterministic operators, checked code lane, blind executor, trusted comparator, receipts, sandbox guard
 │   ├── adjudication/                # Verdict bounding, uncertainty rules, errata resolution, facts, collection synthesis
 │   └── linker/                      # Deterministic citation checks & batched LLM entailment firewall
 ├── tests/
-│   ├── unit/                        # 567 unit tests (operators, comparator, validator, re-check, linker, providers, HTML)
+│   ├── unit/                        # 625 unit tests (operators, comparator, validator, re-check, linker, providers, HTML)
 │   ├── integration/                 # 22 end-to-end pipeline, concurrency, deadline, resume, & CLI tests (mock LLM)
 │   ├── adversarial/                 # 14-case synthetic break matrix (test_break_matrix.py)
-│   └── scientific/                  # 23 starter-collection regression tests (auto-skipped when data absent)
+│   └── scientific/                  # 24 starter-collection regression tests (auto-skipped when data absent)
 └── docs/
     ├── kaggle_writeup.md            # Full competition submission writeup
     ├── documented_failure.md        # Complete pre-fix / post-fix failure traces
@@ -649,16 +664,16 @@ Cypress/
 No test ever calls a live model or the network — provider keys are stripped and `.env` is ignored during test execution.
 
 ```bash
-uv run pytest                  # Full offline suite: 638 tests (starter regressions auto-skip without the data)
+uv run pytest                  # Full offline suite: 685 tests (24 starter regressions auto-skip without the data)
 uv run pytest -m "not slow"    # Fast feedback subset
 ```
 
 | Suite | Tests | What It Verifies |
 |---|---:|---|
-| [`tests/unit/`](tests/unit) | **567** | Ingestion formats, all 19 operators, exact comparator bindings, compiler repairs & validator, blind re-check, verdict clamping, citation linker, HTML report builder, cache concurrency, and real OpenAI/Anthropic SDK portability against mock endpoints |
+| [`tests/unit/`](tests/unit) | **625** | Ingestion formats, all 19 operators, exact comparator bindings, compiler repairs & validator, blind re-check, verdict clamping, citation linker, HTML report builder, cache concurrency, and real OpenAI/Anthropic SDK portability against mock endpoints |
 | [`tests/integration/`](tests/integration) | **22** | Full end-to-end pipeline with a fake LLM: parallel execution, per-paper failure isolation, deadline fallbacks, `--resume`, `--paper` filters, single-folder vs collection input, non-biomedical papers, and CLI exit codes |
 | [`tests/adversarial/`](tests/adversarial/test_break_matrix.py) | **14** | **14-case synthetic break matrix:** wrong estimator, shifted spreadsheet coordinates, reversed groups, resolved vs active errata, censored values (`<0.10`), correct quote with wrong conclusion, hardcoded expected targets, summary-only data, similar topics without shared data, unrunnable code, **prompt injection inside paper text**, renamed folders, shuffled columns, and a clean control |
-| [`tests/scientific/`](tests/scientific) | **23** | Starter-collection ingestion & operator regression checks (automatically skipped unless `REVIEWER_STARTER_COLLECTION` points to local starter data) |
+| [`tests/scientific/`](tests/scientific) | **24** | Starter-collection ingestion & operator regression checks (automatically skipped unless `REVIEWER_STARTER_COLLECTION` points to local starter data) |
 
 ---
 
@@ -669,7 +684,7 @@ uv run pytest -m "not slow"    # Fast feedback subset
 | Choice | Rationale |
 |---|---|
 | **Blind executor + single comparator** | Prevents test specifications from being bent toward a known printed target; enforces separation of test design, execution, and grading in code. |
-| **19 built-in operators over LLM-generated scripts** | Deterministic, hashed on every receipt, independent of column naming quirks, and safe on a judge's machine with zero arbitrary code execution. |
+| **19 built-in operators first; LLM-written scripts only to confirm** | Operators are deterministic, hashed on every receipt and independent of column naming quirks. Checked scripts reach values no operator can, but a script can misread the paper's method in ways no check catches, so it may verify a value and never refute one. |
 | **Target-masked blind re-check** | Prevents confirmation-biased denominator hunting while catching genuine test misreadings before falsely accusing a paper. |
 | **Deterministic firewall before 1 batched entailment call** | Free checks eliminate invented anchors, quotes, and numbers upfront; one cheap entailment call catches semantic leaps; failing assertions are stripped rather than printed. |
 | **No tools / no web retrieval / no external downloads** | Guarantees Rule 5b compliance (zero risk of pulling external peer reviews, commentaries, or retraction notices) and full determinism from folder + model API alone. |
@@ -678,11 +693,14 @@ uv run pytest -m "not slow"    # Fast feedback subset
 ### Known Limitations
 
 - **Supplied code is not executed:** `.R`, `.py`, and `.ipynb` files are indexed for line-accurate citation and static inspection, not run on the host.
-- **Cited external datasets are not downloaded:** Only files inside the input paper folder are used as evidence (trading some Rule 5a coverage for safety and determinism).
+- **Model-written scripts run on the host:** the checked code lane uses a restricted separate process (allowlist, audit hook, no keys, time limit), not a container. Docker is not used. A value verified by a model-written script rests on that script's reading of the method, which the report shows but nothing checks independently. Scripts are confirm-only, and a script's p-value never counts.
+- **Evidence scope:** Errata checks read the paper and any corrections supplied in its input folder under Rule 5(a)(i). All evidence comes from that folder.
 - **Chart-only numbers:** Figures are transcribed only on image-only pages; numbers shown exclusively inside charts on text pages are reported as missing information.
 - **Operator coverage:** Complex statistical models outside the 19 built-in operators (e.g., mixed-effects or Cox/survival models) are checked via printed summary arithmetic where possible, otherwise marked `Cannot be assessed`.
-- **LLM stochasticity & conservative bias:** Claim extraction can vary across runs; a wrong test that happens to match numerically is not re-checked; and our conservative guards (unconfirmed double-failed corrections, non-contradicting guessed model codings, shared-factor escalations) intentionally prefer `Cannot be assessed` over false `Contradicted` verdicts.
-- **20-paper benchmark scope:** Every provider ran live end-to-end, while the 20-paper unseen PLOS batch ran on the development provider only.
+- **Testability decided at extraction:** Testability is decided when claims are extracted, so a claim that a summary table could test may still be marked untestable. In the audited `claude-sonnet-5-5` run, a Mathys claim that pathology-associated cell subpopulations are enriched with female cells was left Cannot be assessed (as in each of four such runs), although, according to the audit, the FDR-corrected Fisher p-values of supplementary Table 5 would check it at summary level, and the same table shows an exception (Opc1 is male-enriched).
+- **Interpretation errors:** Problem-finding misses interpretation errors that the numbers do not reveal. Meigs et al. describe the net reclassification improvement as having "appropriately reclassified 4.1% of the participants", but an NRI is the sum of two within-group net proportions (among cases and among non-cases), not a share of participants. The review verified the 4.1% value, correctly, but did not flag the wording.
+- **LLM stochasticity & conservative bias:** Claim extraction varies between runs on the same papers, so verdicts can too: three `claude-sonnet-5-5` starter runs of the same code verified 21 of 27, 26 of 31 and 23 of 28 claims. Beyond that, a wrong test that happens to match numerically is not re-checked; and our conservative guards (unconfirmed double-failed corrections, non-contradicting guessed model codings, shared-factor escalations) intentionally prefer `Cannot be assessed` over false `Contradicted` verdicts.
+- **Benchmark scope:** Every provider ran live end-to-end, while the 20-paper unseen PLOS batch ran on the development provider only, and the latest-code `claude-sonnet-5-5` run went through a CLI harness rather than an API key.
 
 ---
 
@@ -711,7 +729,7 @@ This project is released under the [**MIT License**](LICENSE) (OSI-approved, no 
 
 - **Models evaluated:** DeepSeek V4.1 Flash (Neuralwatt, development & 20-paper batch), OpenAI (`gpt-6.2-sol`, `gpt-6-luna`), Anthropic (`claude-sonnet-5-5`, `claude-haiku-5-5`), and Google (`gemini-4-hydrogen`). No model was trained or fine-tuned.
 - **Development assistance:** An AI coding assistant (Anthropic's Claude Code) was used during development to help write code, tests, and documentation; it is not part of the submitted runtime system, which calls only the configured provider APIs above.
-- **Data policy:** No competition papers, data, or third-party papers are redistributed in this repository. All third-party papers retain their original licenses.
+- **Data policy:** No competition papers or data are redistributed in this repository. `examples/multi_field_plos/` holds generated reviews of five CC BY PLOS ONE articles, with attributed excerpts and DOI links; corresponding-author email addresses are removed. All third-party papers retain their original licenses.
 
 <details>
 <summary><b>Click to view all 30 papers cited for development, regression testing, and generalization (5 starter + 25 open-access PLOS DOIs)</b></summary>

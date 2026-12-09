@@ -44,7 +44,7 @@ from reviewer.evidence.store import EvidenceStore
 from reviewer.execution.operators import operator_catalogue
 from reviewer.execution.tables import norm_text
 from reviewer.execution.receipts import ReportedValue
-from reviewer.llm import LLMClient, complete_json, records_as_dicts
+from reviewer.llm import LLMClient, complete_json, records_as_dicts, share_prefix
 from reviewer.evidence.quotes import locate_fuzzy, locate_quote
 
 MAX_CLAIMS = 8
@@ -53,6 +53,7 @@ COVERAGE_TESTS = 16  # extra tests the coverage round may add for printed values
 CODE_TESTS = 8  # checked scripts the code round may add for values no built-in operator could test
 MAX_ERRATA = 6
 MAX_CONCERNS = 8
+MAX_CONCERN_QUOTES = 3  # a problem may involve several places: each is quoted, so each can be checked
 CONCERN_KINDS = ("methods", "results", "data", "code", "reporting")
 
 SYSTEM_PROMPT = """You are the methodology compiler of an automated scientific peer-review system.
@@ -124,7 +125,13 @@ Rules
 10. Concerns: up to 8 specific problems a careful reviewer would raise, each with `kind` (methods | results |
    data | code | reporting), a description, a verbatim `quote` and its `anchor` showing the problem (an
    estimator that differs from the one described, numbers that do not add up, a conclusion stronger than its
-   test, a key result without supplied data or code). Never invent problems; an empty list is fine.
+   test, a subgroup difference claimed without a significant interaction test, many tests with no correction for
+   multiple comparisons, repeated or clustered observations analysed as independent, performance measured on the
+   data used to build the model, a count of observations described as a count of subjects, a key result without
+   supplied data or code). Rank them by how much they matter to the main claims. When the problem involves values printed in more than
+   one place (two totals that disagree, a count in the text and another in a table, cases and controls), quote
+   each further place under `more` as {{"quote", "anchor"}} (at most 2), so that every number in the
+   description is in one of the quotes. Never invent problems; an empty list is fine.
 
 Anchor grammar: <paper>:<file>:p<page> (PDF page), <paper>:<file>:<sheet> (sheet table),
 <paper>:<file>:<sheet>!<cell> (cell), <paper>:<file> (CSV table), <paper>:<file>:<object> (R data frame),
@@ -146,7 +153,8 @@ Output schema (JSON object only):
    "qualifier_policy": null, "unit": null, "description": str, "assumptions": [], "alternative_to": null}}],
  "errata": [{{"description": str, "quote": str, "anchor": str, "original_text": str|null, "corrected_text": str|null,
    "corrected_anchor": str|null, "claim_id": int|null, "test_id": str|null}}],
- "concerns": [{{"kind": str, "description": str, "quote": str, "anchor": str, "claim_id": int|null}}]}}
+ "concerns": [{{"kind": str, "description": str, "quote": str, "anchor": str,
+   "more": [{{"quote": str, "anchor": str}}], "claim_id": int|null}}]}}
 
 Example (a made-up trial, not this paper). Page text: "Response was 41% in the treated arm (median of the
 four sites)". Table X:data/trial.xlsx:Data has columns Arm, Site, Responder. Good test:
@@ -536,8 +544,12 @@ class Compiler:
             if anchor is None or not dc.description.strip():
                 continue
             kind = dc.kind.strip().lower() if dc.kind.strip().lower() in CONCERN_KINDS else "methods"
+            more = [(dq.quote, a) for dq in dc.more[:MAX_CONCERN_QUOTES - 1] if dq.quote.strip()
+                    and (a := self._verified_anchor(dq.quote, dq.anchor, f"further quote of concern {dc.description[:40]!r}",
+                                                    warnings))]
             concerns.append(ConcernItem(concern_id=f"C{len(concerns) + 1}", kind=kind, description=dc.description.strip(),
-                                        quote=dc.quote, anchor=anchor, claim_id=mapping.get(dc.claim_id) if dc.claim_id else None))
+                                        quote=dc.quote, anchor=anchor, claim_id=mapping.get(dc.claim_id) if dc.claim_id else None,
+                                        more_quotes=[q for q, _ in more], more_anchors=[a for _, a in more]))
         return errata, concerns
 
     def compile(self, ctx: PaperContext | None = None) -> CompiledPaper:
@@ -546,7 +558,9 @@ class Compiler:
         out = CompiledPaper(paper_id=self.paper_id)
         if ctx.unread_pages:
             out.warnings.append(f"image-only pages not transcribed: {', '.join(ctx.unread_pages)}")
-        draft = complete_json(self.llm, system_prompt(), user_prompt(ctx), CompilerDraft, purpose="compile",
+        opening = user_prompt(ctx)
+        share_prefix(opening)  # the repair, coverage and code rounds open with the same text: cache it once
+        draft = complete_json(self.llm, system_prompt(), opening, CompilerDraft, purpose="compile",
                               on_cutoff=BRIEF_NOTE)
 
         # claims: kept only if their quote is found in this paper (verbatim, or near-verbatim on one page)

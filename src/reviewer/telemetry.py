@@ -18,7 +18,7 @@ from collections import defaultdict
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from reviewer.llm import ROLE_PREFIX, LLMConfig, listed_price
+from reviewer.llm import ROLE_PREFIX, LLMConfig, listed_price, prompt_cost
 
 
 def _env_prices(prefix: str) -> tuple[float, float] | None:
@@ -72,10 +72,13 @@ class Telemetry:
         usage: dict[str, dict[str, Any]] = {}
         for c in self.calls:
             u = usage.setdefault(c["model"], {"role": c["role"], "calls": 0, "failed_calls": 0, "prompt_tokens": 0,
+                                              "cache_read_tokens": 0, "cache_write_tokens": 0,
                                               "completion_tokens": 0, "seconds": 0.0, "by_purpose": defaultdict(int)})
             u["calls"] += 1
             u["failed_calls"] += 0 if c.get("ok", True) else 1
             u["prompt_tokens"] += c.get("prompt_tokens") or 0
+            u["cache_read_tokens"] += c.get("cache_read_tokens") or 0
+            u["cache_write_tokens"] += c.get("cache_write_tokens") or 0
             u["completion_tokens"] += c.get("completion_tokens") or 0
             u["seconds"] += c.get("seconds") or 0.0
             u["by_purpose"][str(c.get("purpose", "")).split(":")[0]] += 1
@@ -86,9 +89,11 @@ class Telemetry:
                 u["usd"] = None
                 total_cost = None
             else:
-                u["usd"] = round(u["prompt_tokens"] / 1e6 * prices[0] + u["completion_tokens"] / 1e6 * prices[1], 6)
+                u["usd"] = self._calls_cost([c for c in self.calls if c["model"] == model])
                 u["price_per_mtok"] = {"input": prices[0], "output": prices[1]}
-                if total_cost is not None:
+                if u["usd"] is None:
+                    total_cost = None
+                elif total_cost is not None:
                     total_cost += u["usd"]
             u["by_purpose"] = dict(u["by_purpose"])
             u["seconds"] = round(u["seconds"], 2)
@@ -100,10 +105,14 @@ class Telemetry:
                            "seconds": round(sum(stages.values()), 2),
                            "llm_calls": len(calls),
                            "prompt_tokens": sum(c.get("prompt_tokens") or 0 for c in calls),
+                           "cache_read_tokens": sum(c.get("cache_read_tokens") or 0 for c in calls),
+                           "cache_write_tokens": sum(c.get("cache_write_tokens") or 0 for c in calls),
                            "completion_tokens": sum(c.get("completion_tokens") or 0 for c in calls),
                            "estimated_usd": self._calls_cost(calls),
                            # one line per model call (no prompt text): shows where time and tokens went, retries included
-                           "calls": [{k: c.get(k) for k in ("purpose", "prompt_tokens", "completion_tokens", "seconds", "ok", "error")}
+                           "calls": [{k: c.get(k) for k in ("purpose", "prompt_tokens", "cache_read_tokens", "cache_write_tokens",
+                                                            "completion_tokens",
+                                                            "seconds", "ok", "error")}
                                      for c in calls]}
         wall = round(time.perf_counter() - self.started, 2)
         reviewed = [p for p in papers if p != "_collection"]
@@ -127,6 +136,8 @@ class Telemetry:
                        for role, cfg in configs.items()},
             "llm_usage": usage,
             "tokens": {"prompt": sum(u["prompt_tokens"] for u in usage.values()),
+                       "cache_read": sum(u["cache_read_tokens"] for u in usage.values()),
+                       "cache_write": sum(u["cache_write_tokens"] for u in usage.values()),
                        "completion": sum(u["completion_tokens"] for u in usage.values())},
             "estimated_usd": None if total_cost is None else round(total_cost, 6),
             "cost_note": (None if total_cost is not None else
@@ -143,5 +154,6 @@ class Telemetry:
             prices = role_prices(c["role"], c.get("model")) if c.get("role") in ROLE_PREFIX else None
             if prices is None:
                 return None
-            total += (c.get("prompt_tokens") or 0) / 1e6 * prices[0] + (c.get("completion_tokens") or 0) / 1e6 * prices[1]
+            total += prompt_cost(c.get("prompt_tokens") or 0, c.get("cache_read_tokens") or 0,
+                                 c.get("cache_write_tokens") or 0, prices[0], c.get("model"))                 + (c.get("completion_tokens") or 0) / 1e6 * prices[1]
         return round(total, 6)

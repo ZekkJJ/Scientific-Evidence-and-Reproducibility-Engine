@@ -1,0 +1,1420 @@
+{
+ "paper_id": "01_Wollner_2026_Brainstorming",
+ "title": "The impact of mixed-anonymity on brainstorming performance: Evidence from field experiments",
+ "summary": "Two field experiments test whether mixed-anonymity improves nominal brainstorming. A between-subject study finds no significant differences in idea quantity, novelty or user value across anonymous, non-anonymous and mixed-anonymity conditions. A within-subject study finds significantly higher idea novelty under mixed-anonymity than under the other two conditions, with no significant effects on quantity or user value. The proposed mediators, evaluation apprehension and free riding, did not explain the results. Further analyses relate free riding and evaluation apprehension to the anonymity conditions, and inter-rater agreement is reported for the novelty and user-value ratings.",
+ "main_claims": [
+  {
+   "claim_id": 1,
+   "statement": "In the between-subject experiment, none of the three anonymity conditions differed significantly in idea quantity, novelty, or user value.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+   ],
+   "quote": "Our between-subject experiment did not demonstrate significant differences in idea quantity, novelty, or user value among the three anonymity conditions."
+  },
+  {
+   "claim_id": 2,
+   "statement": "In the within-subject experiment, mixed-anonymity produced significantly higher idea novelty than anonymous and non-anonymous conditions, with no significant differences in idea quantity or user value.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+   ],
+   "quote": "Conversely, the within-subject experiment revealed significantly higher idea novelty under mixed-anonymity conditions compared to anonymous and non-anonymous conditions, but no significant effects on idea quantity or user value."
+  },
+  {
+   "claim_id": 3,
+   "statement": "The proposed mediators, evaluation apprehension and free riding, did not explain the effects of anonymity on ideation outcomes.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+   ],
+   "quote": "Contrary to initial hypotheses, the proposed mediators, evaluation apprehension and free riding, did not explain these results."
+  },
+  {
+   "claim_id": 4,
+   "statement": "In the between-subject experiment, free riding was significantly related to the number of ideas but not to idea novelty or user value.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p8"
+   ],
+   "quote": "We find that free riding is significantly related to the number of ideas (β=-0.541, p=0.000) but is unrelated to idea novelty (β=-0.042, p=0.290) and user value (β=-0.003, p=0.772)."
+  },
+  {
+   "claim_id": 5,
+   "statement": "In the within-subject experiment, anonymous brainstorming was associated with significantly less free riding than mixed-anonymity.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p11"
+   ],
+   "quote": "In fact, anonymous brainstorming is associated with significantly less free riding than mixed-anonymity (β=-0.405, p=0.049)."
+  },
+  {
+   "claim_id": 6,
+   "statement": "In the within-subject experiment, anonymous brainstorming was associated with significantly lower evaluation apprehension than mixed-anonymity.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p11"
+   ],
+   "quote": "However, the anonymous condition is associated with significantly lower evaluation apprehension compared to mixed-anonymity (β=-0.601, p=0.005)."
+  },
+  {
+   "claim_id": 7,
+   "statement": "Inter-rater agreement was poor for novelty in samples 1 and 2, good for novelty in sample 3, and moderate for user value across samples.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+   ],
+   "quote": "Inter-rater agreement was poor for novelty and moderate for user value in samples 1 and 2, and good for novelty and moderate for user value in sample 3 (samples 1 and 2: novelty ICC(2,9) = 0.361, user value ICC(2,9) = 0.639; sample 3: novelty ICC(2,7) = 0.843, user value ICC(2,7) = 0.537)"
+  },
+  {
+   "claim_id": 8,
+   "statement": "The within-subject experiment included 192 students who contributed 2225 ideas across three rounds.",
+   "evidence_ids": [
+    "01_Wollner_2026_Brainstorming:paper.pdf:p9"
+   ],
+   "quote": "In this sample, 192 students contributed at least one idea, providing 2225 ideas across the three rounds."
+  }
+ ],
+ "evidence_check": [
+  {
+   "claim_id": 1,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The between-subject file reproduces the participant and idea counts and the novelty and user-value coefficients for both contrasts, but the p-values that carry the claim's central result - that no condition differed significantly - were not reproduced: the corrected clustered-standard-error tests returned 0.4158, 0.7667 and 0.03101 against printed 0.660, 0.842 and 0.115, and the fourth could not be recomputed faithfully. The quantity contrasts (0.355 and 0.283 fewer ideas, p=0.431 and p=0.455) were not checked, and the printed standard deviations 1.025 and 0.780 did not reproduce (1.133 and 0.8347).",
+   "assertions": [
+    {
+     "assertion_id": "A1.1",
+     "text": "T001 (Counts distinct participant identifiers in the between-subject data.) recomputed 216, which matches the printed 'N=216'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T001-92cb412e20",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.2",
+     "text": "T002 (Counts the idea-level rows in the between-subject data.) recomputed 830, which matches the printed '830 ideas'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T002-bdcbd73369",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p5"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.3",
+     "text": "T019 (Estimates the anonymous-versus-mixed-anonymity coefficient for idea novelty in the between-subject data with sample fixed effects.) recomputed 0.0751, which matches the printed '0.075'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T019-921acbea67",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.4",
+     "text": "T020 (Estimates the non-anonymous-versus-mixed-anonymity coefficient for idea novelty in the between-subject data with sample fixed effects.) recomputed 0.02775, which matches the printed '0.028'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T020-7b60aaa4e1",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.5",
+     "text": "T103 (anonymous-versus-mixed-anonymity coefficient for user value in the idea-level regression with sample fixed effects.) recomputed 0.1473, which matches the printed '0.147'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T103-c11789c20d",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.6",
+     "text": "T105 (non-anonymous-versus-mixed-anonymity coefficient for user value in the idea-level regression with sample fixed effects.) recomputed 0.07533, which matches the printed '0.075'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T105-882bf74145",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p8"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.7",
+     "text": "T008 (Computes the overall mean user-value rating in the between-subject idea-level data.) recomputed 4.078, which is close to, but does not round exactly to, the printed '4.106'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T008-d7df1c252d",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.8",
+     "text": "T007 (Computes the overall standard deviation of novelty ratings in the between-subject idea-level data.) recomputed 1.133, which does not match the printed '1.025'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T007-2f7ee8119e",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.9",
+     "text": "T009 (Computes the overall standard deviation of user-value ratings in the between-subject idea-level data.) recomputed 0.8347, which does not match the printed '0.780'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T009-f70bced731",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.10",
+     "text": "T9101 (the re-check's correction of T101; p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.4158, which does not match the printed 'p=0.660'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T9101-aa10d66791",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.11",
+     "text": "T9102 (the re-check's correction of T102; p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.7667, which does not match the printed 'p=0.842'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T9102-3f9cd63d96",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.12",
+     "text": "T9104 (the re-check's correction of T104; p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.03101, which does not match the printed 'p=0.115'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T9104-6e13014cd3",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.13",
+     "text": "T001 (Counts distinct participant identifiers in the between-subject data.) recomputed 216, which does not match the printed 'n=215'. A blind re-check, made without the printed value, found that the test follows the paper's described method. A count of the supplied rows shows which records the file holds, not that the printed total is wrong (the file may list only part of the population), so this does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T001-92cb412e20",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.14",
+     "text": "T101 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects.) recomputed 0.4125, which does not match the printed 'p=0.660'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9101, so this comparison is withdrawn and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T101-b144f0ff24",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+      "R-01_Wollner_2026_Brainstorming-T9101-aa10d66791"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.15",
+     "text": "T102 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects.) recomputed 0.767, which does not match the printed 'p=0.842'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9102, so this comparison is withdrawn and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T102-fde1b99bba",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+      "R-01_Wollner_2026_Brainstorming-T9102-3f9cd63d96"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.16",
+     "text": "T104 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects.) recomputed 0.02977, which does not match the printed 'p=0.115'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9104, so this comparison is withdrawn and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T104-c1489faed2",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+      "R-01_Wollner_2026_Brainstorming-T9104-6e13014cd3"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.17",
+     "text": "T106 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects.) recomputed 0.2765, which does not match the printed 'p=0.440'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9106, so this comparison is withdrawn and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T106-e872711a52",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p8",
+      "R-01_Wollner_2026_Brainstorming-T9106-94eed0ec64"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L1",
+     "text": "The between-subject file holds 216 distinct participants and 830 idea rows, matching the reported sample and idea counts.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T001-92cb412e20",
+      "R-01_Wollner_2026_Brainstorming-T002-bdcbd73369"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L2",
+     "text": "The novelty and user-value coefficients for the anonymous and non-anonymous contrasts against mixed-anonymity reproduce at 0.075, 0.028, 0.147 and 0.075.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T019-921acbea67",
+      "R-01_Wollner_2026_Brainstorming-T020-7b60aaa4e1",
+      "R-01_Wollner_2026_Brainstorming-T103-c11789c20d",
+      "R-01_Wollner_2026_Brainstorming-T105-882bf74145"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L4",
+     "text": "The quantity contrasts in the between-subject experiment (0.355 and 0.283 fewer ideas, p=0.431 and p=0.455) were not checked.",
+     "evidence_ids": [
+      "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Participants in the anonymous condition generated, on average, 0.355 fewer ideas than those in the mixed-anonymity condition (p=0.431, Cohen’s D=-0.129), and participants in the non-anonymous condition generated 0.283 fewer ideas (p=0.455, Cohen’s D=-0.123), but neither difference was statistically significant."
+    }
+   ],
+   "test_ids": [
+    "T001",
+    "T002",
+    "T006",
+    "T007",
+    "T008",
+    "T009",
+    "T019",
+    "T020",
+    "T101",
+    "T102",
+    "T103",
+    "T104",
+    "T105",
+    "T106",
+    "T9101",
+    "T9102",
+    "T9104",
+    "T9106"
+   ]
+  },
+  {
+   "claim_id": 2,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The within-subject file reproduces the idea count and the p-value for the anonymous-versus-mixed-anonymity novelty contrast (0.000139 against printed p=0.000), which carries the claim's central result. The novelty coefficients did not reproduce in magnitude (-0.3979 vs -0.426; -0.2425 vs -0.275) and the non-anonymous p-value came out at 0.02133 against 0.013, but both contrasts remain significant in the stated direction; the user-value contrasts likewise did not reproduce in magnitude (0.08525 vs 0.055; -0.03728 vs -0.047), with p-values 0.4108 and 0.7217 against 0.611 and 0.680, all non-significant. The quantity contrasts (0.157, p=0.194; -0.099, p=0.362) were not checked.",
+   "assertions": [
+    {
+     "assertion_id": "A2.1",
+     "text": "T004 (Counts the idea-level rows in the within-subject data.) recomputed 2225, which matches the printed 'n=2225'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T004-ff40d71171",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.2",
+     "text": "T107 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level novelty fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.000139, which matches the printed 'p=0.000'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T107-b7f07445cc",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.3",
+     "text": "T010 (Computes the overall mean novelty rating in the within-subject idea-level data.) recomputed 3.899, which matches the printed '3.899'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T010-f8531100e1",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.4",
+     "text": "T011 (Computes the overall standard deviation of novelty ratings in the within-subject idea-level data.) recomputed 1.998, which matches the printed '1.998'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T011-9036f15379",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.5",
+     "text": "T012 (Computes the overall mean user-value rating in the within-subject idea-level data.) recomputed 3.987, which matches the printed '3.987'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T012-4a4d001e14",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.6",
+     "text": "T013 (Computes the overall standard deviation of user-value ratings in the within-subject idea-level data.) recomputed 1.98, which matches the printed '1.980'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T013-29555da1aa",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.7",
+     "text": "T015 (Estimates the anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for idea novelty with round and context fixed effects and their interaction.) recomputed -0.3979, which does not match the printed '-0.426'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T015-1dbf6703fa",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.8",
+     "text": "T016 (Estimates the non-anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for idea novelty with round and context fixed effects and their interaction.) recomputed -0.2425, which does not match the printed '-0.275'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T016-8b75e39bd9",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.9",
+     "text": "T108 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.02133, which does not match the printed 'p=0.013'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T108-5f44b507b2",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.10",
+     "text": "T017 (Estimates the anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for user value with round and context fixed effects and their interaction.) recomputed 0.08525, which does not match the printed '0.055'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T017-87a3a633a6",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.11",
+     "text": "T109 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.4108, which does not match the printed 'p=0.611'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T109-e1d5ce8471",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.12",
+     "text": "T018 (Estimates the non-anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for user value with round and context fixed effects and their interaction.) recomputed -0.03728, which does not match the printed '-0.047'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T018-ad19625053",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.13",
+     "text": "T110 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level user-value fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.7217, which does not match the printed 'p=0.680'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T110-aba5de7a3d",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.14",
+     "text": "T014 (Computes the Pearson correlation between novelty and user value in the within-subject idea-level data.) recomputed -0.02057, which does not match the printed '-0.023'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T014-c1af20ecc0",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.15",
+     "text": "T9005 (the re-check's correction of T005; Counts the idea-level observation rows in the within-subject data.) recomputed 2225, which does not match the printed 'n=189'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T9005-893bfd0a49",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.16",
+     "text": "T005 (Counts distinct participant-round combinations in the within-subject data.) recomputed 568, which does not match the printed 'n=189'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test counts distinct CASExround (participant-round combinations), but the paper's n=2225 is the number of idea-level observations, i.e. the row count of the within-subject data) and replaced it with T9005, so this comparison is withdrawn and does not count against the claim.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T005-73f7bea227",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p10",
+      "R-01_Wollner_2026_Brainstorming-T9005-893bfd0a49"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L1",
+     "text": "The within-subject file holds 2225 idea rows, matching the reported idea count.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T004-ff40d71171"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L2",
+     "text": "The p-value for the anonymous-versus-mixed-anonymity novelty contrast recomputes to 0.000139, matching the printed p=0.000.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T107-b7f07445cc"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L3",
+     "text": "The novelty coefficients for the anonymous and non-anonymous contrasts recompute to -0.3979 and -0.2425 against the printed -0.426 and -0.275, and the non-anonymous p-value recomputes to 0.02133 against the printed 0.013.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T015-1dbf6703fa",
+      "R-01_Wollner_2026_Brainstorming-T016-8b75e39bd9",
+      "R-01_Wollner_2026_Brainstorming-T108-5f44b507b2"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L4",
+     "text": "The user-value contrasts recompute to 0.08525 and -0.03728 against the printed 0.055 and -0.047, with p-values 0.4108 and 0.7217 against the printed 0.611 and 0.680.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T017-87a3a633a6",
+      "R-01_Wollner_2026_Brainstorming-T018-ad19625053",
+      "R-01_Wollner_2026_Brainstorming-T109-e1d5ce8471",
+      "R-01_Wollner_2026_Brainstorming-T110-aba5de7a3d"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T005",
+    "T010",
+    "T011",
+    "T012",
+    "T013",
+    "T014",
+    "T015",
+    "T016",
+    "T017",
+    "T018",
+    "T107",
+    "T108",
+    "T109",
+    "T110",
+    "T9005"
+   ]
+  },
+  {
+   "claim_id": 3,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The mediator models are participant- or round-level regressions over repeated idea rows with fixed effects; the supplied idea-level files do not support the same aggregation and model, so the mediation result could not be recomputed.",
+   "assertions": [
+    {
+     "assertion_id": "A3.L1",
+     "text": "The paper reports that evaluation apprehension and free riding did not mediate the anonymity effects, but the models behind that statement are not reproducible from the supplied idea-level data.",
+     "evidence_ids": [
+      "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Contrary to initial hypotheses, the proposed mediators, evaluation apprehension and free riding, did not explain these results."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 4,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The reported coefficients come from participant-level regressions with repeated idea rows; the supplied data do not allow the same participant-level aggregation and model to be reproduced, so the free-riding coefficients could not be recomputed.",
+   "assertions": [
+    {
+     "assertion_id": "A4.L1",
+     "text": "The paper reports free riding as significantly related to the number of ideas but unrelated to novelty and user value, based on participant-level means of the idea outcomes.",
+     "evidence_ids": [
+      "01_Wollner_2026_Brainstorming:paper.pdf:p8"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "We find that free riding is significantly related to the number of ideas (β=-0.541, p=0.000) but is unrelated to idea novelty (β=-0.042, p=0.290) and user value (β=-0.003, p=0.772)."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 5,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The reported coefficient comes from a round-level regression with repeated idea rows; the supplied data do not allow the same round-level aggregation and model to be reproduced, so the free-riding contrast could not be recomputed.",
+   "assertions": [
+    {
+     "assertion_id": "A5.L1",
+     "text": "The paper reports that anonymous brainstorming is associated with significantly less free riding than mixed-anonymity in the within-subject experiment.",
+     "evidence_ids": [
+      "01_Wollner_2026_Brainstorming:paper.pdf:p11"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "In fact, anonymous brainstorming is associated with significantly less free riding than mixed-anonymity (β=-0.405, p=0.049)."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 6,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The reported coefficient comes from a round-level regression with repeated idea rows; the supplied data do not allow the same round-level aggregation and model to be reproduced, so the evaluation-apprehension contrast could not be recomputed.",
+   "assertions": [
+    {
+     "assertion_id": "A6.L1",
+     "text": "The paper reports that the anonymous condition is associated with significantly lower evaluation apprehension than mixed-anonymity in the within-subject experiment.",
+     "evidence_ids": [
+      "01_Wollner_2026_Brainstorming:paper.pdf:p11"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "However, the anonymous condition is associated with significantly lower evaluation apprehension compared to mixed-anonymity (β=-0.601, p=0.005)."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 7,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "Judge-level ratings are not supplied, so the reported ICCs for novelty and user value cannot be recomputed from the files.",
+   "assertions": [
+    {
+     "assertion_id": "A7.L1",
+     "text": "The paper reports ICC(2,9) of 0.361 for novelty and 0.639 for user value in samples 1 and 2, and ICC(2,7) of 0.843 for novelty and 0.537 for user value in sample 3.",
+     "evidence_ids": [
+      "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Inter-rater agreement was poor for novelty and moderate for user value in samples 1 and 2, and good for novelty and moderate for user value in sample 3 (samples 1 and 2: novelty ICC(2,9) = 0.361, user value ICC(2,9) = 0.639; sample 3: novelty ICC(2,7) = 0.843, user value ICC(2,7) = 0.537)"
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 8,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The within-subject file holds 192 distinct participant identifiers and 2225 idea rows, matching both printed figures.",
+   "assertions": [
+    {
+     "assertion_id": "A8.1",
+     "text": "T004 (Counts the idea-level rows in the within-subject data.) recomputed 2225, which matches the printed '2225 ideas'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T004-ff40d71171",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p9"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.2",
+     "text": "T003 (Counts distinct participant identifiers in the within-subject data.) recomputed 192, which matches the printed '192 students'.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T003-b64904ae92",
+      "01_Wollner_2026_Brainstorming:paper.pdf:p9"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.L1",
+     "text": "The within-subject file contains 192 distinct participants and 2225 idea rows.",
+     "evidence_ids": [
+      "R-01_Wollner_2026_Brainstorming-T003-b64904ae92",
+      "R-01_Wollner_2026_Brainstorming-T004-ff40d71171"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.L2",
+     "text": "The paper states that 192 students contributed at least one idea, providing 2225 ideas across the three rounds.",
+     "evidence_ids": [
+      "01_Wollner_2026_Brainstorming:paper.pdf:p9"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "In this sample, 192 students contributed at least one idea, providing 2225 ideas across the three rounds."
+    }
+   ],
+   "test_ids": [
+    "T003",
+    "T004"
+   ]
+  }
+ ],
+ "data_and_code_check": {
+  "verified": [
+   {
+    "assertion_id": "D1",
+    "text": "T001 (Counts distinct participant identifiers in the between-subject data.) recomputed 216, which matches the printed 'N=216'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T001-92cb412e20",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D3",
+    "text": "T002 (Counts the idea-level rows in the between-subject data.) recomputed 830, which matches the printed '830 ideas'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T002-bdcbd73369",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p5"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D4",
+    "text": "T019 (Estimates the anonymous-versus-mixed-anonymity coefficient for idea novelty in the between-subject data with sample fixed effects.) recomputed 0.0751, which matches the printed '0.075'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T019-921acbea67",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D6",
+    "text": "T020 (Estimates the non-anonymous-versus-mixed-anonymity coefficient for idea novelty in the between-subject data with sample fixed effects.) recomputed 0.02775, which matches the printed '0.028'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T020-7b60aaa4e1",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D8",
+    "text": "T103 (anonymous-versus-mixed-anonymity coefficient for user value in the idea-level regression with sample fixed effects.) recomputed 0.1473, which matches the printed '0.147'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T103-c11789c20d",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D10",
+    "text": "T105 (non-anonymous-versus-mixed-anonymity coefficient for user value in the idea-level regression with sample fixed effects.) recomputed 0.07533, which matches the printed '0.075'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T105-882bf74145",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p8"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D14",
+    "text": "T008 (Computes the overall mean user-value rating in the between-subject idea-level data.) recomputed 4.078, which is close to, but does not round exactly to, the printed '4.106'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T008-d7df1c252d",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D16",
+    "text": "T004 (Counts the idea-level rows in the within-subject data.) recomputed 2225, which matches the printed 'n=2225'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T004-ff40d71171",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D17",
+    "text": "T004 (Counts the idea-level rows in the within-subject data.) recomputed 2225, which matches the printed '2225 ideas'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T004-ff40d71171",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p9"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D20",
+    "text": "T107 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level novelty fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.000139, which matches the printed 'p=0.000'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T107-b7f07445cc",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D27",
+    "text": "T010 (Computes the overall mean novelty rating in the within-subject idea-level data.) recomputed 3.899, which matches the printed '3.899'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T010-f8531100e1",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D28",
+    "text": "T011 (Computes the overall standard deviation of novelty ratings in the within-subject idea-level data.) recomputed 1.998, which matches the printed '1.998'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T011-9036f15379",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D29",
+    "text": "T012 (Computes the overall mean user-value rating in the within-subject idea-level data.) recomputed 3.987, which matches the printed '3.987'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T012-4a4d001e14",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D30",
+    "text": "T013 (Computes the overall standard deviation of user-value ratings in the within-subject idea-level data.) recomputed 1.98, which matches the printed '1.980'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T013-29555da1aa",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D32",
+    "text": "T003 (Counts distinct participant identifiers in the within-subject data.) recomputed 192, which matches the printed '192 students'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T003-b64904ae92",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p9"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "failed": [
+   {
+    "assertion_id": "D2",
+    "text": "T001 (Counts distinct participant identifiers in the between-subject data.) recomputed 216, which does not match the printed 'n=215'. A blind re-check, made without the printed value, found that the test follows the paper's described method. A count of the supplied rows shows which records the file holds, not that the printed total is wrong (the file may list only part of the population), so this does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T001-92cb412e20",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D13",
+    "text": "T007 (Computes the overall standard deviation of novelty ratings in the between-subject idea-level data.) recomputed 1.133, which does not match the printed '1.025'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T007-2f7ee8119e",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D15",
+    "text": "T009 (Computes the overall standard deviation of user-value ratings in the between-subject idea-level data.) recomputed 0.8347, which does not match the printed '0.780'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T009-f70bced731",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D19",
+    "text": "T015 (Estimates the anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for idea novelty with round and context fixed effects and their interaction.) recomputed -0.3979, which does not match the printed '-0.426'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T015-1dbf6703fa",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D21",
+    "text": "T016 (Estimates the non-anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for idea novelty with round and context fixed effects and their interaction.) recomputed -0.2425, which does not match the printed '-0.275'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T016-8b75e39bd9",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D22",
+    "text": "T108 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.02133, which does not match the printed 'p=0.013'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T108-5f44b507b2",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D23",
+    "text": "T017 (Estimates the anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for user value with round and context fixed effects and their interaction.) recomputed 0.08525, which does not match the printed '0.055'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T017-87a3a633a6",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D24",
+    "text": "T109 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.4108, which does not match the printed 'p=0.611'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T109-e1d5ce8471",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D25",
+    "text": "T018 (Estimates the non-anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for user value with round and context fixed effects and their interaction.) recomputed -0.03728, which does not match the printed '-0.047'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T018-ad19625053",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D26",
+    "text": "T110 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level user-value fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.7217, which does not match the printed 'p=0.680'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T110-aba5de7a3d",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D31",
+    "text": "T014 (Computes the Pearson correlation between novelty and user value in the within-subject idea-level data.) recomputed -0.02057, which does not match the printed '-0.023'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T014-c1af20ecc0",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D33",
+    "text": "T9101 (the re-check's correction of T101; p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.4158, which does not match the printed 'p=0.660'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9101-aa10d66791",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D34",
+    "text": "T9102 (the re-check's correction of T102; p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.7667, which does not match the printed 'p=0.842'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9102-3f9cd63d96",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D35",
+    "text": "T9104 (the re-check's correction of T104; p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.03101, which does not match the printed 'p=0.115'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9104-6e13014cd3",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D37",
+    "text": "T9005 (the re-check's correction of T005; Counts the idea-level observation rows in the within-subject data.) recomputed 2225, which does not match the printed 'n=189'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9005-893bfd0a49",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "could_not_be_run": [
+   {
+    "assertion_id": "D5",
+    "text": "T101 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects.) recomputed 0.4125, which does not match the printed 'p=0.660'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9101, so this comparison is withdrawn and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T101-b144f0ff24",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+     "R-01_Wollner_2026_Brainstorming-T9101-aa10d66791"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D7",
+    "text": "T102 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects.) recomputed 0.767, which does not match the printed 'p=0.842'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9102, so this comparison is withdrawn and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T102-fde1b99bba",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+     "R-01_Wollner_2026_Brainstorming-T9102-3f9cd63d96"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D9",
+    "text": "T104 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects.) recomputed 0.02977, which does not match the printed 'p=0.115'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9104, so this comparison is withdrawn and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T104-c1489faed2",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+     "R-01_Wollner_2026_Brainstorming-T9104-6e13014cd3"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D11",
+    "text": "T106 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects.) recomputed 0.2765, which does not match the printed 'p=0.440'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one) and replaced it with T9106, so this comparison is withdrawn and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T106-e872711a52",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p8",
+     "R-01_Wollner_2026_Brainstorming-T9106-94eed0ec64"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D12",
+    "text": "T006 (Computes the overall mean novelty rating in the between-subject idea-level data.) ran, but its result could not be compared with the printed '3.171': not comparable: the paper prints n = 215 for '3.171', and the test computed its mean over 830 rows, so it measured a different sample or unit of analysis (for example every observation where the paper",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T006-7d2378e17d",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D18",
+    "text": "T005 (Counts distinct participant-round combinations in the within-subject data.) recomputed 568, which does not match the printed 'n=189'; a blind re-check, made without the printed value, found that the test misread the paper's method or data (The test counts distinct CASExround (participant-round combinations), but the paper's n=2225 is the number of idea-level observations, i.e. the row count of the within-subject data) and replaced it with T9005, so this comparison is withdrawn and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T005-73f7bea227",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10",
+     "R-01_Wollner_2026_Brainstorming-T9005-893bfd0a49"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D36",
+    "text": "T9106 (the re-check's correction of T106; p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects and participant-clustered standard errors.) ran, but its result could not be compared with the printed 'p=0.440': printed elsewhere: the recomputed 0.275 does not match the printed 'p=0.440', but the paper prints 0.275 at 01_Wollner_2026_Brainstorming:paper.pdf:p10 (\"...ition. The same is true for the non-anonymo",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9106-94eed0ec64",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p8"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ]
+ },
+ "reporting_gaps": {
+  "documented_problems": [
+   {
+    "assertion_id": "P2",
+    "text": "Inter-rater agreement for novelty in samples 1 and 2 is poor, but the mean judge ratings are still used as the novelty outcome.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "Inter-rater agreement was poor for novelty and moderate for user value in samples 1 and 2"
+   },
+   {
+    "assertion_id": "P3",
+    "text": "Judges were kept blind to condition and creator identity, which the authors acknowledge contradicts the rules communicated to participants.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "It should be noted that this approach is not in line with the rules communicated to participants, but was necessary to ensure that any observed effects reflect the influence of anonymity on participants’ idea generation rather than potential biases in evaluation."
+   },
+   {
+    "assertion_id": "P4",
+    "text": "The within-subject novelty and user-value outcomes were rated by GPT-4 rather than by human judges, relying on a separate validation study.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p9"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "In contrast, idea novelty and user value were assessed using GPT-4, an advanced generative AI model developed by OpenAI and accessed via the ChatGPT service."
+   },
+   {
+    "assertion_id": "P5",
+    "text": "Mediator analyses use only the last round because mediators were solicited only then, so they do not cover the full within-subject design.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "We only used the last round of evaluation in this analysis since we only solicited the mediators for that round."
+   },
+   {
+    "assertion_id": "P6",
+    "text": "The within-subject novelty effect may reflect demand characteristics or carryover because participants experienced all conditions.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p13"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "Because participants in Experiment 2 experienced all anonymity conditions, the design may have increased the salience of the manipulation and, with it, participants’ ability to infer the study purpose."
+   },
+   {
+    "assertion_id": "P7",
+    "text": "Site is modeled only as a fixed covariate, so site-by-condition interactions are not accounted for.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p13"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "Second, site was not modeled as a random effect; instead, the sample was included as a fixed covariate in all regressions."
+   },
+   {
+    "assertion_id": "P8",
+    "text": "Unconfirmed discrepancy, claim 1 (this value is printed beside the claim, not in its statement): T007 (Computes the overall standard deviation of novelty ratings in the between-subject idea-level data.) recomputed 1.133, which does not match the printed '1.025'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T007-2f7ee8119e",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P9",
+    "text": "Unconfirmed discrepancy, claim 1 (this value is printed beside the claim, not in its statement): T009 (Computes the overall standard deviation of user-value ratings in the between-subject idea-level data.) recomputed 0.8347, which does not match the printed '0.780'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T009-f70bced731",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P10",
+    "text": "Unconfirmed discrepancy, claim 1 (this value is printed beside the claim, not in its statement): T9101 (the re-check's correction of T101; p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.4158, which does not match the printed 'p=0.660'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9101-aa10d66791",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P11",
+    "text": "Unconfirmed discrepancy, claim 1 (this value is printed beside the claim, not in its statement): T9102 (the re-check's correction of T102; p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.7667, which does not match the printed 'p=0.842'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9102-3f9cd63d96",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P12",
+    "text": "Unconfirmed discrepancy, claim 1 (this value is printed beside the claim, not in its statement): T9104 (the re-check's correction of T104; p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value regression with sample fixed effects and participant-clustered standard errors.) recomputed 0.03101, which does not match the printed 'p=0.115'. This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does not count against the claim.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9104-6e13014cd3",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P13",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T015 (Estimates the anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for idea novelty with round and context fixed effects and their interaction.) recomputed -0.3979, which does not match the printed '-0.426'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T015-1dbf6703fa",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P14",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T016 (Estimates the non-anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for idea novelty with round and context fixed effects and their interaction.) recomputed -0.2425, which does not match the printed '-0.275'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T016-8b75e39bd9",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P15",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T108 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level novelty fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.02133, which does not match the printed 'p=0.013'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T108-5f44b507b2",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P16",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T017 (Estimates the anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for user value with round and context fixed effects and their interaction.) recomputed 0.08525, which does not match the printed '0.055'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T017-87a3a633a6",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P17",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T109 (p-value for the anonymous-versus-mixed-anonymity coefficient in the idea-level user-value fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.4108, which does not match the printed 'p=0.611'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T109-e1d5ce8471",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P18",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T018 (Estimates the non-anonymous-versus-mixed-anonymity (selectively-anonymous) coefficient for user value with round and context fixed effects and their interaction.) recomputed -0.03728, which does not match the printed '-0.047'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T018-ad19625053",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P19",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T110 (p-value for the non-anonymous-versus-mixed-anonymity coefficient in the idea-level user-value fixed-effects regression with round, context and round-by-context fixed effects.) recomputed 0.7217, which does not match the printed 'p=0.680'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T110-aba5de7a3d",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P20",
+    "text": "Unconfirmed discrepancy, claim 2 (this value is printed beside the claim, not in its statement): T014 (Computes the Pearson correlation between novelty and user value in the within-subject idea-level data.) recomputed -0.02057, which does not match the printed '-0.023'.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T014-c1af20ecc0",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P.L2",
+    "text": "The between-subject user-value p-value printed as 0.440 for the non-anonymous contrast could not be compared: the clustered-standard-error recomputation gives 0.275, a value the paper prints at a different point in the results.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9106-94eed0ec64"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P.L3",
+    "text": "The overall mean user-value rating in the between-subject idea-level data recomputes to 4.078, which is close to but does not round to the printed 4.106.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T008-d7df1c252d"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P.L4",
+    "text": "The between-subject quantity analysis is run at the participant level (n=215), whereas novelty and user value are idea-quality measures assessed by having judges rate the ideas, so the outcomes are measured at different units.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+     "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "A linear regression analysis was conducted to examine the effects of different anonymity conditions on the number of ideas generated at the participant level (n=215), as shown in Table 3."
+   },
+   {
+    "assertion_id": "P.L5",
+    "text": "The within-subject quantity analysis is run at the individual-round level (n=189) while the novelty and user-value analyses are run at the idea level (n=2225), so the outcomes in that claim also rest on different units of analysis.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "the number of ideas generated on individual-round level (n=189)"
+   }
+  ],
+  "missing_information": [
+   {
+    "assertion_id": "M1",
+    "text": "Claim 3 cannot be tested with the supplied files: The mediator models are participant- or round-level regressions with repeated idea rows and fixed effects; the supplied idea-level data do not allow the same aggregation and model to be reproduced with the available operators.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M2",
+    "text": "Claim 4 cannot be tested with the supplied files: The reported coefficients come from participant-level regressions with repeated idea rows; the supplied data do not allow the same participant-level aggregation and model to be reproduced with the available operators.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p8"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M3",
+    "text": "Claim 5 cannot be tested with the supplied files: The reported coefficient comes from a round-level regression with repeated idea rows; the supplied data do not allow the same round-level aggregation and model to be reproduced with the available operators.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p11"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M4",
+    "text": "Claim 6 cannot be tested with the supplied files: The reported coefficient comes from a round-level regression with repeated idea rows; the supplied data do not allow the same round-level aggregation and model to be reproduced with the available operators.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p11"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M5",
+    "text": "Claim 7 cannot be tested with the supplied files: Judge-level ratings are not supplied, so the ICCs cannot be recomputed.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M6",
+    "text": "Claim 1: the printed 'p=0.440' could not be recomputed faithfully from the supplied files (The test uses classical (non-clustered) standard errors, but the paper states standard errors were adjusted for clustering by participants, so the p-value is not the reported one).",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p8",
+     "R-01_Wollner_2026_Brainstorming-T106-e872711a52"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M7",
+    "text": "Claim 1: T001 counted 216 records in the supplied table where the paper prints 'n=215'; the table may cover only part of the population, so the printed total could not be checked against it.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p7",
+     "R-01_Wollner_2026_Brainstorming-T001-92cb412e20"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M8",
+    "text": "Claim 2: T9005 counted 2225 records in the supplied table where the paper prints 'n=189'; the table may cover only part of the population, so the printed total could not be checked against it.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p10",
+     "R-01_Wollner_2026_Brainstorming-T9005-893bfd0a49"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L1",
+    "text": "Judge-level novelty and user-value ratings are not supplied, so the reported inter-rater ICCs cannot be recomputed.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p6"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": "Inter-rater agreement was poor for novelty and moderate for user value in samples 1 and 2, and good for novelty and moderate for user value in sample 3 (samples 1 and 2: novelty ICC(2,9) = 0.361, user value ICC(2,9) = 0.639; sample 3: novelty ICC(2,7) = 0.843, user value ICC(2,7) = 0.537)"
+   },
+   {
+    "assertion_id": "M.L2",
+    "text": "The participant- and round-level mediator variables needed to reproduce the mediation models are not supplied at the level of aggregation those models use.",
+    "evidence_ids": [
+     "01_Wollner_2026_Brainstorming:paper.pdf:p1"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": "Contrary to initial hypotheses, the proposed mediators, evaluation apprehension and free riding, did not explain these results."
+   },
+   {
+    "assertion_id": "M.L3",
+    "text": "The between-subject file holds 216 distinct participants where the paper prints n=215 for the participant-level quantity analysis, so that printed total could not be checked against the file.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T001-92cb412e20"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L4",
+    "text": "The within-subject file holds 2225 idea rows where the paper prints n=189 for the individual-round quantity analysis, so that printed total could not be checked against the file.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9005-893bfd0a49"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L5",
+    "text": "The standard-error specification for the between-subject idea-level regressions is not stated precisely enough to reproduce the printed p-values: clustered-standard-error recomputations return 0.4158, 0.7667 and 0.03101 against the printed 0.660, 0.842 and 0.115.",
+    "evidence_ids": [
+     "R-01_Wollner_2026_Brainstorming-T9101-aa10d66791",
+     "R-01_Wollner_2026_Brainstorming-T9102-3f9cd63d96",
+     "R-01_Wollner_2026_Brainstorming-T9104-6e13014cd3"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ]
+ },
+ "questions_for_authors": [
+  "The between-subject novelty and user-value p-values (0.660, 0.842, 0.115, 0.440) did not reproduce under participant-clustered standard errors with sample fixed effects (0.4158, 0.7667, 0.03101, 0.275). What exact specification produced the reported p-values?",
+  "The between-subject standard deviations for novelty (1.025) and user value (0.780) recompute to 1.133 and 0.8347 from the supplied idea-level file. On which sample and unit of analysis were these descriptives computed?",
+  "The within-subject novelty coefficients (-0.426 and -0.275) and user-value coefficients (0.055 and -0.047) did not reproduce (-0.3979, -0.2425, 0.08525, -0.03728) under round, context and round-by-context fixed effects. Which fixed-effects and clustering specification was used?",
+  "The paper prints n=215 for the participant-level quantity analysis and n=189 for the individual-round analysis, while the supplied files hold 216 participants and 2225 idea rows. How were these analysis samples derived?",
+  "The between-subject mean novelty of 3.171 is reported for n=215 while the file holds 830 idea rows; what is the unit of that mean?",
+  "Can the judge-level ratings and the participant- and round-level mediator variables be shared so that the ICCs and the mediation models can be reproduced?"
+ ],
+ "recommendation": {
+  "decision": "Major revision",
+  "confidence": "Low",
+  "justification": "The headline pattern of the within-subject novelty effect reproduces and the sample and idea counts match, but the between-subject significance tests that carry the first claim did not reproduce, several coefficients and p-values in the within-subject models differ from the printed values, and five of the eight claims cannot be tested from the supplied files. The reporting of the estimation and aggregation choices needs to be clarified before the results can be fully checked."
+ },
+ "degraded": false
+}

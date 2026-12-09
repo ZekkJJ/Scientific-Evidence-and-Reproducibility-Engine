@@ -21,6 +21,12 @@ _artifacts/
 dossiers/
 collection_summary.*
 run_report*.json
+
+# Saved reports from the open-access PLOS example run.
+!/examples/multi_field_plos/dossiers/
+!/examples/multi_field_plos/collection_summary.md
+!/examples/multi_field_plos/collection_summary.json
+!/examples/multi_field_plos/run_report.json
 *.pkl
 *.log
 

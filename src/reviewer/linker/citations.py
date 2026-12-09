@@ -49,7 +49,7 @@ class LinkContext:
         for ex in executions:
             if ex is None:
                 continue
-            for r in list(ex.receipts) + list(ex.code_receipts):
+            for r in list(ex.receipts) + list(ex.code_receipts) + list(getattr(ex, "audit_receipts", [])):
                 ctx.receipts[r.run_id] = r
                 ctx.receipt_paper[r.run_id] = ex.paper_id
             for c in ex.comparisons:
@@ -343,8 +343,9 @@ def focused_excerpt(eid: str, ctx: LinkContext, focuses: Iterable[str], window: 
     return ("[...] " if merged[0][0] > 0 else "") + body + (" [...]" if merged[-1][1] < len(text) else "")
 
 
-def evidence_excerpt(eid: str, ctx: LinkContext, focus: str | None = None, width: int = 900) -> str:
-    """A short view of one piece of evidence for the semantic checker and repair prompts."""
+def evidence_excerpt(eid: str, ctx: LinkContext, focus: str | list[str] | None = None, width: int = 900) -> str:
+    """A short view of one piece of evidence for the semantic checker and repair prompts: a window around the focus
+    text, or around each of several focus texts found in it (an assertion that quotes several places)."""
     if eid in ctx.receipts:
         r = ctx.receipts[eid]
         parts = [f"receipt {r.run_id}: test {r.test_id}, status {r.status}"]
@@ -367,17 +368,31 @@ def evidence_excerpt(eid: str, ctx: LinkContext, focus: str | None = None, width
     text = anchor.content_excerpt or ""
     if len(text) <= width:
         return text
-    pos = -1
-    if focus:
+    focuses = [f for f in ([focus] if isinstance(focus, str) else focus or []) if f]
+    found: list[tuple[int, int]] = []  # (position, length) of each focus found
+    if focuses:
         from reviewer.textnorm import normalize
 
-        low = normalize(text).casefold()
         text = normalize(text)
-        for probe in (focus[:60], focus[:30], focus[:15]):
-            pos = low.find(normalize(probe).casefold())
-            if pos != -1:
-                break
-    if pos == -1:
+        low = text.casefold()
+        for f in focuses:
+            nf = normalize(f).casefold()
+            for probe in (nf[:60], nf[:30], nf[:15]):
+                pos = low.find(probe) if probe else -1
+                if pos != -1:
+                    found.append((pos, len(nf)))
+                    break
+    if not found:
         return text[:width] + " [...]"
-    start = max(0, pos - width // 3)
-    return ("[...] " if start else "") + text[start:start + width] + " [...]"
+    # one window per focus, each showing its whole focus text: a quote's number is at its end as often as its start
+    part = max(width // len(found), 300)
+    lead = part // 3
+    spans = sorted([max(0, pos - lead), min(len(text), pos + max(n, part - lead))] for pos, n in found)
+    merged = [spans[0]]
+    for s_, e in spans[1:]:
+        if s_ <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], e)
+        else:
+            merged.append([s_, e])
+    body = " [...] ".join(text[s_:e] for s_, e in merged)
+    return ("[...] " if merged[0][0] > 0 else "") + body + (" [...]" if merged[-1][1] < len(text) else "")

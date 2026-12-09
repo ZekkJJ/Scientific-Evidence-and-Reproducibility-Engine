@@ -38,6 +38,8 @@ class Assertion(BaseModel):
     evidence_ids: list[str] = Field(min_length=1)
     evidence_role: EvidenceRole
     quote: str | None = Field(default=None, description="Verbatim text from the first cited anchor, checked by the linker")
+    # quotes at the further anchors (a problem that involves several places); shown to the semantic check, not written
+    more_quotes: list[str] = Field(default_factory=list, exclude=True)
 
 
 class ClaimItem(BaseModel):

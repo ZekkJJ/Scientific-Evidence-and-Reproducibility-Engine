@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from reviewer.compiler.ir import SIRTestSpec
 from reviewer.execution.receipts import ReportedValue
@@ -55,6 +55,18 @@ class DraftErratum(BaseModel):
     test_id: str | None = None
 
 
+class DraftQuote(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    quote: str = ""
+    anchor: str = ""
+
+    @field_validator("quote", "anchor", mode="before")
+    @classmethod
+    def _text(cls, v: Any) -> str:
+        return v if isinstance(v, str) else ""
+
+
 class DraftConcern(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -62,7 +74,16 @@ class DraftConcern(BaseModel):
     description: str = ""
     quote: str = ""
     anchor: str = ""
+    more: list[DraftQuote] = Field(default_factory=list)  # further places the problem involves
     claim_id: int | None = None
+
+    @field_validator("more", mode="before")
+    @classmethod
+    def _places(cls, v: Any) -> list[Any]:
+        """An optional field: null, a bare string or a malformed entry must not cost the whole compile draft."""
+        if not isinstance(v, list):
+            return []
+        return [x if isinstance(x, dict) else {"quote": x} for x in v if isinstance(x, (dict, str))]
 
 
 class CompilerDraft(BaseModel):
@@ -155,6 +176,9 @@ class ConcernItem(BaseModel):
     quote: str
     anchor: str
     claim_id: int | None = None
+    # further verified places the problem involves (two printed totals that disagree, cases vs controls)
+    more_quotes: list[str] = Field(default_factory=list)
+    more_anchors: list[str] = Field(default_factory=list)
 
 
 class CompiledPaper(BaseModel):

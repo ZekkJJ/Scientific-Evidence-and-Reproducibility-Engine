@@ -1,0 +1,753 @@
+{
+ "paper_id": "04_Saito_2026_Discount_Curves",
+ "title": "A multi-agent equilibrium model in an incomplete market with discrete dividends: Applications to long-term discount curves",
+ "summary": "The paper presents a multi-agent equilibrium model with discrete dividends and reports base, easing, tightening, aggressive, stability, and joint-shock discount rates and insurance prices. It also derives a state price density and yield curve that shifts with the total dividend.",
+ "main_claims": [
+  {
+   "claim_id": 1,
+   "statement": "In the base case the 100-year discount rate is 4.6%, the death benefit price is 0.093, and the life annuity price is 26.5.",
+   "evidence_ids": [
+    "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+   ],
+   "quote": "Death benefit price 0.093 0.165 0.027 Life annuity price 26.5 34.7 18.1 100-year discount rate 4.6% 3.7% 7.3%"
+  },
+  {
+   "claim_id": 2,
+   "statement": "Under the easing scenario (βY,3=βY,4=βY,5=-0.035) the 100-year discount rate falls to 3.7%, the death benefit price rises to 0.165, and the life annuity price rises to 34.7.",
+   "evidence_ids": [
+    "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+   ],
+   "quote": "Death benefit price 0.093 0.165 0.027 Life annuity price 26.5 34.7 18.1 100-year discount rate 4.6% 3.7% 7.3%"
+  },
+  {
+   "claim_id": 3,
+   "statement": "Under the tightening scenario (βY,3=βY,4=βY,5=0.055) the 100-year discount rate rises to 7.3%, the death benefit price falls to 0.027, and the life annuity price falls to 18.1.",
+   "evidence_ids": [
+    "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+   ],
+   "quote": "Death benefit price 0.093 0.165 0.027 Life annuity price 26.5 34.7 18.1 100-year discount rate 4.6% 3.7% 7.3%"
+  },
+  {
+   "claim_id": 4,
+   "statement": "Shifting agents' views to the aggressive case (a1=1.1, a2=0.1, a3=-0.9) raises the 100-year discount rate to 4.8% and lowers the death benefit price to 0.083 and the life annuity price to 25.4.",
+   "evidence_ids": [
+    "04_Saito_2026_Discount_Curves:paper.pdf:p19"
+   ],
+   "quote": "Death benefit price 0.093 0.083 Life annuity price 26.5 25.4 100-year discount rate 4.6% 4.8%"
+  },
+  {
+   "claim_id": 5,
+   "statement": "The stability analysis around the easing case shows the qualitative implications are maintained: the 100-year discount rate is 3.73% at β=-0.030 and 3.69% at β=-0.040, with death benefit prices of 0.160 and 0.169 respectively.",
+   "evidence_ids": [
+    "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+   ],
+   "quote": "Death benefit price 0.165 0.160 0.169 Life annuity price 34.7 34.0 35.4 100-year discount rate 3.71% 3.73% 3.69%"
+  },
+  {
+   "claim_id": 6,
+   "statement": "In the joint shock scenarios the 100-year discount rate is 4.0% for easing combined with aggressive expectations and 7.2% for tightening combined with conservative expectations.",
+   "evidence_ids": [
+    "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+   ],
+   "quote": "Death benefit price 0.093 0.144 0.029 Life annuity price 26.5 32.8 18.6 100-year discount rate 4.6% 4.0% 7.2%"
+  },
+  {
+   "claim_id": 7,
+   "statement": "The model derives an equilibrium state price density and yield curve that shifts with the total dividend (supply of consumption goods).",
+   "evidence_ids": [
+    "04_Saito_2026_Discount_Curves:paper.pdf:p10"
+   ],
+   "quote": "As (24) indicates, the yield curve shifts in accordance with the total dividend."
+  }
+ ],
+ "evidence_check": [
+  {
+   "claim_id": 1,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The base-case dataset S01 reproduces the three reported values at maturity 100: 0.04551 for the yield, 0.09267 for the death benefit price, and 26.49 for the life annuity price, matching the printed 4.6%, 0.093, and 26.5. The maturity label itself was not separately checked, but the central reported values match.",
+   "assertions": [
+    {
+     "assertion_id": "A1.1",
+     "text": "T001 (Look up the YIELD value at MATURITY=100 in the base-case dataset S01, which is the 100-year discount rate.) recomputed 0.04551, which matches the printed '4.6%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T001-2bdc876bdd",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.2",
+     "text": "T002 (Look up the DBPRICE value at MATURITY=100 in the base-case dataset S01, the death benefit price.) recomputed 0.09267, which matches the printed '0.093'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T002-e54ac060b5",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.3",
+     "text": "T003 (Look up the ANNUITYPRICE value at MATURITY=100 in the base-case dataset S01, the life annuity price.) recomputed 26.49, which matches the printed '26.5'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T003-da5fc4772c",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L1",
+     "text": "The base-case dataset S01 yields 0.04551, 0.09267, and 26.49 at maturity 100, matching the printed 4.6%, 0.093, and 26.5.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T001-2bdc876bdd",
+      "R-04_Saito_2026_Discount_Curves-T002-e54ac060b5",
+      "R-04_Saito_2026_Discount_Curves-T003-da5fc4772c"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T001",
+    "T002",
+    "T003"
+   ]
+  },
+  {
+   "claim_id": 2,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The easing-case dataset S02 reproduces the three reported values at maturity 100: 0.03709 for the yield, 0.1646 for the death benefit price, and 34.7 for the life annuity price, matching the printed 3.7%, 0.165, and 34.7. The parameter indices and maturity label were not separately checked, but the central reported values match.",
+   "assertions": [
+    {
+     "assertion_id": "A2.1",
+     "text": "T004 (Look up the YIELD value at MATURITY=100 in the easing-case dataset S02.) recomputed 0.03709, which matches the printed '3.7%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T004-88798a7878",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.2",
+     "text": "T005 (Look up the DBPRICE value at MATURITY=100 in the easing-case dataset S02.) recomputed 0.1646, which matches the printed '0.165'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T005-9af30dad4a",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.3",
+     "text": "T006 (Look up the ANNUITYPRICE value at MATURITY=100 in the easing-case dataset S02.) recomputed 34.7, which matches the printed '34.7'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T006-4d62e62fdc",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L1",
+     "text": "The easing-case dataset S02 yields 0.03709, 0.1646, and 34.7 at maturity 100, matching the printed 3.7%, 0.165, and 34.7.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T004-88798a7878",
+      "R-04_Saito_2026_Discount_Curves-T005-9af30dad4a",
+      "R-04_Saito_2026_Discount_Curves-T006-4d62e62fdc"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T004",
+    "T005",
+    "T006"
+   ]
+  },
+  {
+   "claim_id": 3,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The tightening-case dataset S03 reproduces the three reported values at maturity 100: 0.0733 for the yield, 0.02744 for the death benefit price, and 18.08 for the life annuity price, matching the printed 7.3%, 0.027, and 18.1. The parameter indices and maturity label were not separately checked, but the central reported values match.",
+   "assertions": [
+    {
+     "assertion_id": "A3.1",
+     "text": "T007 (Look up the YIELD value at MATURITY=100 in the tightening-case dataset S03.) recomputed 0.0733, which matches the printed '7.3%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T007-ddfc0857d4",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.2",
+     "text": "T008 (Look up the DBPRICE value at MATURITY=100 in the tightening-case dataset S03.) recomputed 0.02744, which matches the printed '0.027'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T008-db1ab7d037",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.3",
+     "text": "T009 (Look up the ANNUITYPRICE value at MATURITY=100 in the tightening-case dataset S03.) recomputed 18.08, which matches the printed '18.1'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T009-091a0d0fc7",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.L1",
+     "text": "The tightening-case dataset S03 yields 0.0733, 0.02744, and 18.08 at maturity 100, matching the printed 7.3%, 0.027, and 18.1.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T007-ddfc0857d4",
+      "R-04_Saito_2026_Discount_Curves-T008-db1ab7d037",
+      "R-04_Saito_2026_Discount_Curves-T009-091a0d0fc7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T007",
+    "T008",
+    "T009"
+   ]
+  },
+  {
+   "claim_id": 4,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The aggressive-case dataset S04 reproduces the three reported values at maturity 100: 0.04776 for the yield, 0.0832 for the death benefit price, and 25.4 for the life annuity price, matching the printed 4.8%, 0.083, and 25.4. The parameter values and maturity label were not separately checked, but the central reported values match.",
+   "assertions": [
+    {
+     "assertion_id": "A4.1",
+     "text": "T010 (Look up the YIELD value at MATURITY=100 in the aggressive-case dataset S04.) recomputed 0.04776, which matches the printed '4.8%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T010-2a9465379f",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p19"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A4.2",
+     "text": "T011 (Look up the DBPRICE value at MATURITY=100 in the aggressive-case dataset S04.) recomputed 0.0832, which matches the printed '0.083'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T011-0372b6a2dc",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p19"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A4.3",
+     "text": "T012 (Look up the ANNUITYPRICE value at MATURITY=100 in the aggressive-case dataset S04.) recomputed 25.4, which matches the printed '25.4'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T012-ca2549e4a9",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p19"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A4.L1",
+     "text": "The aggressive-case dataset S04 yields 0.04776, 0.0832, and 25.4 at maturity 100, matching the printed 4.8%, 0.083, and 25.4.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T010-2a9465379f",
+      "R-04_Saito_2026_Discount_Curves-T011-0372b6a2dc",
+      "R-04_Saito_2026_Discount_Curves-T012-ca2549e4a9"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T010",
+    "T011",
+    "T012"
+   ]
+  },
+  {
+   "claim_id": 5,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The stability datasets S05 and S06 reproduce the claim's stated 100-year rates and death benefit prices: 0.03734 and 0.0369 for the rates, and 0.1596 and 0.1689 for the death benefit prices, matching 3.73%, 3.69%, 0.160, and 0.169. The same S05 value does not round to the adjacent 3.71% easing entry in the table, which is a separate rounding inconsistency rather than a failure of the stated stability result.",
+   "assertions": [
+    {
+     "assertion_id": "A5.1",
+     "text": "T013 (Look up the YIELD value at MATURITY=100 in the stability dataset S05 (β=-0.030).) recomputed 0.03734, which is close to, but does not round exactly to, the printed '3.71%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T013-3142271a03",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A5.2",
+     "text": "T013 (Look up the YIELD value at MATURITY=100 in the stability dataset S05 (β=-0.030).) recomputed 0.03734, which matches the printed '3.73%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T013-3142271a03",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A5.3",
+     "text": "T014 (Look up the YIELD value at MATURITY=100 in the stability dataset S06 (β=-0.040).) recomputed 0.0369, which matches the printed '3.69%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T014-362d7e7201",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A5.4",
+     "text": "T017 (Look up the DBPRICE value at MATURITY=100 in the stability dataset S05 (β=-0.030).) recomputed 0.1596, which matches the printed '0.160'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T017-bb8483ad06",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A5.5",
+     "text": "T018 (Look up the DBPRICE value at MATURITY=100 in the stability dataset S06 (β=-0.040).) recomputed 0.1689, which matches the printed '0.169'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T018-4aa6ed3074",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A5.L1",
+     "text": "The stability datasets S05 and S06 yield 0.03734 and 0.0369 for the 100-year rate and 0.1596 and 0.1689 for the death benefit price, matching the stated 3.73%, 3.69%, 0.160, and 0.169; the S05 value does not round to the adjacent 3.71% easing entry.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T013-3142271a03",
+      "R-04_Saito_2026_Discount_Curves-T014-362d7e7201",
+      "R-04_Saito_2026_Discount_Curves-T017-bb8483ad06",
+      "R-04_Saito_2026_Discount_Curves-T018-4aa6ed3074"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T013",
+    "T014",
+    "T017",
+    "T018"
+   ]
+  },
+  {
+   "claim_id": 6,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The joint-shock datasets reproduce the two reported 100-year discount rates: S08 yields 0.03968 for easing combined with aggressive expectations, matching 4.0%, and S07 yields 0.07181 for tightening combined with conservative expectations, matching 7.2%. The maturity label was not separately checked, but the central reported values match.",
+   "assertions": [
+    {
+     "assertion_id": "A6.1",
+     "text": "T015 (Look up the YIELD value at MATURITY=100 in the easing-aggressive joint dataset S08.) recomputed 0.03968, which matches the printed '4.0%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T015-70138194c1",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.2",
+     "text": "T016 (Look up the YIELD value at MATURITY=100 in the tightening-conservative joint dataset S07.) recomputed 0.07181, which matches the printed '7.2%'.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T016-6483b5d8c5",
+      "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.L1",
+     "text": "The joint-shock datasets S08 and S07 yield 0.03968 and 0.07181 at maturity 100, matching the printed 4.0% and 7.2%.",
+     "evidence_ids": [
+      "R-04_Saito_2026_Discount_Curves-T015-70138194c1",
+      "R-04_Saito_2026_Discount_Curves-T016-6483b5d8c5"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T015",
+    "T016"
+   ]
+  },
+  {
+   "claim_id": 7,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The claim is a theoretical derivation of the state price density and yield curve; the paper states that the yield curve shifts with total dividend, but no numerical or observation-level test is available to recompute it.",
+   "assertions": [
+    {
+     "assertion_id": "A7.L1",
+     "text": "The paper states that the yield curve shifts in accordance with the total dividend, as indicated by the derived yield expression.",
+     "evidence_ids": [
+      "04_Saito_2026_Discount_Curves:paper.pdf:p10"
+     ],
+     "evidence_role": "method_definition",
+     "quote": "As (24) indicates, the yield curve shifts in accordance with the total dividend."
+    }
+   ],
+   "test_ids": []
+  }
+ ],
+ "data_and_code_check": {
+  "verified": [
+   {
+    "assertion_id": "D1",
+    "text": "T001 (Look up the YIELD value at MATURITY=100 in the base-case dataset S01, which is the 100-year discount rate.) recomputed 0.04551, which matches the printed '4.6%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T001-2bdc876bdd",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D2",
+    "text": "T002 (Look up the DBPRICE value at MATURITY=100 in the base-case dataset S01, the death benefit price.) recomputed 0.09267, which matches the printed '0.093'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T002-e54ac060b5",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D3",
+    "text": "T003 (Look up the ANNUITYPRICE value at MATURITY=100 in the base-case dataset S01, the life annuity price.) recomputed 26.49, which matches the printed '26.5'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T003-da5fc4772c",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D4",
+    "text": "T004 (Look up the YIELD value at MATURITY=100 in the easing-case dataset S02.) recomputed 0.03709, which matches the printed '3.7%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T004-88798a7878",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D5",
+    "text": "T005 (Look up the DBPRICE value at MATURITY=100 in the easing-case dataset S02.) recomputed 0.1646, which matches the printed '0.165'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T005-9af30dad4a",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D6",
+    "text": "T006 (Look up the ANNUITYPRICE value at MATURITY=100 in the easing-case dataset S02.) recomputed 34.7, which matches the printed '34.7'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T006-4d62e62fdc",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D7",
+    "text": "T007 (Look up the YIELD value at MATURITY=100 in the tightening-case dataset S03.) recomputed 0.0733, which matches the printed '7.3%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T007-ddfc0857d4",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D8",
+    "text": "T008 (Look up the DBPRICE value at MATURITY=100 in the tightening-case dataset S03.) recomputed 0.02744, which matches the printed '0.027'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T008-db1ab7d037",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D9",
+    "text": "T009 (Look up the ANNUITYPRICE value at MATURITY=100 in the tightening-case dataset S03.) recomputed 18.08, which matches the printed '18.1'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T009-091a0d0fc7",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D10",
+    "text": "T010 (Look up the YIELD value at MATURITY=100 in the aggressive-case dataset S04.) recomputed 0.04776, which matches the printed '4.8%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T010-2a9465379f",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p19"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D11",
+    "text": "T011 (Look up the DBPRICE value at MATURITY=100 in the aggressive-case dataset S04.) recomputed 0.0832, which matches the printed '0.083'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T011-0372b6a2dc",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p19"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D12",
+    "text": "T012 (Look up the ANNUITYPRICE value at MATURITY=100 in the aggressive-case dataset S04.) recomputed 25.4, which matches the printed '25.4'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T012-ca2549e4a9",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p19"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D13",
+    "text": "T013 (Look up the YIELD value at MATURITY=100 in the stability dataset S05 (β=-0.030).) recomputed 0.03734, which is close to, but does not round exactly to, the printed '3.71%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T013-3142271a03",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D14",
+    "text": "T013 (Look up the YIELD value at MATURITY=100 in the stability dataset S05 (β=-0.030).) recomputed 0.03734, which matches the printed '3.73%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T013-3142271a03",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D15",
+    "text": "T014 (Look up the YIELD value at MATURITY=100 in the stability dataset S06 (β=-0.040).) recomputed 0.0369, which matches the printed '3.69%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T014-362d7e7201",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D16",
+    "text": "T017 (Look up the DBPRICE value at MATURITY=100 in the stability dataset S05 (β=-0.030).) recomputed 0.1596, which matches the printed '0.160'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T017-bb8483ad06",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D17",
+    "text": "T018 (Look up the DBPRICE value at MATURITY=100 in the stability dataset S06 (β=-0.040).) recomputed 0.1689, which matches the printed '0.169'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T018-4aa6ed3074",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D18",
+    "text": "T015 (Look up the YIELD value at MATURITY=100 in the easing-aggressive joint dataset S08.) recomputed 0.03968, which matches the printed '4.0%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T015-70138194c1",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D19",
+    "text": "T016 (Look up the YIELD value at MATURITY=100 in the tightening-conservative joint dataset S07.) recomputed 0.07181, which matches the printed '7.2%'.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-T016-6483b5d8c5",
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "failed": [],
+  "could_not_be_run": [
+   {
+    "assertion_id": "D20",
+    "text": "Supplied code code/numerical_examples.py was not executed because Docker isolation is unavailable; it was indexed for line-level citation only.",
+    "evidence_ids": [
+     "R-04_Saito_2026_Discount_Curves-CODE001",
+     "04_Saito_2026_Discount_Curves:code/numerical_examples.py"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ]
+ },
+ "reporting_gaps": {
+  "documented_problems": [
+   {
+    "assertion_id": "P2",
+    "text": "The parameters are said to be calibrated to historical market movements, but no estimation procedure, data series, or goodness-of-fit is reported, so the calibration claims cannot be verified.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p14"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "Although the parameters are not determined by statistical estimation from empirical data, they are selected either to reflect major historical market movements or to fall within ranges commonly used in market practice"
+   },
+   {
+    "assertion_id": "P3",
+    "text": "The mapping from an observed 1.4% decline in the 30-year yield to a drift shift of -0.045 is asserted without any supporting calculation or sensitivity evidence.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p15"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "the 1.4% decline in the 30-year yield during the 2013-2016 QQE period corresponds to a shift of approximately -0.045 in these drift parameters"
+   }
+  ],
+  "missing_information": [
+   {
+    "assertion_id": "M1",
+    "text": "Claim 1 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18",
+     "R-04_Saito_2026_Discount_Curves-T001-2bdc876bdd",
+     "R-04_Saito_2026_Discount_Curves-T002-e54ac060b5"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M2",
+    "text": "Claim 2 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18",
+     "R-04_Saito_2026_Discount_Curves-T004-88798a7878",
+     "R-04_Saito_2026_Discount_Curves-T005-9af30dad4a"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M3",
+    "text": "Claim 3 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p18",
+     "R-04_Saito_2026_Discount_Curves-T007-ddfc0857d4",
+     "R-04_Saito_2026_Discount_Curves-T008-db1ab7d037"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M4",
+    "text": "Claim 4 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p19",
+     "R-04_Saito_2026_Discount_Curves-T010-2a9465379f",
+     "R-04_Saito_2026_Discount_Curves-T011-0372b6a2dc"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M5",
+    "text": "Claim 5 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision",
+     "R-04_Saito_2026_Discount_Curves-T013-3142271a03"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M6",
+    "text": "Claim 6 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p20:vision",
+     "R-04_Saito_2026_Discount_Curves-T015-70138194c1",
+     "R-04_Saito_2026_Discount_Curves-T016-6483b5d8c5"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M7",
+    "text": "Claim 7 cannot be tested with the supplied files: Theoretical derivation of the state price density and yield curve; no observation-level data or printed numerical estimate to recompute.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p10"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L1",
+    "text": "The paper should state the exact mortality schedule used in the numerical pricing, because the text gives a piecewise schedule that includes 4.8% for 80-90 and 40% for 90-100.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p15"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "4.8% for 80-90, and 40% for 90-100"
+   },
+   {
+    "assertion_id": "M.L2",
+    "text": "The paper says parameters are not determined by statistical estimation but are selected to reflect historical market movements, without reporting the data series or estimation procedure behind the calibration.",
+    "evidence_ids": [
+     "04_Saito_2026_Discount_Curves:paper.pdf:p14"
+    ],
+    "evidence_role": "method_definition",
+    "quote": "Although the parameters are not determined by statistical estimation from empirical data, they are selected either to reflect major historical market movements or to fall within ranges commonly used in market practice, and to provide economically meaningful illustrative values for the numerical analysis."
+   }
+  ]
+ },
+ "questions_for_authors": [
+  "Which mortality schedule was used in the numerical pricing: the schedule on p15 with 4.8% for ages 80-90 and 40% for ages 90-100, or the schedule described in the pricing section and code?",
+  "How were the drift shifts and expectation shifts calibrated from the cited historical yield movements, and can you provide the data series and estimation steps?",
+  "Why does the easing-case 100-year rate appear as 3.7% in Table 1 and 3.71% in Table 3, while the supplied S05 dataset yields 3.73%?",
+  "Can you report Monte Carlo standard errors or path-count sensitivity for the simulated prices and yields?",
+  "Can you clarify the mapping between the supplied scenario datasets S01-S08 and the tables and scenarios in the paper?"
+ ],
+ "recommendation": {
+  "decision": "Minor revision",
+  "confidence": "High",
+  "justification": "The core numerical claims reproduce from the supplied scenario datasets; the remaining issues are reporting and calibration ambiguities rather than failed results."
+ },
+ "degraded": false
+}

@@ -362,3 +362,53 @@ def test_rate_limits_pause_every_call_to_the_provider_with_growing_waits(monkeyp
     assert llm_mod._note_rate_limit("gemini", 7.0) == 7.0  # the server's Retry-After wins
     assert llm_mod._COOLDOWN["gemini"] > llm_mod.time.monotonic() + 50  # shared: every thread waits it out
     assert "openai" not in llm_mod._COOLDOWN  # other providers are not paused
+
+
+def test_anthropic_caches_a_declared_paper_text_once_and_prices_reads_low(monkeypatch):
+    from reviewer.llm import share_prefix
+    from reviewer.telemetry import Telemetry
+
+    paper = "PAPER P\n" + "page text " * 600  # the opening every round of one paper repeats
+    share_prefix(paper)
+    server = MessagesServer(["claude-sonnet-5-5"], lambda body: sse(OK_JSON, usage={
+        "input_tokens": 10, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 1000}))
+    c = anthropic_client(monkeypatch, server)
+    c.complete("instructions", paper, purpose="compile")
+    c.complete("instructions", paper + "\n\nCOVERAGE: bind these values", purpose="coverage")
+    c.complete("instructions", "an unrelated prompt", purpose="adjudicate")
+    first, second, third = (b["messages"][0]["content"] for b in server.bodies)
+    # the compile call runs at a higher effort than the rounds that follow it, and an effort change empties the
+    # messages cache: a cache write there would be read by nothing, so only the follow-ups mark the paper text
+    efforts = [b.get("output_config", {}).get("effort") for b in server.bodies]
+    assert efforts[0] != efforts[1]
+    assert first == [{"type": "text", "text": paper}]
+    assert second == [{"type": "text", "text": paper, "cache_control": {"type": "ephemeral"}},
+                      {"type": "text", "text": "\n\nCOVERAGE: bind these values"}]
+    assert third == [{"type": "text", "text": "an unrelated prompt"}]
+    rec = c.records[1]
+    assert (rec.prompt_tokens, rec.cache_read_tokens, rec.cache_write_tokens) == (1010, 1000, 0)
+    # priced: 10 fresh tokens in full, 1000 read at 0.05x (Sonnet 5.5), 40 output tokens
+    tel = Telemetry()
+    tel.add_calls("p", [{**vars(rec), "prompt_tokens": 1_000_000 + 10, "cache_read_tokens": 1_000_000,
+                         "completion_tokens": 0}])
+    for k in ("REVIEWER_LLM_PRICE_INPUT_PER_MTOK", "REVIEWER_LLM_PRICE_OUTPUT_PER_MTOK"):
+        monkeypatch.delenv(k, raising=False)
+    usd = tel.report({"main": None}, {})["estimated_usd"]
+    assert usd == pytest.approx((10 + 1_000_000 * 0.05) * 2.0 / 1e6)
+
+
+def test_a_cache_write_costs_a_quarter_more_and_unreported_cache_is_priced_in_full():
+    from reviewer.llm import prompt_cost
+
+    assert prompt_cost(1_000_000, 0, 1_000_000, 2.0, "claude-sonnet-5-5") == pytest.approx(2.5)
+    assert prompt_cost(1_000_000, 1_000_000, 0, 2.0, "claude-haiku-5-5") == pytest.approx(0.2)
+    assert prompt_cost(1_000_000, 0, 0, 2.0, "gpt-6.2-sol") == pytest.approx(2.0)
+
+
+def test_a_refused_reply_is_still_recorded_with_the_tokens_it_was_billed(monkeypatch):
+    server = MessagesServer(["claude-sonnet-5-5"], lambda body: sse("", stop="refusal"))
+    c = anthropic_client(monkeypatch, server)
+    with pytest.raises(RuntimeError, match="declined"):
+        c.complete("instructions", "a paper", purpose="compile")
+    rec = c.records[-1]
+    assert not rec.ok and (rec.prompt_tokens, rec.completion_tokens, rec.cache_read_tokens, rec.cache_write_tokens) == (100, 40, 20, 30)

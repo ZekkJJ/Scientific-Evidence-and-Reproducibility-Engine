@@ -139,6 +139,21 @@ PROVIDERS: dict[str, Provider] = {
 DETECTION_ORDER = ("openai", "anthropic", "gemini", "neuralwatt")
 
 
+# Cached prompt tokens, as fractions of the input price (Anthropic, 5-minute cache): a write costs 1.25x, a read
+# 0.05x on the models below and 0.1x on the others. Providers that do not report cache use are priced in full.
+CACHE_WRITE_SHARE = 1.25
+CACHE_READ_SHARE = {"claude-sonnet-5-5": 0.05, "claude-opus-5-5": 0.05}
+CACHE_READ_SHARE_DEFAULT = 0.1
+
+
+def prompt_cost(prompt: int, read: int, write: int, input_price: float, model: str | None) -> float:
+    """USD for `prompt` tokens priced at `input_price` per million, of which `read` came from the cache and `write`
+    went into it."""
+    read_share = CACHE_READ_SHARE.get((model or "").removeprefix("models/"), CACHE_READ_SHARE_DEFAULT)
+    fresh = max(prompt - read - write, 0)
+    return (fresh + read * read_share + write * CACHE_WRITE_SHARE) * input_price / 1e6
+
+
 def listed_price(model: str | None) -> tuple[float, float] | None:
     """The listed (input, output) USD price per million tokens of a known model, else None."""
     if not model:
@@ -270,6 +285,30 @@ _LOCK = threading.Lock()
 _COOLDOWN: dict[str, float] = {}  # provider -> time.monotonic() before which no request is sent
 _STREAK: dict[str, int] = {}  # provider -> rate limits in a row
 
+# Prompt openings that several calls of one paper repeat (the paper's text, sent again by each follow-up round).
+# Providers that cache only at an explicit marker (Anthropic) mark them; the others cache repeated openings themselves.
+SHARED_PREFIX_MIN_CHARS = 4000  # about 1k tokens: shorter openings are not worth a cache write
+SHARED_PREFIX_SLOTS = 64
+_SHARED: dict[str, None] = {}  # insertion-ordered; the oldest is dropped past SHARED_PREFIX_SLOTS
+
+
+def share_prefix(text: str) -> None:
+    """Declare that several later calls open their user prompt with `text`, so it is worth caching once."""
+    if len(text) < SHARED_PREFIX_MIN_CHARS:
+        return
+    with _LOCK:
+        _SHARED.pop(text, None)
+        _SHARED[text] = None
+        while len(_SHARED) > SHARED_PREFIX_SLOTS:
+            _SHARED.pop(next(iter(_SHARED)))
+
+
+def shared_prefix(user: str) -> str | None:
+    """The longest declared opening that `user` starts with, if any."""
+    with _LOCK:
+        found = [t for t in _SHARED if user.startswith(t)]
+    return max(found, key=len) if found else None
+
 
 def reset_model_cache() -> None:
     with _LOCK:
@@ -278,6 +317,7 @@ def reset_model_cache() -> None:
         _OVERRUNS.clear()
         _COOLDOWN.clear()
         _STREAK.clear()
+        _SHARED.clear()
 
 
 def _rate_limited(exc: Exception) -> bool:
@@ -352,6 +392,17 @@ class LLMCallRecord:
     seconds: float
     ok: bool
     error: str | None = None
+    # part of prompt_tokens that the provider served from its cache / wrote to it (None: not reported)
+    cache_read_tokens: int | None = None
+    cache_write_tokens: int | None = None
+
+
+class BilledError(RuntimeError):
+    """A reply the provider billed but the pipeline cannot use (a refusal): its token counts are still recorded."""
+
+    def __init__(self, message: str, prompt: int | None, completion: int | None, read: int | None, write: int | None):
+        super().__init__(message)
+        self.tokens = (prompt, completion, read, write)
 
 
 class LLMClient(Protocol):
@@ -463,7 +514,9 @@ class _ProviderClient:
             started = time.perf_counter()
             model = self.model
             try:
-                text, truncated, prompt_tokens, completion_tokens = self._request(system, user, images, json_mode, effort)
+                out = self._request(system, user, images, json_mode, effort)
+                text, truncated, prompt_tokens, completion_tokens = out[:4]
+                cache_read, cache_write = out[4] if len(out) > 4 else (None, None)
                 with _LOCK:
                     _STREAK[provider] = 0
                 break
@@ -478,8 +531,10 @@ class _ProviderClient:
                         continue
                 note = (self._adapt(exc) or self._next_model(exc)) if attempt < MAX_ADAPTATIONS else None
                 attempt += 1
-                self.records.append(LLMCallRecord(purpose, model, None, None, round(time.perf_counter() - started, 2), False,
-                                                  f"{type(exc).__name__}: {str(exc)[:300]}" + (f" [adapted: {note}]" if note else "")))
+                billed = exc.tokens if isinstance(exc, BilledError) else (None, None, None, None)
+                self.records.append(LLMCallRecord(purpose, model, billed[0], billed[1], round(time.perf_counter() - started, 2),
+                                                  False, f"{type(exc).__name__}: {str(exc)[:300]}" + (f" [adapted: {note}]" if note else ""),
+                                                  billed[2], billed[3]))
                 if note is None:
                     raise
                 self.adaptations.append(note)
@@ -491,7 +546,8 @@ class _ProviderClient:
             error = ("empty reply: finish_reason=length" if not text.strip()
                      else f"reply cut off after {len(text)} characters: finish_reason=length")
         self.records.append(LLMCallRecord(purpose, self.model, prompt_tokens, completion_tokens,
-                                          round(time.perf_counter() - started, 2), not truncated, error))
+                                          round(time.perf_counter() - started, 2), not truncated, error,
+                                          cache_read, cache_write))
         return text, truncated
 
 
@@ -593,7 +649,18 @@ class AnthropicClient(_ProviderClient):
         content: list[dict[str, Any]] = [
             {"type": "image", "source": {"type": "base64", "media_type": "image/png",
                                          "data": base64.standard_b64encode(img).decode()}} for img in images or []]
-        content.append({"type": "text", "text": user})
+        prefix = None if images or "cache_control" in self._dropped else shared_prefix(user)
+        rest = user[len(prefix):] if prefix else ""
+        if prefix and rest.strip():
+            # the paper's text, which the follow-up rounds send again: written by the first follow-up, then read at a
+            # fraction of the price (the follow-ups share one effort; an effort change empties the messages cache)
+            content.append({"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}})
+            content.append({"type": "text", "text": rest})
+        elif prefix and effort == self.config.reasoning_effort:
+            # the opening call is worth caching only when it runs at the follow-ups' effort
+            content.append({"type": "text", "text": user, "cache_control": {"type": "ephemeral"}})
+        else:
+            content.append({"type": "text", "text": user})
         sys_block: dict[str, Any] = {"type": "text", "text": system}
         if "cache_control" not in self._dropped:
             sys_block["cache_control"] = {"type": "ephemeral"}  # the same instructions open this call for every paper
@@ -604,14 +671,15 @@ class AnthropicClient(_ProviderClient):
         self._last = kwargs
         with self._client.messages.stream(**kwargs) as stream:  # no `tools`: web search is impossible
             msg = stream.get_final_message()
-        if msg.stop_reason == "refusal":
-            raise RuntimeError("the model declined the request (stop_reason=refusal)")
-        text = "".join(getattr(b, "text", "") for b in msg.content if b.type == "text")
         u = msg.usage
-        prompt = (u.input_tokens or 0) + (getattr(u, "cache_creation_input_tokens", None) or 0) + \
-                 (getattr(u, "cache_read_input_tokens", None) or 0)
+        read = getattr(u, "cache_read_input_tokens", None) or 0
+        write = getattr(u, "cache_creation_input_tokens", None) or 0
+        prompt = (u.input_tokens or 0) + write + read
+        if msg.stop_reason == "refusal":  # billed all the same: the tokens go on the failed call's record
+            raise BilledError("the model declined the request (stop_reason=refusal)", prompt, u.output_tokens, read, write)
+        text = "".join(getattr(b, "text", "") for b in msg.content if b.type == "text")
         truncated = msg.stop_reason == "max_tokens" and (json_mode or not text.strip())
-        return text, truncated, prompt, u.output_tokens
+        return text, truncated, prompt, u.output_tokens, (read, write)
 
     def _adapt(self, exc: Exception) -> str | None:
         if getattr(exc, "status_code", None) not in (400, 422):

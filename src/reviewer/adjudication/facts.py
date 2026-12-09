@@ -51,6 +51,10 @@ class FactBook:
     errata: list[ErratumResolution] = field(default_factory=list)
     check: Callable[[Assertion], list[str]] | None = None  # the linker's deterministic check
     counter: dict[str, int] = field(default_factory=dict)
+    # assertions whose wording a model wrote (the compiler's concerns): the citation firewall may repair them
+    model_written: set[str] = field(default_factory=set)
+    # ...and those of them that have not passed the deterministic check yet: the firewall repairs or strips them
+    unchecked: set[str] = field(default_factory=set)
 
     def spec(self, test_id: str) -> SIRTestSpec | None:
         tests = self.execution.all_tests(self.compiled) if self.execution else list(self.compiled.tests)
@@ -73,13 +77,14 @@ class FactBook:
         return f"{prefix}{self.counter[prefix]}"
 
     def make(self, prefix: str, variants: list[str], evidence: list[str], role: EvidenceRole,
-             quote: str | None = None) -> Assertion | None:
+             quote: str | None = None, more_quotes: list[str] | None = None) -> Assertion | None:
         """First variant that passes the deterministic linker (detail is dropped from later variants)."""
         evidence = list(dict.fromkeys(e for e in evidence if e))
         if not evidence:
             return None
         for text in variants:
-            a = Assertion(assertion_id="tmp", text=text, evidence_ids=evidence, evidence_role=role, quote=quote)
+            a = Assertion(assertion_id="tmp", text=text, evidence_ids=evidence, evidence_role=role, quote=quote,
+                          more_quotes=list(more_quotes or []))
             if self.check is None or not self.check(a):
                 return a.model_copy(update={"assertion_id": self.next_id(prefix)})
         return None
@@ -197,6 +202,19 @@ class FactBook:
                     f"{cmp.test_id} ran, but its result could not be compared with the printed {rv.text!r}."]
         return self.make(prefix, variants, [cmp.receipt_run_id, rv.anchor], "computed_receipt")
 
+    def table_audit(self, prefix: str, r: ExecutionReceipt) -> Assertion | None:
+        """A count printed with a percentage that its table column's denominator cannot give (table_audit.py)."""
+        v, m = r.computed_value, r.computed_metadata
+        examples = " and ".join(f"'{e}'" for e in m.get("examples", []))
+        variants = [f"A table on page {m['page']} prints '{v['printed']}', which does not fit its column: the other "
+                    f"{v['other_rows']} rows of that column (for example {examples}) imply a denominator of about "
+                    f"{v['column_denominator']:,}, of which {v['count']} is {v['percent_of_column_denominator']}%, while "
+                    f"{v['percent']:g}% of it would need a denominator of about {v['implied_denominator']:,}. Either the "
+                    f"count or the percentage is misprinted.",
+                    f"A table on page {m['page']} prints '{v['printed']}', which does not fit the denominator implied by "
+                    f"the other rows of its column; either the count or the percentage is misprinted."]
+        return self.make(prefix, variants, [r.run_id, *r.input_anchors], "computed_receipt", quote=m.get("row") or None)
+
     # ------------------------------------------------------------ errata and concerns
 
     def erratum_fact(self, prefix: str, res: ErratumResolution) -> Assertion | None:
@@ -210,7 +228,18 @@ class FactBook:
         return self.make(prefix, variants, res.evidence_ids, "erratum_notice", quote=e.quote)
 
     def concern(self, prefix: str, c: ConcernItem) -> Assertion | None:
-        return self.make(prefix, [c.description], [c.anchor], "direct_measurement", quote=c.quote)
+        evidence = list(dict.fromkeys([c.anchor, *c.more_anchors]))
+        a = self.make(prefix, [c.description], evidence, "direct_measurement", quote=c.quote, more_quotes=c.more_quotes)
+        if a is None and self.check is not None and c.anchor:
+            # a number its quotes do not show (computed by the compiler, or printed elsewhere in the paper): handed to
+            # the citation firewall, which rewrites it against the paper's pages or strips it, instead of dropping it
+            # unseen. Every dossier passes that firewall before it is written.
+            a = Assertion(assertion_id=self.next_id(prefix), text=c.description, evidence_ids=evidence,
+                          evidence_role="direct_measurement", quote=c.quote, more_quotes=list(c.more_quotes))
+            self.unchecked.add(a.assertion_id)
+        if a is not None:
+            self.model_written.add(a.assertion_id)
+        return a
 
 
 # ---------------------------------------------------------------- sections
@@ -285,6 +314,10 @@ def documented_problems(book: FactBook, assessments: list[ClaimAssessment]) -> l
     out = []
     for c in book.compiled.concerns:
         a = book.concern("P", c)
+        if a:
+            out.append(a)
+    for r in (book.execution.audit_receipts if book.execution else []):
+        a = book.table_audit("P", r)
         if a:
             out.append(a)
     for res in book.errata:

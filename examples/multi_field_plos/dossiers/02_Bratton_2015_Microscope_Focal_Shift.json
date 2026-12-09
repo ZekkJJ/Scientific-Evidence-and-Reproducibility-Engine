@@ -1,0 +1,674 @@
+{
+ "paper_id": "02_Bratton_2015_Microscope_Focal_Shift",
+ "title": "Simple Experimental Methods for Determining the Apparent Focal Shift in a Microscope System",
+ "summary": "Simple Experimental Methods for Determining the Apparent Focal Shift in a Microscope System. The paper claims: For a 1.49-NA objective imaging 0-1.5 μm into water, the relative focal shift is 0.57 ± 0.02, significantly smaller than the n2/n1 approximation of 0.88. The multiBead method gives a relative focal shift αmultiBead = 0.57 ± 0.02 for the system. The xz-slice method on 1 μm ring-stained spheres gives αringSphere = 0.59 ± 0.02. Applying the stretched-circle fit to membrane-stained E. coli cells gives αcellMembrane = 0.52 ± 0.04. The root mean squared deviation between the surface and the data was about 0.001. All three methods give similar estimates of about 0.57 for the 1.49-NA objective in water, as summarized in Table 2 (n2/n1 0.88, theory 0.73, polynomial 0.59, multiple bead 0.60 ± 0.03, ring-stain 0.59 ± 0.02, rod cells 0.52 ± 0.04). The width of the bead-position distribution is 20-40 nm ...",
+ "main_claims": [
+  {
+   "claim_id": 1,
+   "statement": "For a 1.49-NA objective imaging 0-1.5 μm into water, the relative focal shift is 0.57 ± 0.02, significantly smaller than the n2/n1 approximation of 0.88.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+   ],
+   "quote": "For distances 0-1.5 μm into an aqueous environment, our 1.49-NA objective has a relative focal shift of 0.57 ± 0.02, significantly smaller than the simple n2/n1 approximation of 0.88."
+  },
+  {
+   "claim_id": 2,
+   "statement": "In our system, αmultiBead = 0.57",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p4"
+   ],
+   "quote": "In our system, αmultiBead = 0.57"
+  },
+  {
+   "claim_id": 3,
+   "statement": "The xz-slice method on 1 μm ring-stained spheres gives αringSphere = 0.59 ± 0.02.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+   ],
+   "quote": "For our system using 1 μm spheres, αringSphere = 0.59 ±0.02."
+  },
+  {
+   "claim_id": 4,
+   "statement": "Applying the stretched-circle fit to membrane-stained E. coli cells gives αcellMembrane = 0.52 ± 0.04.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+   ],
+   "quote": "Using the same stretched circle fit to an xz slice, αcellMembrane = 0.52±0.04."
+  },
+  {
+   "claim_id": 5,
+   "statement": "The root mean squared deviation between the surface and the data was about 0.001.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p6"
+   ],
+   "quote": "The root mean squared deviation between the surface and the data was about 0.001."
+  },
+  {
+   "claim_id": 6,
+   "statement": "All three methods give similar estimates of about 0.57 for the 1.49-NA objective in water, as summarized in Table 2 (n2/n1 0.88, theory 0.73, polynomial 0.59, multiple bead 0.60 ± 0.03, ring-stain 0.59 ± 0.02, rod cells 0.52 ± 0.04).",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+   ],
+   "quote": "All three methods presented here produce very similar estimates of about 0.57 for the apparent focal shift of a 1.49 NA objective imaging into water (Table 2)."
+  },
+  {
+   "claim_id": 7,
+   "statement": "The width of the bead-position distribution is 20-40 nm for the smallest beads and increases with bead size, with position determination typically better than 50 nm.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p8"
+   ],
+   "quote": "This width, 20-40 nm for the smallest beads, increases as the beads increase in size."
+  },
+  {
+   "claim_id": 8,
+   "statement": "As the numerical aperture of the objective decreases, the measured focal shift increases.",
+   "evidence_ids": [
+    "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p9"
+   ],
+   "quote": "As the numerical aperture goes down, the focal shift goes up."
+  }
+ ],
+ "evidence_check": [
+  {
+   "claim_id": 1,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The central estimate and comparison were recomputed: the S05 through-origin regression slope is 0.5683, matching the printed 0.57, and the ratio of the printed refractive indices 1.33 and 1.51 is 0.8808, matching 0.88. The slope standard error is 0.01256, close to but not exactly the printed 0.02. The NA 1.49 and the 0-1.5 μm range were not independently recomputed.",
+   "assertions": [
+    {
+     "assertion_id": "A1.1",
+     "text": "T001 (Through-origin linear regression of real-space bead-pair motion on observed sample offset in S05, whose slope is the multiBead relative focal shift α.) recomputed 0.5683, which matches the printed '0.57'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.2",
+     "text": "T002 (Standard error of the through-origin slope from the same S05 regression, giving the uncertainty on αmultiBead.) recomputed 0.01256, which is close to, but does not round exactly to, the printed '0.02'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T002-73d216d0e7",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.3",
+     "text": "T003 (Ratio of the printed refractive indices n2 = 1.33 and n1 = 1.51, the paraxial n2/n1 approximation.) recomputed 0.8808, which matches the printed '0.88'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T003-09cc40a614",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L1",
+     "text": "The paper reports a relative focal shift of 0.57 ± 0.02 for a 1.49-NA objective over 0-1.5 μm into water and compares it with the n2/n1 approximation of 0.88.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "For distances 0-1.5 μm into an aqueous environment, our 1.49-NA objective has a relative focal shift of 0.57 ± 0.02, significantly smaller than the simple n2/n1 approximation of 0.88."
+    },
+    {
+     "assertion_id": "A1.L2",
+     "text": "The S05 through-origin regression slope is 0.5683, which rounds to the printed 0.57.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L3",
+     "text": "The ratio of the printed refractive indices 1.33 and 1.51 is 0.8808, which rounds to the printed 0.88.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T003-09cc40a614"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L4",
+     "text": "The standard error of the S05 slope is 0.01256, close to but not rounding to the printed 0.02.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T002-73d216d0e7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T001",
+    "T002",
+    "T003"
+   ]
+  },
+  {
+   "claim_id": 2,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The multiBead α is the slope of the S05 through-origin regression; that slope is 0.5683, matching the printed 0.57. The slope standard error is 0.01256, close to but not exactly the printed 0.02.",
+   "assertions": [
+    {
+     "assertion_id": "A2.1",
+     "text": "T001 (Through-origin linear regression of real-space bead-pair motion on observed sample offset in S05, whose slope is the multiBead relative focal shift α.) recomputed 0.5683, which matches the printed '0.57'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.2",
+     "text": "T002 (Standard error of the through-origin slope from the same S05 regression, giving the uncertainty on αmultiBead.) recomputed 0.01256, which is close to, but does not round exactly to, the printed '0.02'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T002-73d216d0e7",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L1",
+     "text": "The paper reports αmultiBead = 0.57 for the system.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p4"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "In our system, αmultiBead = 0.57"
+    },
+    {
+     "assertion_id": "A2.L2",
+     "text": "The S05 through-origin regression slope is 0.5683, which rounds to the printed 0.57.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L3",
+     "text": "The standard error of the S05 slope is 0.01256, close to but not rounding to the printed 0.02.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T002-73d216d0e7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 3,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The reported αringSphere comes from an active-contour plus stretched-circle fit to xz slices; that geometric fit was not recomputed from the supplied outline coordinates, so the value and its uncertainty were not tested.",
+   "assertions": [
+    {
+     "assertion_id": "A3.L1",
+     "text": "The paper reports αringSphere = 0.59 ±0.02 for 1 μm spheres.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "For our system using 1 μm spheres, αringSphere = 0.59 ±0.02."
+    },
+    {
+     "assertion_id": "A3.L2",
+     "text": "The ring-sphere α is obtained by fitting an active contour with a stretched circle to xz slices.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+     ],
+     "evidence_role": "method_definition",
+     "quote": "To extract the focal shift, the ridge of intensity is fit using an active contour method [12]. A stretched circle yields a good fit to the points of this active contour r 2 =(x - x0) 2 +(α(z - z0))2 ."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 4,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The reported αcellMembrane comes from an active-contour plus stretched-circle fit to the cell outline; that fit was not recomputed from the supplied coordinates, so the value and its uncertainty were not tested.",
+   "assertions": [
+    {
+     "assertion_id": "A4.L1",
+     "text": "The paper reports αcellMembrane = 0.52±0.04 using the same stretched-circle fit to an xz slice.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Using the same stretched circle fit to an xz slice, αcellMembrane = 0.52±0.04."
+    },
+    {
+     "assertion_id": "A4.L2",
+     "text": "The cell-membrane α uses the same active-contour and stretched-circle fitting procedure as the ring-stain spheres.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+     ],
+     "evidence_role": "method_definition",
+     "quote": "To extract the focal shift, the ridge of intensity is fit using an active contour method [12]. A stretched circle yields a good fit to the points of this active contour r 2 =(x - x0) 2 +(α(z - z0))2 ."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 5,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The paper reports an RMSD of about 0.001 for the polynomial surface and a 0.0065 RMSD and 0.0110 maximal difference between the two wavelength surfaces, but reproducing these requires a two-dimensional order-six polynomial fit and two-wavelength theory recomputation that was not performed.",
+   "assertions": [
+    {
+     "assertion_id": "A5.L1",
+     "text": "The paper reports that the polynomial surface has an RMSD of about 0.001.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p6"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "The root mean squared deviation between the surface and the data was about 0.001."
+    },
+    {
+     "assertion_id": "A5.L2",
+     "text": "The paper reports that the two wavelength surfaces differ by an RMSD of 0.0065 and a maximal absolute difference of 0.0110.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p8"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "These two surfaces (α486 and α646) are similar with an root mean squared difference of 0.0065 and a maximal absolute difference of 0.0110."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 6,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The multiple-bead entry was checked: S11 gives 0.5969, matching 0.60, and its uncertainty 0.0289 matches 0.03. The ring-stain 0.59 ±0.02, rod-cell 0.52 ±0.04, polynomial 0.59 and theory 0.73 entries that carry the 'all three methods' comparison were not recomputed, so the central similarity comparison is not established.",
+   "assertions": [
+    {
+     "assertion_id": "A6.1",
+     "text": "T001 (Through-origin linear regression of real-space bead-pair motion on observed sample offset in S05, whose slope is the multiBead relative focal shift α.) recomputed 0.5683, which matches the printed '0.57'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.2",
+     "text": "T003 (Ratio of the printed refractive indices n2 = 1.33 and n1 = 1.51, the paraxial n2/n1 approximation.) recomputed 0.8808, which matches the printed '0.88'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T003-09cc40a614",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.3",
+     "text": "T004 (Look up the multiBead focal shift measured for the 1.49-NA objective in S11.) recomputed 0.5969, which matches the printed '0.60'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T004-efca88ee90",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.4",
+     "text": "T005 recomputed 0.0289, which matches the printed '0.03'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T005-a6792ae836",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.L1",
+     "text": "The paper states that all three methods produce very similar estimates of about 0.57 for the 1.49 NA objective imaging into water.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "All three methods presented here produce very similar estimates of about 0.57 for the apparent focal shift of a 1.49 NA objective imaging into water (Table 2)."
+    },
+    {
+     "assertion_id": "A6.L2",
+     "text": "Table 2 lists multiple bead sizes at 0.60 ± 0.03, ring-stain beads at 0.59 ± 0.02, and single rod-like cells at 0.52 ± 0.04.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Multiple bead sizes 0.60 ± 0.03 + ++ Cross sections: ring-stain beads 0.59 ± 0.02 - ++ Cross sections: single rod-like cells 0.52 ± 0.04 - - ++"
+    },
+    {
+     "assertion_id": "A6.L3",
+     "text": "The S11 lookup gives 0.5969, which rounds to the printed 0.60.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T004-efca88ee90"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.L4",
+     "text": "The S11 lookup gives 0.0289, which rounds to the printed 0.03.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T005-a6792ae836"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T004",
+    "T005",
+    "T101"
+   ]
+  },
+  {
+   "claim_id": 7,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "Only a bound check was performed: S06 gives 0.0326, which is below the printed 40 nm upper bound. The lower bound 20 nm, the stated increase with bead size, and the 50 nm position-determination figure were not recomputed, so the pattern is not established.",
+   "assertions": [
+    {
+     "assertion_id": "A7.1",
+     "text": "T006 recomputed 0.0326, which is within the printed bound '40'.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T006-6efa2d9306",
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p8"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.L1",
+     "text": "The paper reports that the bead-position distribution width is 20-40 nm for the smallest beads and increases with bead size.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p8"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "This width, 20-40 nm for the smallest beads, increases as the beads increase in size."
+    },
+    {
+     "assertion_id": "A7.L2",
+     "text": "The paper reports that position determination is typically better than 50 nm.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p8"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Assuming an entirely monodisperse population of beads as a worse case estimate, our position determination is typically better than 50 nm."
+    },
+    {
+     "assertion_id": "A7.L3",
+     "text": "The S06 lookup gives 0.0326, which satisfies the printed 40 nm upper bound.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T006-6efa2d9306"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T006"
+   ]
+  },
+  {
+   "claim_id": 8,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "static_inspection",
+   "rationale": "The direction is stated in the text, but no reported focal-shift value was compared; a correlation of -0.8224 was computed from S11 without a printed-value comparison, so the stated NA trend was not established by a reported-value check.",
+   "assertions": [
+    {
+     "assertion_id": "A8.L1",
+     "text": "The paper states that as numerical aperture goes down, focal shift goes up.",
+     "evidence_ids": [
+      "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p9"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "As the numerical aperture goes down, the focal shift goes up."
+    },
+    {
+     "assertion_id": "A8.L2",
+     "text": "A correlation of -0.8224 was computed from S11.",
+     "evidence_ids": [
+      "R-02_Bratton_2015_Microscope_Focal_Shift-T007-64737e935e"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": [
+    "T007"
+   ]
+  }
+ ],
+ "data_and_code_check": {
+  "verified": [
+   {
+    "assertion_id": "D1",
+    "text": "T001 (Through-origin linear regression of real-space bead-pair motion on observed sample offset in S05, whose slope is the multiBead relative focal shift α.) recomputed 0.5683, which matches the printed '0.57'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D2",
+    "text": "T001 (Through-origin linear regression of real-space bead-pair motion on observed sample offset in S05, whose slope is the multiBead relative focal shift α.) recomputed 0.5683, which matches the printed '0.57'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D3",
+    "text": "T001 (Through-origin linear regression of real-space bead-pair motion on observed sample offset in S05, whose slope is the multiBead relative focal shift α.) recomputed 0.5683, which matches the printed '0.57'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T001-2983d65da8",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D4",
+    "text": "T002 (Standard error of the through-origin slope from the same S05 regression, giving the uncertainty on αmultiBead.) recomputed 0.01256, which is close to, but does not round exactly to, the printed '0.02'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T002-73d216d0e7",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D5",
+    "text": "T002 (Standard error of the through-origin slope from the same S05 regression, giving the uncertainty on αmultiBead.) recomputed 0.01256, which is close to, but does not round exactly to, the printed '0.02'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T002-73d216d0e7",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D6",
+    "text": "T003 (Ratio of the printed refractive indices n2 = 1.33 and n1 = 1.51, the paraxial n2/n1 approximation.) recomputed 0.8808, which matches the printed '0.88'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T003-09cc40a614",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D7",
+    "text": "T003 (Ratio of the printed refractive indices n2 = 1.33 and n1 = 1.51, the paraxial n2/n1 approximation.) recomputed 0.8808, which matches the printed '0.88'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T003-09cc40a614",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D9",
+    "text": "T004 (Look up the multiBead focal shift measured for the 1.49-NA objective in S11.) recomputed 0.5969, which matches the printed '0.60'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T004-efca88ee90",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D10",
+    "text": "T005 recomputed 0.0289, which matches the printed '0.03'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T005-a6792ae836",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D11",
+    "text": "T006 recomputed 0.0326, which is within the printed bound '40'.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T006-6efa2d9306",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p8"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "failed": [],
+  "could_not_be_run": [
+   {
+    "assertion_id": "D8",
+    "text": "T101 (Mean of the tabulated Wiersma-theory focal-shift surface at the grid point nearest n2 = 1.33 and NA = 1.49, the 'Theory from [2]' entry of the method-comparison table.) ran, but its result could not be compared with the printed '0.73': execution missing_data: TableError: no usable values in column 'focal shift' for the population",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T101-f4950d4237",
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D12",
+    "text": "T101 did not run (missing_data).",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T101-f4950d4237"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ]
+ },
+ "reporting_gaps": {
+  "documented_problems": [
+   {
+    "assertion_id": "P.L1",
+    "text": "The standard error of the S05 through-origin slope is 0.01256, which does not round to the printed ±0.02; the quoted uncertainty is therefore not reproduced as a standard error from that regression.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T002-73d216d0e7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "missing_information": [
+   {
+    "assertion_id": "M1",
+    "text": "Claim 3 cannot be tested with the supplied files: α is obtained by fitting a stretched circle to active-contour coordinates; no available operator performs this geometric fit, so the value cannot be recomputed from the supplied outline data.",
+    "evidence_ids": [
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M2",
+    "text": "Claim 4 cannot be tested with the supplied files: α comes from an active-contour plus stretched-circle fit to the cell outline; no available operator reproduces this fit from the supplied coordinates.",
+    "evidence_ids": [
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p5"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M3",
+    "text": "Claim 5 cannot be tested with the supplied files: Reproducing these deviations requires fitting a two-dimensional order-six polynomial to the S09 surface and recomputing the theory at two wavelengths; no available operator performs this fit.",
+    "evidence_ids": [
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p6"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M4",
+    "text": "Claim 7 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p8",
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T006-6efa2d9306"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M5",
+    "text": "Claim 8 could only be inspected, not recomputed from the supplied files.",
+    "evidence_ids": [
+     "02_Bratton_2015_Microscope_Focal_Shift:paper.pdf:p9"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L1",
+    "text": "The S09 table does not provide usable focal-shift values for the theory population, so the Table 2 theory entry 0.73 could not be recomputed.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T101-f4950d4237"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L2",
+    "text": "A paired table of numerical aperture and measured focal shift is needed to test the direction claim against reported values; the supplied evidence contains only a computed correlation.",
+    "evidence_ids": [
+     "R-02_Bratton_2015_Microscope_Focal_Shift-T007-64737e935e"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ]
+ },
+ "questions_for_authors": [
+  "What quantity does the quoted ±0.02 uncertainty on α represent? The S05 through-origin slope has a standard error of 0.01256, which does not round to 0.02, and the figure caption describes dashed lines as 95% C.I.",
+  "Can you provide the analysis code or fitting procedure for the active-contour/stretched-circle fit used to obtain αringSphere = 0.59 and αcellMembrane = 0.52?",
+  "Can you provide the polynomial-fit code and the two-wavelength theory calculation used to obtain the RMSD values and the Table 2 polynomial entry?",
+  "Can you clarify the Table 2 theory entry 0.73? The supplied S09 table has no usable focal-shift values for the theory population, so it could not be recomputed.",
+  "For the bead-width claim, what are the individual bead-size groups and their measured distribution widths? The supplied check only tests a value against the 40 nm upper bound.",
+  "Can you provide the paired NA and focal-shift values underlying the statement that focal shift increases as NA decreases? A correlation was computed but not compared with printed values."
+ ],
+ "recommendation": {
+  "decision": "Major revision",
+  "confidence": "Medium",
+  "justification": "The multiBead estimate and the n2/n1 comparison reproduce, but several central method-comparison values depend on unsupplied fitting code and data, and the uncertainty reporting is ambiguous. Major revision is warranted to supply the missing analysis and clarify the uncertainty."
+ },
+ "degraded": false
+}

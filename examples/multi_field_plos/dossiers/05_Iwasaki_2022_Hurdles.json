@@ -1,0 +1,1122 @@
+{
+ "paper_id": "05_Iwasaki_2022_Hurdles",
+ "title": "New predictive model of the touchdown times in a high level 110 m hurdles",
+ "summary": "New predictive model of the touchdown times in a high level 110 m hurdles. The paper claims: The proposed LOOCV-based touchdown-time equations show better agreement and generalization than the existing Miyashiro et al. equations, with higher R2 and lower MSE and MAE across all ten hurdles. The mean MSE and mean MAE across the ten touchdown times were significantly lower for the present model than for the Miyashiro model. After excluding a few races with abrupt touchdown-time changes, 151 elite 110 m hurdles race samples were analysed, with a mean race time of 13.65 s (SD 0.33 s) ranging from 12.91 s to 14.47 s. A statistically significant linear regression of touchdown time on race time was obtained at every one of the ten hurdles. In both models the coefficient of determination was relatively lower in the first two touchdown times and then increased consistently up to the tenth ...",
+ "main_claims": [
+  {
+   "claim_id": 1,
+   "statement": "The proposed LOOCV-based touchdown-time equations show better agreement and generalization than the existing Miyashiro et al. equations, with higher R2 and lower MSE and MAE across all ten hurdles.",
+   "evidence_ids": [
+    "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+   ],
+   "quote": "As a result, the proposed predictive equations showed a good agreement and generalization (R2 = 0.527-0.981, MSE = 0.0015-0.0028, MAE = 0.019-0.033) compared to that of existing equations (R2 = 0.481-0.979, MSE = 0.0017-0.0039, MAE = 0.034-0.063)."
+  },
+  {
+   "claim_id": 2,
+   "statement": "The mean MSE and mean MAE across the ten touchdown times were significantly lower for the present model than for the Miyashiro model.",
+   "evidence_ids": [
+    "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+   ],
+   "quote": "Of these variables, the mean values of MSE (p = 0.035) and MAE (p < 0.001) were significantly lower in the model of the present study than those in the model of Miyashiro et al. [15]."
+  },
+  {
+   "claim_id": 3,
+   "statement": "After excluding a few races with abrupt touchdown-time changes, 151 elite 110 m hurdles race samples were analysed, with a mean race time of 13.65 s (SD 0.33 s) ranging from 12.91 s to 14.47 s.",
+   "evidence_ids": [
+    "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+   ],
+   "quote": "Consequently, 151 data samples, including the Olympic Games and the International Association of Athletics Federations (IAAF) World Championships, were analyzed (mean ± SD, race time: 13.65 ± 0.33 s, range: 12.91 s- 14.47 s)."
+  },
+  {
+   "claim_id": 4,
+   "statement": "A statistically significant linear regression of touchdown time on race time was obtained at every one of the ten hurdles.",
+   "evidence_ids": [
+    "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+   ],
+   "quote": "As shown in Fig 1, a significant regression equation was obtained at each touchdown time against the resultant race time (p < 0.05)."
+  },
+  {
+   "claim_id": 5,
+   "statement": "In both models the coefficient of determination was relatively lower in the first two touchdown times and then increased consistently up to the tenth hurdle.",
+   "evidence_ids": [
+    "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+   ],
+   "quote": "In both models, the adjusted coefficient of determination (R2 ) was relatively lower in the initial phase of the race (from the start to the second touchdown time) and then consistently increased up to the last touchdown time (Table 1)."
+  },
+  {
+   "claim_id": 6,
+   "statement": "The unscaled MSE rose to a maximum at TD6 and then fell towards TD10, whereas after z-score standardisation of each touchdown time the MSE decreased linearly from TD1 to TD10.",
+   "evidence_ids": [
+    "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+   ],
+   "quote": "The MSEs were found to decrease linearly from TD1 to TD10 while the unique trend seen before unifying the scale was no longer observed."
+  },
+  {
+   "claim_id": 7,
+   "statement": "Using net touchdown times (reaction time removed) improved the goodness of fit only at the first hurdle and not at the later hurdles.",
+   "evidence_ids": [
+    "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+   ],
+   "quote": "The regression equation yielded from the net touchdown times (i.e., without reaction time) improved the goodness of fit only at the first hurdle (TD1 in Table 2)."
+  }
+ ],
+ "evidence_check": [
+  {
+   "claim_id": 1,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The range endpoints quoted for both models were recomputed from the ten printed per-hurdle values in Table 1 and reproduce: present-study R2 0.527-0.981, MSE 0.0015-0.0028, MAE 0.019-0.033, and Miyashiro R2 0.481-0.979, MSE 0.0017-0.0039, MAE up to 0.063. The lower end of the Miyashiro MAE range (0.034) could not be compared, because that check took the printed value as its input and returned a different quantity, so that single endpoint remains unchecked. The printed standard deviation of the Miyashiro R2 values (0.160) does not reproduce from the ten printed values (0.1583); this number sits beside the claim rather than in its statement, so it is a reporting discrepancy rather than evidence against the comparison. The per-hurdle pairwise ordering across all ten hurdles was not recomputed; only the range endpoints were.",
+   "assertions": [
+    {
+     "assertion_id": "A1.1",
+     "text": "T101 (Smallest of the ten printed present-study adjusted R2 values in Table 1, i.e. the lower end of the stated R2 range.) recomputed 0.527, which matches the printed '0.527'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T101-30e21a62dd",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.2",
+     "text": "T102 (Largest of the ten printed present-study adjusted R2 values in Table 1, i.e. the upper end of the stated R2 range.) recomputed 0.981, which matches the printed '0.981'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T102-e1160e752e",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.3",
+     "text": "T103 (Smallest of the ten printed present-study MSE values in Table 1, i.e. the lower end of the stated MSE range.) recomputed 0.0015, which matches the printed '0.0015'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T103-844454c59d",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.4",
+     "text": "T104 (Largest of the ten printed present-study MSE values in Table 1, i.e. the upper end of the stated MSE range.) recomputed 0.0028, which matches the printed '0.0028'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T104-d14ca71343",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.5",
+     "text": "T105 (Smallest of the ten printed present-study MAE values in Table 1, i.e. the lower end of the stated MAE range.) recomputed 0.019, which matches the printed '0.019'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T105-13036e87ec",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.6",
+     "text": "T106 (Largest of the ten printed present-study MAE values in Table 1, i.e. the upper end of the stated MAE range.) recomputed 0.033, which matches the printed '0.033'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T106-703a15f503",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.7",
+     "text": "T107 (Smallest of the ten printed Miyashiro-model adjusted R2 values in Table 1, i.e. the lower end of the stated R2 range.) recomputed 0.481, which matches the printed '0.481'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T107-b20e2f83e4",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.8",
+     "text": "T108 (Largest of the ten printed Miyashiro-model adjusted R2 values in Table 1, i.e. the upper end of the stated R2 range.) recomputed 0.979, which matches the printed '0.979'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T108-b1b6b1181c",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.9",
+     "text": "T109 (Smallest of the ten printed Miyashiro-model MSE values in Table 1, i.e. the lower end of the stated MSE range.) recomputed 0.0017, which matches the printed '0.0017'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T109-48d6d37264",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.10",
+     "text": "T110 (Largest of the ten printed Miyashiro-model MSE values in Table 1, i.e. the upper end of the stated MSE range.) recomputed 0.0039, which matches the printed '0.0039'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T110-380c452f21",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.11",
+     "text": "T112 (Largest of the ten printed Miyashiro-model MAE values in Table 1, i.e. the upper end of the stated MAE range.) recomputed 0.063, which matches the printed '0.063'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T112-297bc68efb",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.12",
+     "text": "T006 (Arithmetic mean of the ten printed present-study R2 values in Table 1.) recomputed 0.8461, which matches the printed '0.846'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T006-c60d908f8f",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.13",
+     "text": "T012 (Population standard deviation of the ten printed present-study R2 values about their printed mean.) recomputed 0.1406, which matches the printed '0.141'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T012-3b694640c1",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.14",
+     "text": "T009 (Arithmetic mean of the ten printed Miyashiro R2 values in Table 1.) recomputed 0.8099, which matches the printed '0.810'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T009-43d09f9ad0",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.15",
+     "text": "T018 (Population standard deviation of the ten printed Miyashiro R2 values about their printed mean.) recomputed 0.1583, which does not match the printed '0.160'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T018-90bb43ad95",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L3",
+     "text": "The lower end of the Miyashiro MAE range (0.034) could not be compared: the check used the printed value as an input and computed a different quantity (0.031), so this endpoint stays unchecked.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T111-779edec094"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L4",
+     "text": "The standard deviation printed for the Miyashiro R2 values is 0.160, while the ten printed per-hurdle values give 0.1583.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T018-90bb43ad95",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": "Mean (SD) 0.846 (0.141) 0.810 (0.160)"
+    }
+   ],
+   "test_ids": [
+    "T006",
+    "T009",
+    "T012",
+    "T018",
+    "T101",
+    "T102",
+    "T103",
+    "T104",
+    "T105",
+    "T106",
+    "T107",
+    "T108",
+    "T109",
+    "T110",
+    "T111",
+    "T112"
+   ]
+  },
+  {
+   "claim_id": 2,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The mean MSE and mean MAE of both models were recomputed from the ten printed per-hurdle values in Table 1 and match the printed means (present 0.0022 and 0.028; Miyashiro 0.0029 and 0.048), with the accompanying standard deviations also matching. The direction of the comparison is therefore supported by the recomputed means. The reported significance levels (p = 0.035 for MSE and p < 0.001 for MAE) were not recomputed, since the supplied files contain no per-race prediction errors from which the paired tests could be rebuilt.",
+   "assertions": [
+    {
+     "assertion_id": "A2.1",
+     "text": "T007 (Arithmetic mean of the ten printed present-study MSE values in Table 1.) recomputed 0.00223, which matches the printed '0.0022'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T007-078a12ac2f",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.2",
+     "text": "T113 (Population standard deviation (np.std, ddof=0) of the ten printed present-study MSE values in Table 1.) recomputed 0.000431, which matches the printed '0.0004'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T113-2c97a044e4",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.3",
+     "text": "T010 (Arithmetic mean of the ten printed Miyashiro MSE values in Table 1.) recomputed 0.00287, which matches the printed '0.0029'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T010-60e74e5b7a",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.4",
+     "text": "T114 (Population standard deviation (np.std, ddof=0) of the ten printed Miyashiro-model MSE values in Table 1.) recomputed 0.000724, which matches the printed '0.0007'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T114-6f81679e53",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.5",
+     "text": "T008 (Arithmetic mean of the ten printed present-study MAE values in Table 1.) recomputed 0.0283, which matches the printed '0.028'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T008-434b3375e7",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.6",
+     "text": "T115 (Population standard deviation (np.std, ddof=0) of the ten printed present-study MAE values in Table 1.) recomputed 0.003689, which matches the printed '0.004'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T115-b6bfe8b58e",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.7",
+     "text": "T011 (Arithmetic mean of the ten printed Miyashiro MAE values in Table 1.) recomputed 0.0478, which matches the printed '0.048'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T011-74d64d013d",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.8",
+     "text": "T013 (Population standard deviation of the ten printed Miyashiro MAE values about their printed mean.) recomputed 0.0108, which matches the printed '0.011'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T013-65eb7cc525",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L1",
+     "text": "The mean MSE and mean MAE of both models were recomputed from the ten printed per-hurdle values and match the printed means.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T007-078a12ac2f",
+      "R-05_Iwasaki_2022_Hurdles-T010-60e74e5b7a",
+      "R-05_Iwasaki_2022_Hurdles-T008-434b3375e7",
+      "R-05_Iwasaki_2022_Hurdles-T011-74d64d013d"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L2",
+     "text": "The standard deviations printed beside those means also reproduce from the ten per-hurdle values.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T113-2c97a044e4",
+      "R-05_Iwasaki_2022_Hurdles-T114-6f81679e53",
+      "R-05_Iwasaki_2022_Hurdles-T115-b6bfe8b58e",
+      "R-05_Iwasaki_2022_Hurdles-T013-65eb7cc525"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L3",
+     "text": "The significance of the mean differences is reported as p = 0.035 for MSE and p < 0.001 for MAE; these test statistics were not recomputed.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Of these variables, the mean values of MSE (p = 0.035) and MAE (p < 0.001) were significantly lower in the model of the present study than those in the model of Miyashiro et al. [15]."
+    }
+   ],
+   "test_ids": [
+    "T007",
+    "T008",
+    "T010",
+    "T011",
+    "T013",
+    "T113",
+    "T114",
+    "T115"
+   ]
+  },
+  {
+   "claim_id": 3,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The supplied observations table holds 151 analysed race rows, and the race-time mean (13.65 s), standard deviation (0.33 s), minimum (12.91 s) and maximum (14.47 s) recomputed over those rows all match the printed values. The numbers 154 (samples initially obtained) and 110 (metres) are descriptive context rather than the claim's central result and were not recomputed.",
+   "assertions": [
+    {
+     "assertion_id": "A3.1",
+     "text": "T001 (Counts the analysed race rows present in the supplied observations table.) recomputed 151, which matches the printed '151'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T001-e09be664a9",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.2",
+     "text": "T002 (Mean race time over all rows of the supplied data.) recomputed 13.65, which matches the printed '13.65'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T002-1eb3ca40dc",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.3",
+     "text": "T003 (Standard deviation of race time over all rows of the supplied data.) recomputed 0.3305, which matches the printed '0.33'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T003-fc3654f299",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.4",
+     "text": "T004 (Minimum race time in the supplied data.) recomputed 12.91, which matches the printed '12.91'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T004-badecaa800",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.5",
+     "text": "T005 (Maximum race time in the supplied data.) recomputed 14.47, which matches the printed '14.47'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T005-47c3d9aee0",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.L2",
+     "text": "The paper describes starting from 154 samples and excluding races with abrupt touchdown-time changes, leaving the analysed set.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "We obtained 154 data samples from seven previous studies [5, 13, 14, 19, 20]."
+    }
+   ],
+   "test_ids": [
+    "T001",
+    "T002",
+    "T003",
+    "T004",
+    "T005"
+   ]
+  },
+  {
+   "claim_id": 4,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The regression of the first touchdown time on race time was recomputed over all supplied rows and yields a slope p-value of 1.33e-38, far below the stated 0.05 bound, so the significance statement holds for that hurdle. The regressions at the remaining nine hurdles were not recomputed, so the 'at each touchdown time' part of the claim rests on the paper's printed statement for those hurdles.",
+   "assertions": [
+    {
+     "assertion_id": "A4.1",
+     "text": "T014 (OLS slope p-value for the first touchdown time regressed on race time over all supplied rows.) recomputed 1.33e-38, which is within the printed bound '0.05'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T014-46265d4712",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A4.L1",
+     "text": "The first-hurdle regression of touchdown time on race time was recomputed from the supplied data and is significant at the stated bound.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T014-46265d4712"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A4.L2",
+     "text": "The paper states that a significant regression was obtained at each touchdown time.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "As shown in Fig 1, a significant regression equation was obtained at each touchdown time against the resultant race time (p < 0.05)."
+    }
+   ],
+   "test_ids": [
+    "T014"
+   ]
+  },
+  {
+   "claim_id": 5,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The claim is a monotonic trend across ten leave-one-out cross-validated R2 values. No supplied operator reproduces LOOCV-derived R2 or tests monotonicity of a printed series, and the notebook that would produce those values could not be executed, so the pattern could not be tested from the supplied evidence.",
+   "assertions": [
+    {
+     "assertion_id": "A5.L1",
+     "text": "The claim concerns a trend in the adjusted coefficient of determination across the ten hurdles, as described in the results.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "In both models, the adjusted coefficient of determination (R2 ) was relatively lower in the initial phase of the race (from the start to the second touchdown time) and then consistently increased up to the last touchdown time (Table 1)."
+    },
+    {
+     "assertion_id": "A5.L2",
+     "text": "The supplied notebook could not be executed in this review, so the leave-one-out pipeline that generates the per-hurdle R2 values was not run.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-CODE001"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 6,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The summary statistics of the z-score-scaled MSE series in Table 3 were recomputed from the ten printed values: the standard deviation matches the printed 0.1415, and the mean (0.1547) is close to but does not round exactly to the printed 0.1546. The trend statements themselves (a maximum at TD6 before scaling, a linear decrease from TD1 to TD10 after scaling) were not tested by a monotonicity operator; the checks cover the summary statistics of the scaled series, not the shape of either profile.",
+   "assertions": [
+    {
+     "assertion_id": "A6.1",
+     "text": "T015 (Arithmetic mean of the ten printed z-score-scaled MSE values in Table 3.) recomputed 0.1547, which is close to, but does not round exactly to, the printed '0.1546'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T015-bb02dd7572",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.2",
+     "text": "T116 (Population standard deviation (np.std, ddof=0) of the ten printed z-score-scaled MSE values in Table 3.) recomputed 0.1415, which matches the printed '0.1415'.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T116-d294e6b9d1",
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.L1",
+     "text": "The standard deviation of the ten printed z-score-scaled MSE values reproduces the printed value, while the recomputed mean is close to but does not round to the printed mean.",
+     "evidence_ids": [
+      "R-05_Iwasaki_2022_Hurdles-T116-d294e6b9d1",
+      "R-05_Iwasaki_2022_Hurdles-T015-bb02dd7572"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A6.L2",
+     "text": "The paper describes the unscaled MSE profile as rising to TD6 and then falling towards TD10.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "However, the MSEs of both models followed a similar but unique trend, in which MSEs increased up to TD6 and then consistently decreased towards TD10."
+    },
+    {
+     "assertion_id": "A6.L3",
+     "text": "The paper describes the scaled MSE profile as decreasing linearly from TD1 to TD10.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "The MSEs were found to decrease linearly from TD1 to TD10 while the unique trend seen before unifying the scale was no longer observed."
+    }
+   ],
+   "test_ids": [
+    "T015",
+    "T116"
+   ]
+  },
+  {
+   "claim_id": 7,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "static_inspection",
+   "rationale": "The with/without reaction-time comparison in Table 2 cannot be recomputed: the supplied observations file has no reaction-time column, so the net touchdown times and the associated fit statistics have no supporting data. The claim could only be inspected against the printed text, not tested.",
+   "assertions": [
+    {
+     "assertion_id": "A7.L1",
+     "text": "The reaction-time analysis is described as using a subsample of touchdown-time records that reported reaction times.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p3"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "The net touchdown times with reported reaction times were extracted from the data of touchdown times (N = 81)."
+    },
+    {
+     "assertion_id": "A7.L2",
+     "text": "The paper states that removing reaction time improved the fit only at the first hurdle.",
+     "evidence_ids": [
+      "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "The regression equation yielded from the net touchdown times (i.e., without reaction time) improved the goodness of fit only at the first hurdle (TD1 in Table 2)."
+    }
+   ],
+   "test_ids": [
+    "T016",
+    "T017"
+   ]
+  }
+ ],
+ "data_and_code_check": {
+  "verified": [
+   {
+    "assertion_id": "D1",
+    "text": "T101 (Smallest of the ten printed present-study adjusted R2 values in Table 1, i.e. the lower end of the stated R2 range.) recomputed 0.527, which matches the printed '0.527'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T101-30e21a62dd",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D2",
+    "text": "T102 (Largest of the ten printed present-study adjusted R2 values in Table 1, i.e. the upper end of the stated R2 range.) recomputed 0.981, which matches the printed '0.981'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T102-e1160e752e",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D3",
+    "text": "T103 (Smallest of the ten printed present-study MSE values in Table 1, i.e. the lower end of the stated MSE range.) recomputed 0.0015, which matches the printed '0.0015'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T103-844454c59d",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D4",
+    "text": "T104 (Largest of the ten printed present-study MSE values in Table 1, i.e. the upper end of the stated MSE range.) recomputed 0.0028, which matches the printed '0.0028'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T104-d14ca71343",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D5",
+    "text": "T105 (Smallest of the ten printed present-study MAE values in Table 1, i.e. the lower end of the stated MAE range.) recomputed 0.019, which matches the printed '0.019'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T105-13036e87ec",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D6",
+    "text": "T106 (Largest of the ten printed present-study MAE values in Table 1, i.e. the upper end of the stated MAE range.) recomputed 0.033, which matches the printed '0.033'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T106-703a15f503",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D7",
+    "text": "T107 (Smallest of the ten printed Miyashiro-model adjusted R2 values in Table 1, i.e. the lower end of the stated R2 range.) recomputed 0.481, which matches the printed '0.481'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T107-b20e2f83e4",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D8",
+    "text": "T108 (Largest of the ten printed Miyashiro-model adjusted R2 values in Table 1, i.e. the upper end of the stated R2 range.) recomputed 0.979, which matches the printed '0.979'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T108-b1b6b1181c",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D9",
+    "text": "T109 (Smallest of the ten printed Miyashiro-model MSE values in Table 1, i.e. the lower end of the stated MSE range.) recomputed 0.0017, which matches the printed '0.0017'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T109-48d6d37264",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D10",
+    "text": "T110 (Largest of the ten printed Miyashiro-model MSE values in Table 1, i.e. the upper end of the stated MSE range.) recomputed 0.0039, which matches the printed '0.0039'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T110-380c452f21",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D12",
+    "text": "T112 (Largest of the ten printed Miyashiro-model MAE values in Table 1, i.e. the upper end of the stated MAE range.) recomputed 0.063, which matches the printed '0.063'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T112-297bc68efb",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D13",
+    "text": "T006 (Arithmetic mean of the ten printed present-study R2 values in Table 1.) recomputed 0.8461, which matches the printed '0.846'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T006-c60d908f8f",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D14",
+    "text": "T012 (Population standard deviation of the ten printed present-study R2 values about their printed mean.) recomputed 0.1406, which matches the printed '0.141'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T012-3b694640c1",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D15",
+    "text": "T009 (Arithmetic mean of the ten printed Miyashiro R2 values in Table 1.) recomputed 0.8099, which matches the printed '0.810'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T009-43d09f9ad0",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D17",
+    "text": "T007 (Arithmetic mean of the ten printed present-study MSE values in Table 1.) recomputed 0.00223, which matches the printed '0.0022'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T007-078a12ac2f",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D18",
+    "text": "T113 (Population standard deviation (np.std, ddof=0) of the ten printed present-study MSE values in Table 1.) recomputed 0.000431, which matches the printed '0.0004'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T113-2c97a044e4",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D19",
+    "text": "T010 (Arithmetic mean of the ten printed Miyashiro MSE values in Table 1.) recomputed 0.00287, which matches the printed '0.0029'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T010-60e74e5b7a",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D20",
+    "text": "T114 (Population standard deviation (np.std, ddof=0) of the ten printed Miyashiro-model MSE values in Table 1.) recomputed 0.000724, which matches the printed '0.0007'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T114-6f81679e53",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D21",
+    "text": "T008 (Arithmetic mean of the ten printed present-study MAE values in Table 1.) recomputed 0.0283, which matches the printed '0.028'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T008-434b3375e7",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D22",
+    "text": "T115 (Population standard deviation (np.std, ddof=0) of the ten printed present-study MAE values in Table 1.) recomputed 0.003689, which matches the printed '0.004'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T115-b6bfe8b58e",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D23",
+    "text": "T011 (Arithmetic mean of the ten printed Miyashiro MAE values in Table 1.) recomputed 0.0478, which matches the printed '0.048'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T011-74d64d013d",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D24",
+    "text": "T013 (Population standard deviation of the ten printed Miyashiro MAE values about their printed mean.) recomputed 0.0108, which matches the printed '0.011'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T013-65eb7cc525",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D25",
+    "text": "T001 (Counts the analysed race rows present in the supplied observations table.) recomputed 151, which matches the printed '151'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T001-e09be664a9",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D26",
+    "text": "T002 (Mean race time over all rows of the supplied data.) recomputed 13.65, which matches the printed '13.65'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T002-1eb3ca40dc",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D27",
+    "text": "T003 (Standard deviation of race time over all rows of the supplied data.) recomputed 0.3305, which matches the printed '0.33'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T003-fc3654f299",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D28",
+    "text": "T004 (Minimum race time in the supplied data.) recomputed 12.91, which matches the printed '12.91'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T004-badecaa800",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D29",
+    "text": "T005 (Maximum race time in the supplied data.) recomputed 14.47, which matches the printed '14.47'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T005-47c3d9aee0",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D30",
+    "text": "T014 (OLS slope p-value for the first touchdown time regressed on race time over all supplied rows.) recomputed 1.33e-38, which is within the printed bound '0.05'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T014-46265d4712",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D31",
+    "text": "T015 (Arithmetic mean of the ten printed z-score-scaled MSE values in Table 3.) recomputed 0.1547, which is close to, but does not round exactly to, the printed '0.1546'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T015-bb02dd7572",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D32",
+    "text": "T116 (Population standard deviation (np.std, ddof=0) of the ten printed z-score-scaled MSE values in Table 3.) recomputed 0.1415, which matches the printed '0.1415'.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T116-d294e6b9d1",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "failed": [
+   {
+    "assertion_id": "D16",
+    "text": "T018 (Population standard deviation of the ten printed Miyashiro R2 values about their printed mean.) recomputed 0.1583, which does not match the printed '0.160'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T018-90bb43ad95",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "could_not_be_run": [
+   {
+    "assertion_id": "D11",
+    "text": "T111 (Smallest of the ten printed Miyashiro-model MAE values in Table 1, i.e. the lower end of the stated MAE range.) ran, but its result could not be compared with the printed '0.034': not comparable: the test takes the printed '0.034' as its input 'a' and computes another quantity from it (0.031)",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T111-779edec094",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D33",
+    "text": "Supplied code code/analysis.ipynb was not executed because Docker isolation is unavailable; it was indexed for line-level citation only.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-CODE001",
+     "05_Iwasaki_2022_Hurdles:code/analysis.ipynb"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ]
+ },
+ "reporting_gaps": {
+  "documented_problems": [
+   {
+    "assertion_id": "P2",
+    "text": "The sentence about better generalization cites Table 2, but Table 2 is the with/without reaction-time comparison; the model comparison is in Table 1.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p7"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "Consequently, the model of the present study showed a better generalization than the model of Miyashiro et al. [15] (Table 2)."
+   },
+   {
+    "assertion_id": "P5",
+    "text": "The text says data came from seven previous studies but lists only five reference numbers.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+    ],
+    "evidence_role": "direct_measurement",
+    "quote": "We obtained 154 data samples from seven previous studies [5, 13, 14, 19, 20]."
+   },
+   {
+    "assertion_id": "P7",
+    "text": "Unconfirmed discrepancy, claim 1 (this value is printed beside the claim, not in its statement): T018 (Population standard deviation of the ten printed Miyashiro R2 values about their printed mean.) recomputed 0.1583, which does not match the printed '0.160'. A blind re-check, made without the printed value, found that the test follows the paper's described method.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T018-90bb43ad95",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P.L1",
+    "text": "The mean of the ten printed z-score-scaled MSE values in Table 3 recomputes to 0.1547, which is close to but does not round to the printed 0.1546, a small reporting discrepancy in that table.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T015-bb02dd7572",
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": "Mean (SD) 0.846 (0.141) 0.849 (0.138) 0.0022 (0.0004) 0.1546 (0.1415)"
+   },
+   {
+    "assertion_id": "P.L2",
+    "text": "The notebook indexes the touchdown columns as everything after the race-time column (`dataset[:, 1:]`).",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:code/analysis.ipynb:cell5"
+    ],
+    "evidence_role": "method_definition",
+    "quote": "race_times = dataset[:, 0]\ntouchdown_lists = dataset[:, 1:]"
+   }
+  ],
+  "missing_information": [
+   {
+    "assertion_id": "M1",
+    "text": "Claim 1 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p1",
+     "R-05_Iwasaki_2022_Hurdles-T101-30e21a62dd",
+     "R-05_Iwasaki_2022_Hurdles-T102-e1160e752e"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M2",
+    "text": "Claim 2 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p5",
+     "R-05_Iwasaki_2022_Hurdles-T007-078a12ac2f",
+     "R-05_Iwasaki_2022_Hurdles-T113-2c97a044e4"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M3",
+    "text": "Claim 5 cannot be tested with the supplied files: The claim is a monotonic trend across ten LOOCV-derived R2 values; no supplied operator reproduces leave-one-out cross-validated R2 or tests monotonicity of a printed series.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M4",
+    "text": "Claim 6 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p5",
+     "R-05_Iwasaki_2022_Hurdles-T015-bb02dd7572",
+     "R-05_Iwasaki_2022_Hurdles-T116-d294e6b9d1"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M5",
+    "text": "Claim 7 could only be inspected, not recomputed from the supplied files.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L1",
+    "text": "Per-race leave-one-out prediction errors are not supplied, so the significance tests behind the reported MSE and MAE p-values cannot be rebuilt from the files.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p5"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": "Of these variables, the mean values of MSE (p = 0.035) and MAE (p < 0.001) were significantly lower in the model of the present study than those in the model of Miyashiro et al. [15]."
+   },
+   {
+    "assertion_id": "M.L2",
+    "text": "The races excluded between the initially obtained samples and the analysed set are not identified in the supplied table, so the exclusion rule cannot be reproduced.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p2"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": "We obtained 154 data samples from seven previous studies [5, 13, 14, 19, 20]."
+   },
+   {
+    "assertion_id": "M.L3",
+    "text": "The per-hurdle pairwise comparison of the two models across all ten hurdles was not recomputed; only the range endpoints of the printed values were checked, and the lower end of the Miyashiro MAE range remains unchecked.",
+    "evidence_ids": [
+     "R-05_Iwasaki_2022_Hurdles-T111-779edec094"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L4",
+    "text": "The regression significance at hurdles beyond the first was not recomputed, so the 'at each touchdown time' part of that result rests on the printed statement alone.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p4"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": "As shown in Fig 1, a significant regression equation was obtained at each touchdown time against the resultant race time (p < 0.05)."
+   },
+   {
+    "assertion_id": "M.L5",
+    "text": "No supplied operator reproduces leave-one-out cross-validated R2 or tests the monotonicity of the per-hurdle R2 and MSE series, so the trend claims could not be tested.",
+    "evidence_ids": [
+     "05_Iwasaki_2022_Hurdles:paper.pdf:p6"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": "In both models, the adjusted coefficient of determination (R2 ) was relatively lower in the initial phase of the race (from the start to the second touchdown time) and then consistently increased up to the last touchdown time (Table 1)."
+   }
+  ]
+ },
+ "questions_for_authors": [
+  "How is the tenth touchdown time defined in the analysis? The notebook takes every column after race time as a touchdown column, but the supplied observations table has eleven numeric columns after Time (App, TD1-TD9, Run-in), so TD10 would have to be derived.",
+  "Is the reported R2 an adjusted coefficient of determination as labelled, or the squared correlation between observed and leave-one-out predicted values as computed in the supplied code? Please state the estimator explicitly.",
+  "Please provide the reaction times for the subsample used in the with/without reaction-time comparison, or the per-race net touchdown times, so that Table 2 can be reproduced.",
+  "Please supply the per-race leave-one-out prediction errors, or the test statistics, behind the reported p-values for the mean MSE and MAE differences.",
+  "Which races were excluded between the initially obtained samples and the analysed set, and by what operational rule was an abrupt touchdown-time change identified?",
+  "Please reconcile the standard deviation printed for the Miyashiro R2 values (0.160) with the value obtained from the ten printed per-hurdle values (0.1583)."
+ ],
+ "recommendation": {
+  "decision": "Major revision",
+  "confidence": "High",
+  "justification": "The headline comparison, the sample description and the first-hurdle regression reproduce from the printed tables and the supplied data, but the goodness-of-fit metric is mislabelled relative to the supplied code, the code cannot be run on the supplied table as written, the reaction-time analysis has no supporting data, and the trend claims and the significance tests are not reproducible from the files. These are substantive reporting and reproducibility issues rather than fatal errors."
+ },
+ "degraded": false
+}

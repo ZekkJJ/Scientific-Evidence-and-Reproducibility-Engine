@@ -172,6 +172,7 @@ class Assembled:
     fallback_rationale: dict[int, str]
     fallback_justification: str
     notes: list[str] = field(default_factory=list)
+    quoted: set[str] = field(default_factory=set)  # problems the compiler wrote around a verified quote
 
 
 # ---------------------------------------------------------------- shared helpers
@@ -244,7 +245,7 @@ def _catalogue(compiled: CompiledPaper, execution: PaperExecution | None, book_i
     ids += [rv.anchor for rv in compiled.reported_values]
     ids += [m for t in (execution.all_tests(compiled) if execution else compiled.tests) for m in t.method_evidence]
     if execution is not None:
-        ids += [r.run_id for r in execution.receipts + execution.code_receipts]
+        ids += [r.run_id for r in execution.receipts + execution.code_receipts + execution.audit_receipts]
     ids += [e for a in book_items for e in a.evidence_ids]
     # a page is shown around what the claims need from it (their quotes, then the printed values cited there), not
     # from its first characters: a page's opening lines are often definitions while its values come later
@@ -288,7 +289,8 @@ def assemble(compiled: CompiledPaper, execution: PaperExecution | None, errata: 
     dc = data_and_code_items(book)
     problems = documented_problems(book, assessments)
     missing = missing_information(book, assessments) + unreadable_file_facts(book, ctx.store.indexes.get(compiled.paper_id))
-    trusted = {a.assertion_id for a in dc["verified"] + dc["failed"] + dc["could_not_be_run"] + problems + missing}
+    # built from receipts and the paper's own text; a concern's wording is the compiler model's, so it stays repairable
+    trusted = {a.assertion_id for a in dc["verified"] + dc["failed"] + dc["could_not_be_run"] + problems + missing}         - book.model_written
     drafts = {v.claim_id: v for v in (draft.verdicts if draft else [])}
     allowed_ids = allowed_ids or set()
 
@@ -319,7 +321,7 @@ def assemble(compiled: CompiledPaper, execution: PaperExecution | None, errata: 
                     if (x := _llm_assertion(d, f"M.L{n}", allowed_ids))]
 
     active = sum(1 for e in errata if e.status == "active")
-    decisions, default_decision = recommendation_bounds(chosen, active, len(problems))
+    decisions, default_decision = recommendation_bounds(chosen, active, _checked(problems, book))
     cap = confidence_cap(assessments, degraded=draft is None)
     rec_draft = draft.recommendation if draft else None
     decision = rec_draft.decision if rec_draft and rec_draft.decision in decisions else default_decision
@@ -341,7 +343,7 @@ def assemble(compiled: CompiledPaper, execution: PaperExecution | None, errata: 
         data_and_code_check=DataCodeCheck(verified=dc["verified"], failed=dc["failed"], could_not_be_run=dc["could_not_be_run"]),
         reporting_gaps=ReportingGaps(documented_problems=problems, missing_information=missing),
         questions_for_authors=questions, recommendation=rec, degraded=draft is None)
-    return Assembled(dossier, trusted, summary_fb, fallback_rat, fallback_just, notes)
+    return Assembled(dossier, trusted, summary_fb, fallback_rat, fallback_just, notes, quoted=set(book.model_written))
 
 
 def supplied_files(index) -> list[str]:
@@ -350,6 +352,11 @@ def supplied_files(index) -> list[str]:
     if index is None:
         return []
     return [f"{f.source_path} ({f.kind}, {f.size_bytes:,} bytes)" for f in index.files][:60]
+
+
+def _checked(problems: list[Assertion], book: FactBook) -> int:
+    """Problems that have passed the deterministic check (one still awaiting the firewall's repair may be stripped)."""
+    return sum(1 for p in problems if p.assertion_id not in book.unchecked)
 
 
 def adjudicate(compiled: CompiledPaper, execution: PaperExecution | None, errata: list[ErratumResolution],
@@ -366,12 +373,15 @@ def adjudicate(compiled: CompiledPaper, execution: PaperExecution | None, errata
                        "anchor": a.claim.anchor, "verification_scope": a.scope, "allowed_verdicts": list(a.allowed),
                        "default_verdict": a.default, "reasons": a.reasons, "checks": [f.text for f in facts]})
     chosen_defaults = [a.default for a in assessments]
-    decisions, _ = recommendation_bounds(chosen_defaults, sum(e.status == "active" for e in errata), len(problems))
+    decisions, _ = recommendation_bounds(chosen_defaults, sum(e.status == "active" for e in errata), _checked(problems, book))
     catalogue = _catalogue(compiled, execution, dc["verified"] + dc["failed"] + dc["could_not_be_run"] + problems + missing, ctx)
     payload = {
         "paper_id": compiled.paper_id, "title": compiled.title, "claims": claims,
         "already_included": {
-            "documented_problems": [p.text for p in problems], "missing_information": [m.text for m in missing],
+            # a problem still awaiting the firewall's repair is not shown: it may be stripped, and the adjudicator
+            # must not lean on it (or skip writing its own cited version of it)
+            "documented_problems": [p.text for p in problems if p.assertion_id not in book.unchecked],
+            "missing_information": [m.text for m in missing],
             "data_and_code_check": {k: [x.text for x in v] for k, v in dc.items()}},
         "errata": [e.model_dump() for e in errata],
         "allowed_decisions": list(decisions), "confidence_cap": confidence_cap(assessments),

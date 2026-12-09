@@ -266,7 +266,7 @@ def test_telemetry_costs_need_configured_prices(monkeypatch):
         pass
     tel.add_calls(PID, [{"purpose": "compile", "model": "m", "prompt_tokens": 1_000_000, "completion_tokens": 500_000, "seconds": 1.0, "ok": True}])
     rep = tel.report({"main": None}, {})
-    assert rep["estimated_usd"] is None and rep["tokens"] == {"prompt": 1_000_000, "completion": 500_000}
+    assert rep["estimated_usd"] is None and rep["tokens"] == {"prompt": 1_000_000, "cache_read": 0, "cache_write": 0, "completion": 500_000}
     monkeypatch.setenv("REVIEWER_LLM_PRICE_INPUT_PER_MTOK", "0.5")
     monkeypatch.setenv("REVIEWER_LLM_PRICE_OUTPUT_PER_MTOK", "2")
     monkeypatch.setenv("REVIEWER_LLM_MODEL", "m")

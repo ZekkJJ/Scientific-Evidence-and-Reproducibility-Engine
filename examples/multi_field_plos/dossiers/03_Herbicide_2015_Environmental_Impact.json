@@ -1,0 +1,874 @@
+{
+ "paper_id": "03_Herbicide_2015_Environmental_Impact",
+ "title": "Quantitative Evaluation of the Environmental Impact Quotient (EIQ) for Comparing Herbicides",
+ "summary": "The paper evaluates the Environmental Impact Quotient for herbicides, arguing that Field EIQ is driven mainly by use rate, that leaching and surface runoff contribute little, and that plant surface half-life dominates relative influence. It compares two herbicide datasets, reports simulation-based relative influence and PRE/POST medians, and uses atrazine to show how changing risk factors alters EIQ. The authors conclude that the EIQ is a poor environmental-risk indicator for herbicides.",
+ "main_claims": [
+  {
+   "claim_id": 1,
+   "statement": "Herbicide use rate is highly correlated with the EIQ Field Use Rating in both herbicide datasets (Spearman's rho >0.96, P<0.001).",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+   ],
+   "quote": "Herbicide use rate was highly correlated with the EIQ Field Use Rating (Spearman’s rho >0.96, P-value <0.001) for two herbicide datasets."
+  },
+  {
+   "claim_id": 2,
+   "statement": "The correlation between herbicide EIQ and Field EIQ is much weaker than the use-rate correlation (Senseman rho=0.17, P=0.061; Beckie rho=0.42, P=0.027).",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+   ],
+   "quote": "The correlation between herbicide EIQ and Field EIQ was marginally significant for the Senseman data set (rho = 0.17, P-value = 0.061). For the Beckie data set, which used more realistic field use rates compared to the maximum registered use rates in the Senseman data set, the correlation between herbicide EIQ and Field EIQ was significant (rho = 0.42, P-value = 0.027) but still much weaker compared to the correlation between use rate and Field EIQ (rho = 0.96, Pvalue<0.001)."
+  },
+  {
+   "claim_id": 3,
+   "statement": "Leaching and surface runoff potential explain less than 1% of the total variation in herbicide EIQ.",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+   ],
+   "quote": "Two important risk factors for herbicides, leaching and surface runoff potential, are included in the EIQ calculation but explain less than 1% of total variation in the EIQ."
+  },
+  {
+   "claim_id": 4,
+   "statement": "Plant surface half-life is the risk factor with the greatest relative influence on herbicide EIQ, explaining 26% of variation in actual EIQ values and 28% in simulated values.",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+   ],
+   "quote": "Plant surface half-life was the risk factor with the greatest relative influence on herbicide EIQ, explaining 26 to 28% of the total variation in EIQ for actual and simulated EIQ values, respectively."
+  },
+  {
+   "claim_id": 5,
+   "statement": "Relative influence scores range from 0.4 to 13, with plant surface half-life highest (13.0), dermal and chronic toxicity next (7.0 and 7.8), and leaching and surface loss lowest (0.4 and 1.1).",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p7"
+   ],
+   "quote": "The relative influence of each risk factor on the herbicide EIQ values range from 0.4 to 13 (Table 1). Plant surface half-life had greater relative influence on the EIQ than any other risk factor. Dermal toxicity and chronic toxicity had the next greatest relative influence on the herbicide EIQ (7.0 and 7.8, respectively). Conversely, leaching potential and surface loss potential had very little relative influence on the EIQ (0.4 and 1.1, respectively)."
+  },
+  {
+   "claim_id": 6,
+   "statement": "In the simulation, the median EIQ for PRE herbicides was 34 versus 60 for POST herbicides.",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p7"
+   ],
+   "quote": "The median EIQ value for PRE herbicides in the simulation was 34, compared to a median EIQ of 60 for POST herbicides (Table 1; Fig 2)."
+  },
+  {
+   "claim_id": 7,
+   "statement": "Reducing atrazine's leaching risk to low changes its EIQ by less than 3% (22.8 to 22.2), reducing runoff risk by 9% (22.8 to 20.8), and treating it as PRE reduces EIQ by 40% (to 13.6).",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+   ],
+   "quote": "if the leaching risk of atrazine (a restricted use pesticide due to leaching potential) were reduced from medium (L = 3) to low (L = 1) in the EIQ formula, the EIQ value would change by less than 3% (from 22.8 to 22.2). Similarly, reducing the surface runoff risk to low would reduce atrazine’s EIQ by 9% (from 22.8 to 20.8). Ironically, if atrazine were considered a PRE herbicide in the EIQ calculation (atrazine is commonly applied PRE), the EIQ would decrease by 40% (to 13.6) even though the leaching and surface runoff risk would increase when applied to soil instead of foliage."
+  },
+  {
+   "claim_id": 8,
+   "statement": "Of the 116 herbicides in the Senseman dataset, 24 had P=1, 60 had P=3, 28 had P=2.1, and 4 had P=1.9.",
+   "evidence_ids": [
+    "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+   ],
+   "quote": null
+  }
+ ],
+ "evidence_check": [
+  {
+   "claim_id": 1,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The Beckie dataset's use-rate/Field EIQ correlation and p-value were recomputed and satisfy the printed bounds; the Senseman correlation was also recomputed above 0.96. The Senseman p-value was not separately recomputed, but the central correlation claim is supported.",
+   "assertions": [
+    {
+     "assertion_id": "A1.1",
+     "text": "T001 (Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 0.9606, which is within the printed bound '>0.96'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T001-9a5e3384b0",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.2",
+     "text": "T003 (p-value of the Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 5.66e-16, which is within the printed bound '<0.001'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T003-2648711431",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A1.L3",
+     "text": "The paper reports the correlation as Spearman’s rho >0.96, P-value <0.001 for two herbicide datasets.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Herbicide use rate was highly correlated with the EIQ Field Use Rating (Spearman’s rho >0.96, P-value <0.001) for two herbicide datasets."
+    }
+   ],
+   "test_ids": [
+    "T001",
+    "T002",
+    "T003"
+   ]
+  },
+  {
+   "claim_id": 2,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The Beckie values match the printed 0.42 and 0.027. The Senseman printed values 0.17 and 0.061 reproduce only under the alternative reading without the >20 kg/ha exclusion; under the paper's stated exclusion the recomputed values are 0.1414 and 0.1299. This is an estimator/reporting ambiguity, not a contradiction.",
+   "assertions": [
+    {
+     "assertion_id": "A2.1",
+     "text": "T001 (Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 0.9606, which matches the printed '0.96'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T001-9a5e3384b0",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.2",
+     "text": "T003 (p-value of the Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 5.66e-16, which is within the printed bound '<0.001'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T003-2648711431",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.3",
+     "text": "T006 (Spearman rank correlation between EIQvalue and FieldEIQ in the Beckie dataset.) recomputed 0.4181, which matches the printed '0.42'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T006-7f41fc5423",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.4",
+     "text": "T007 (p-value of the Spearman rank correlation between EIQvalue and FieldEIQ in the Beckie dataset.) recomputed 0.02683, which matches the printed '0.027'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T007-c4b2bd268a",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.5",
+     "text": "T004 recomputed 0.1414, which does not reproduce the printed '0.17'; the alternative T8004 reproduces it.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T004-f04e6716b2",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9",
+      "R-03_Herbicide_2015_Environmental_Impact-T8004-fa27823c52"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.6",
+     "text": "T005 recomputed 0.1299, which does not reproduce the printed '0.061'; the alternative T8005 reproduces it.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T005-8e8270ba0c",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9",
+      "R-03_Herbicide_2015_Environmental_Impact-T8005-ad15a18cf7"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L1",
+     "text": "For the Beckie dataset, the EIQ/Field EIQ correlation was recomputed as 0.4181 with p = 0.02683, matching the printed 0.42 and 0.027.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T006-7f41fc5423",
+      "R-03_Herbicide_2015_Environmental_Impact-T007-c4b2bd268a"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A2.L4",
+     "text": "The paper states the Senseman correlation as rho = 0.17, P-value = 0.061 and the Beckie correlation as rho = 0.42, P-value = 0.027.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "The correlation between herbicide EIQ and Field EIQ was marginally significant for the Senseman data set (rho = 0.17, P-value = 0.061)."
+    }
+   ],
+   "test_ids": [
+    "T004",
+    "T005",
+    "T006",
+    "T007"
+   ]
+  },
+  {
+   "claim_id": 3,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The sum of the leaching and surface-loss explained-variance proportions was recomputed as 0.007 (0.7%), below the printed 1% bound. This is a summary-level arithmetic check.",
+   "assertions": [
+    {
+     "assertion_id": "A3.1",
+     "text": "T008 (Sum of the explained-variance proportions for leaching potential (0.001) and surface loss potential ([masked]) from Table 1.) recomputed 0.007 (0.7%), which is within the printed bound '1%'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T008-585d2f64fd",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.L1",
+     "text": "The sum of the leaching and surface-loss explained-variance proportions was recomputed as 0.007 (0.7%), below the printed 1% bound.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T008-585d2f64fd"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A3.L2",
+     "text": "The paper states leaching and surface runoff explain less than 1% of total variation in EIQ.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Two important risk factors for herbicides, leaching and surface runoff potential, are included in the EIQ calculation but explain less than 1% of total variation in the EIQ."
+    }
+   ],
+   "test_ids": [
+    "T008"
+   ]
+  },
+  {
+   "claim_id": 4,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The actual-data 26% value was recomputed and matched; the 28% simulated value was not checked because the simulation code could not be executed. The checked value carries the central actual-data result, so the claim is supported as far as the supplied evidence goes.",
+   "assertions": [
+    {
+     "assertion_id": "A4.1",
+     "text": "T009 (R-squared of the linear regression of EIQ_total on P in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 0.264, which matches the printed '26'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T009-cf685b2617",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A4.L2",
+     "text": "The paper reports plant surface half-life as the greatest relative influence, explaining 26 to 28% of variation in actual and simulated EIQ values.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "Plant surface half-life was the risk factor with the greatest relative influence on herbicide EIQ, explaining 26 to 28% of the total variation in EIQ for actual and simulated EIQ values, respectively."
+    }
+   ],
+   "test_ids": [
+    "T009",
+    "T010"
+   ]
+  },
+  {
+   "claim_id": 5,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "static_inspection",
+   "rationale": "The relative-influence scores were inspected but no reported value was compared against a recomputation from the supplied files.",
+   "assertions": [
+    {
+     "assertion_id": "A5.L1",
+     "text": "The paper reports relative influence scores from 0.4 to 13, with plant surface half-life highest, dermal and chronic toxicity next, and leaching and surface loss lowest.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p7"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "The relative influence of each risk factor on the herbicide EIQ values range from 0.4 to 13 (Table 1)."
+    }
+   ],
+   "test_ids": [
+    "T011"
+   ]
+  },
+  {
+   "claim_id": 6,
+   "verdict": "Cannot be assessed",
+   "verification_scope": "unassessable",
+   "rationale": "The medians are Monte Carlo results from 100,000 random draws; the supplied files contain no simulated dataset or seed, so they were not reproduced.",
+   "assertions": [
+    {
+     "assertion_id": "A6.L1",
+     "text": "The paper reports median EIQ 34 for PRE and 60 for POST herbicides in the simulation.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p7"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "The median EIQ value for PRE herbicides in the simulation was 34, compared to a median EIQ of 60 for POST herbicides (Table 1; Fig 2)."
+    },
+    {
+     "assertion_id": "A6.L2",
+     "text": "The simulation used 100,000 random combinations of risk-factor values.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p4"
+     ],
+     "evidence_role": "method_definition",
+     "quote": "A total of 100,000 combinations of risk factor values were randomly chosen, and the EIQ was then calculated from each combination using Eq 1."
+    }
+   ],
+   "test_ids": []
+  },
+  {
+   "claim_id": 7,
+   "verdict": "Verified",
+   "verification_scope": "summary_arithmetic",
+   "rationale": "The atrazine EIQ values and the three percent changes were recomputed from the code's parameter values and matched the printed values.",
+   "assertions": [
+    {
+     "assertion_id": "A7.1",
+     "text": "T020 (Percent decrease in atrazine EIQ when leaching potential is set to low (from 22.8 to 22.2).) recomputed 2.632, which is within the printed bound '3%'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T020-280ee1eb4e",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.2",
+     "text": "T012 (Recompute the atrazine EIQ from the EIQ formula using the parameter values in the simulation code (dt=1, ca=1, sy=1, f=3, l=3, r=3, d=1, s=5, z=1, b=1.57, p=3).) recomputed 22.85, which matches the printed '22.8'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T012-317dbf333c",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.3",
+     "text": "T013 (Recompute the atrazine EIQ with leaching potential set to low (l=1) using the EIQ formula and the code's parameter values.) recomputed 22.18, which matches the printed '22.2'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T013-9d97153377",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.4",
+     "text": "T017 (Percent decrease in atrazine EIQ when surface loss potential is set to low (from 22.8 to 20.8).) recomputed 8.772, which matches the printed '9%'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T017-cd64d60060",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.5",
+     "text": "T014 (Recompute the atrazine EIQ with surface loss potential set to low (r=1) using the EIQ formula and the code's parameter values.) recomputed 20.85, which matches the printed '20.8'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T014-9974f1c470",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.6",
+     "text": "T016 (Percent decrease in atrazine EIQ when plant surface half-life is set to PRE (from 22.8 to 13.6).) recomputed 40.35, which matches the printed '40%'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T016-c4bc035e11",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.7",
+     "text": "T015 (Recompute the atrazine EIQ with plant surface half-life set to PRE (p=1) using the EIQ formula and the code's parameter values.) recomputed 13.62, which matches the printed '13.6'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T015-c57534c957",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.L1",
+     "text": "The atrazine EIQ was recomputed as 22.85 from the code's parameter values, matching 22.8.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T012-317dbf333c"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.L2",
+     "text": "Setting leaching to low gave 22.18 (printed 22.2), surface loss to low gave 20.85 (printed 20.8), and PRE gave 13.62 (printed 13.6).",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T013-9d97153377",
+      "R-03_Herbicide_2015_Environmental_Impact-T014-9974f1c470",
+      "R-03_Herbicide_2015_Environmental_Impact-T015-c57534c957"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.L3",
+     "text": "The corresponding percent changes were recomputed as 2.632%, 8.772%, and 40.35%, matching the printed <3%, 9%, and 40%.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T020-280ee1eb4e",
+      "R-03_Herbicide_2015_Environmental_Impact-T017-cd64d60060",
+      "R-03_Herbicide_2015_Environmental_Impact-T016-c4bc035e11"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A7.L4",
+     "text": "The paper reports these atrazine sensitivity results.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "if the leaching risk of atrazine (a restricted use pesticide due to leaching potential) were reduced from medium (L = 3) to low (L = 1) in the EIQ formula, the EIQ value would change by less than 3% (from 22.8 to 22.2)."
+    }
+   ],
+   "test_ids": [
+    "T012",
+    "T013",
+    "T014",
+    "T015",
+    "T016",
+    "T017",
+    "T020"
+   ]
+  },
+  {
+   "claim_id": 8,
+   "verdict": "Verified",
+   "verification_scope": "raw_reproduction",
+   "rationale": "The 116-herbicide count and the category counts 24, 60, 28, and 4 were recomputed and matched. The printed P values 1, 3, 2.1, and 1.9 were not separately checked as values, but the counts in those categories matched.",
+   "assertions": [
+    {
+     "assertion_id": "A8.1",
+     "text": "T018 (Count of herbicides in the Senseman dataset with maximum use rate below 20 kg/ha.) recomputed 116, which matches the printed '116'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T018-e9dc2deb9f",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.2",
+     "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 24, which matches the printed '24'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.3",
+     "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 60, which matches the printed '60'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.4",
+     "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 28, which matches the printed '28'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.5",
+     "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 4, which matches the printed '4'.",
+     "evidence_ids": [
+      "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+     ],
+     "evidence_role": "computed_receipt",
+     "quote": null
+    },
+    {
+     "assertion_id": "A8.L3",
+     "text": "The paper reports 116 herbicides, with 24 at P=1, 60 at P=3, 28 at P=2.1, and 4 at P=1.9.",
+     "evidence_ids": [
+      "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+     ],
+     "evidence_role": "direct_measurement",
+     "quote": "the 116 herbicides, 24 had a value of 1 for P, and 60 had a value of 3 for P, indicating PRE and POST herbicides, respectively. However, 28 herbicides had a value of 2.1 for P."
+    }
+   ],
+   "test_ids": [
+    "T018",
+    "T019"
+   ]
+  }
+ ],
+ "data_and_code_check": {
+  "verified": [
+   {
+    "assertion_id": "D1",
+    "text": "T001 (Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 0.9606, which is within the printed bound '>0.96'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T001-9a5e3384b0",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D2",
+    "text": "T001 (Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 0.9606, which matches the printed '0.96'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T001-9a5e3384b0",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D3",
+    "text": "T003 (p-value of the Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 5.66e-16, which is within the printed bound '<0.001'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T003-2648711431",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D4",
+    "text": "T003 (p-value of the Spearman rank correlation between UseRate and FieldEIQ in the Beckie dataset.) recomputed 5.66e-16, which is within the printed bound '<0.001'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T003-2648711431",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D5",
+    "text": "T004 recomputed 0.1414, which does not reproduce the printed '0.17'; the alternative T8004 reproduces it.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T004-f04e6716b2",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9",
+     "R-03_Herbicide_2015_Environmental_Impact-T8004-fa27823c52"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D6",
+    "text": "T005 recomputed 0.1299, which does not reproduce the printed '0.061'; the alternative T8005 reproduces it.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T005-8e8270ba0c",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9",
+     "R-03_Herbicide_2015_Environmental_Impact-T8005-ad15a18cf7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D7",
+    "text": "T006 (Spearman rank correlation between EIQvalue and FieldEIQ in the Beckie dataset.) recomputed 0.4181, which matches the printed '0.42'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T006-7f41fc5423",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D8",
+    "text": "T007 (p-value of the Spearman rank correlation between EIQvalue and FieldEIQ in the Beckie dataset.) recomputed 0.02683, which matches the printed '0.027'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T007-c4b2bd268a",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D9",
+    "text": "T008 (Sum of the explained-variance proportions for leaching potential (0.001) and surface loss potential ([masked]) from Table 1.) recomputed 0.007 (0.7%), which is within the printed bound '1%'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T008-585d2f64fd",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D10",
+    "text": "T009 (R-squared of the linear regression of EIQ_total on P in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 0.264, which matches the printed '26'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T009-cf685b2617",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D11",
+    "text": "T020 (Percent decrease in atrazine EIQ when leaching potential is set to low (from 22.8 to 22.2).) recomputed 2.632, which is within the printed bound '3%'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T020-280ee1eb4e",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D12",
+    "text": "T012 (Recompute the atrazine EIQ from the EIQ formula using the parameter values in the simulation code (dt=1, ca=1, sy=1, f=3, l=3, r=3, d=1, s=5, z=1, b=1.57, p=3).) recomputed 22.85, which matches the printed '22.8'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T012-317dbf333c",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D13",
+    "text": "T013 (Recompute the atrazine EIQ with leaching potential set to low (l=1) using the EIQ formula and the code's parameter values.) recomputed 22.18, which matches the printed '22.2'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T013-9d97153377",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D14",
+    "text": "T017 (Percent decrease in atrazine EIQ when surface loss potential is set to low (from 22.8 to 20.8).) recomputed 8.772, which matches the printed '9%'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T017-cd64d60060",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D15",
+    "text": "T014 (Recompute the atrazine EIQ with surface loss potential set to low (r=1) using the EIQ formula and the code's parameter values.) recomputed 20.85, which matches the printed '20.8'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T014-9974f1c470",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D16",
+    "text": "T016 (Percent decrease in atrazine EIQ when plant surface half-life is set to PRE (from 22.8 to 13.6).) recomputed 40.35, which matches the printed '40%'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T016-c4bc035e11",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D17",
+    "text": "T015 (Recompute the atrazine EIQ with plant surface half-life set to PRE (p=1) using the EIQ formula and the code's parameter values.) recomputed 13.62, which matches the printed '13.6'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T015-c57534c957",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D18",
+    "text": "T018 (Count of herbicides in the Senseman dataset with maximum use rate below 20 kg/ha.) recomputed 116, which matches the printed '116'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T018-e9dc2deb9f",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D19",
+    "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 24, which matches the printed '24'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D20",
+    "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 60, which matches the printed '60'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D21",
+    "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 28, which matches the printed '28'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D22",
+    "text": "T019 (Counts of herbicides in each plant surface half-life (P) category in the Senseman dataset after excluding maximum use rates of 20 kg/ha or more.) recomputed 4, which matches the printed '4'.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T019-1cdb14aa53",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p10"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ],
+  "failed": [],
+  "could_not_be_run": [
+   {
+    "assertion_id": "D23",
+    "text": "Supplied code code/herbicide_analysis.R was not executed because Docker isolation is unavailable; it was indexed for line-level citation only.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-CODE001",
+     "03_Herbicide_2015_Environmental_Impact:code/herbicide_analysis.R"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "D24",
+    "text": "Supplied code code/simulation_sensitivity.R was not executed because Docker isolation is unavailable; it was indexed for line-level citation only.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-CODE002",
+     "03_Herbicide_2015_Environmental_Impact:code/simulation_sensitivity.R"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   }
+  ]
+ },
+ "reporting_gaps": {
+  "documented_problems": [
+   {
+    "assertion_id": "P8",
+    "text": "Estimator sensitivity, claim 2: T004 recomputed 0.1414, which does not reproduce the printed '0.17'; the alternative T8004 reproduces it.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T004-f04e6716b2",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9",
+     "R-03_Herbicide_2015_Environmental_Impact-T8004-fa27823c52"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P9",
+    "text": "Estimator sensitivity, claim 2: T005 recomputed 0.1299, which does not reproduce the printed '0.061'; the alternative T8005 reproduces it.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T005-8e8270ba0c",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p9",
+     "R-03_Herbicide_2015_Environmental_Impact-T8005-ad15a18cf7"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": null
+   },
+   {
+    "assertion_id": "P.L2",
+    "text": "The supplied senseman.csv contains 155 records, whereas the analyzed Senseman dataset is described as 116 herbicides after excluding maximum use rates of 20 kg/ha or more.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T8018-1eb0892990",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p5"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": "116 herbicides had maximum use rates less than 20 kg/ha listed by Senseman et al. [13]; this group of 116 herbicides will be referred to as the Senseman data set (S1 Dataset)."
+   }
+  ],
+  "missing_information": [
+   {
+    "assertion_id": "M1",
+    "text": "Claim 3 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p1",
+     "R-03_Herbicide_2015_Environmental_Impact-T008-585d2f64fd"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M2",
+    "text": "Claim 5 could only be inspected, not recomputed from the supplied files.",
+    "evidence_ids": [
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p7"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M3",
+    "text": "Claim 6 cannot be tested with the supplied files: The medians are Monte Carlo simulation results from 100,000 random draws; no random seed or simulated dataset is supplied, so they cannot be reproduced from the supplied data.",
+    "evidence_ids": [
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p7"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M4",
+    "text": "Claim 7 could be checked only against printed or summary-level values; the observation-level data needed to reproduce it fully are not among the supplied files.",
+    "evidence_ids": [
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p11",
+     "R-03_Herbicide_2015_Environmental_Impact-T020-280ee1eb4e",
+     "R-03_Herbicide_2015_Environmental_Impact-T012-317dbf333c"
+    ],
+    "evidence_role": "absence_of_evidence",
+    "quote": null
+   },
+   {
+    "assertion_id": "M.L1",
+    "text": "The supplied senseman.csv does not document which records are excluded to obtain the 116-herbicide Senseman dataset.",
+    "evidence_ids": [
+     "R-03_Herbicide_2015_Environmental_Impact-T8018-1eb0892990",
+     "03_Herbicide_2015_Environmental_Impact:paper.pdf:p5"
+    ],
+    "evidence_role": "computed_receipt",
+    "quote": "116 herbicides had maximum use rates less than 20 kg/ha listed by Senseman et al. [13]; this group of 116 herbicides will be referred to as the Senseman data set (S1 Dataset)."
+   }
+  ]
+ },
+ "questions_for_authors": [
+  "Which Senseman analysis set produced the printed rho = 0.17 and P = 0.061? The values reproduce only when the maximum-use-rate exclusion is omitted, while the methods state that use rates above 20 kg/ha were excluded.",
+  "Can you provide the random seed or simulated dataset used for the Monte Carlo medians and the 28% simulated explained-variance value?",
+  "Can you provide the calculation or code behind the relative-influence scores in Table 1, including the 0.4–13 range and the ranking of risk factors?",
+  "The supplied senseman.csv contains 155 records; please document which records are excluded to obtain the 116-herbicide Senseman dataset and how the P = 2.1 and P = 1.9 values were assigned.",
+  "The atrazine example uses b = 1.57 although the EIQ scoring rules use 1, 3, or 5; please explain the source of this value and its effect on the reported atrazine EIQ values."
+ ],
+ "recommendation": {
+  "decision": "Major revision",
+  "confidence": "High",
+  "justification": "Most quantitative claims reproduce, but the simulation-based results are not reproducible and the Senseman correlations depend on an unstated analysis set; the manuscript needs clarification and additional reporting before acceptance."
+ },
+ "degraded": false
+}

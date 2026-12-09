@@ -113,7 +113,8 @@ def finish(pid: str, store: EvidenceStore, compiled: CompiledPaper, execution: P
         dossier, report = firewall_dossier(assembled.dossier, ctx, llm, trusted=assembled.trusted,
                                            fallback_summary=assembled.fallback_summary,
                                            fallback_rationale=assembled.fallback_rationale,
-                                           fallback_justification=assembled.fallback_justification)
+                                           fallback_justification=assembled.fallback_justification,
+                                           quoted=assembled.quoted)
     path = "deterministic" if dossier.degraded else "full"
     return PaperOutcome(pid, dossier, path, errors, notes, report.to_json(), execution, _stats(compiled, execution))
 

@@ -1,5 +1,11 @@
 # Citation audit: do the dossiers cite the right evidence?
 
+> **Pre-fix audit, December 9, 2026, at 03:20 AST.** The 79 of 115 result below measures dossiers
+> from the snapshot used to diagnose B1–B12. Later regression coverage is in the
+> [citation audit tests](../tests/unit/test_audit_fixes.py), [compiler tests](../tests/unit/test_compiler_repairs.py),
+> and [masked re-check tests](../tests/unit/test_recheck.py). These tests check individual fixes. The
+> 115-assertion semantic audit has yet to be repeated on the final snapshot.
+
 Independent manual audit, 2026-12-09. Scope: Traceability (25 of 100 points; a fabricated citation scores
 zero for that claim). The system's own citation firewall checks its output, so its own "passed" counts are not
 independent evidence. This audit checks the dossiers against the original files, read directly.

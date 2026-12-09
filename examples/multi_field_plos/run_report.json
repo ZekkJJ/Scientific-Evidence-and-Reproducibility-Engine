@@ -1,0 +1,946 @@
+{
+  "started_at": "2026-12-09T09:36:22-0400",
+  "wall_seconds": 387.9,
+  "per_paper": {
+    "papers": 5,
+    "wall_seconds_per_paper": 77.58,
+    "mean_paper_seconds": 288.95,
+    "max_paper_seconds": 357.89,
+    "estimated_usd_per_paper": 0.063157,
+    "max_paper_usd": 0.07134
+  },
+  "stage_seconds": {
+    "ingest": 1.04,
+    "collection": 26.96
+  },
+  "models": {
+    "main": {
+      "provider": "neuralwatt",
+      "model": "deepseek-v4.1-flash",
+      "base_url": "https://api.neuralwatt.com/v1"
+    },
+    "vision": {
+      "provider": "neuralwatt",
+      "model": "deepseek-v4.1-flash",
+      "base_url": "https://api.neuralwatt.com/v1"
+    }
+  },
+  "llm_usage": {
+    "deepseek-v4.1-flash": {
+      "role": "main",
+      "calls": 46,
+      "failed_calls": 1,
+      "prompt_tokens": 553585,
+      "completion_tokens": 387910,
+      "seconds": 1461.31,
+      "by_purpose": {
+        "compile": 5,
+        "coverage": 5,
+        "adjudicate": 7,
+        "link": 11,
+        "vision": 11,
+        "coverage repair": 2,
+        "repair": 2,
+        "recheck": 2,
+        "collection": 1
+      },
+      "usd": 0.315784,
+      "price_per_mtok": {
+        "input": 0.15,
+        "output": 0.6
+      }
+    }
+  },
+  "tokens": {
+    "prompt": 553585,
+    "completion": 387910
+  },
+  "estimated_usd": 0.315784,
+  "cost_note": null,
+  "papers": {
+    "01_Wollner_2026_Brainstorming": {
+      "stage_seconds": {
+        "vision": 0.0,
+        "compile": 143.31,
+        "execute": 0.53,
+        "recheck": 8.4,
+        "adjudicate": 87.39,
+        "link": 65.99
+      },
+      "seconds": 305.62,
+      "llm_calls": 10,
+      "prompt_tokens": 159088,
+      "completion_tokens": 79128,
+      "estimated_usd": 0.07134,
+      "calls": [
+        {
+          "purpose": "compile",
+          "prompt_tokens": 21201,
+          "completion_tokens": 25564,
+          "seconds": 106.24,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "repair",
+          "prompt_tokens": 23088,
+          "completion_tokens": 1406,
+          "seconds": 5.71,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "coverage",
+          "prompt_tokens": 23097,
+          "completion_tokens": 7018,
+          "seconds": 26.05,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "coverage repair",
+          "prompt_tokens": 22890,
+          "completion_tokens": 1166,
+          "seconds": 4.07,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "recheck",
+          "prompt_tokens": 16281,
+          "completion_tokens": 2475,
+          "seconds": 8.23,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "adjudicate",
+          "prompt_tokens": 17113,
+          "completion_tokens": 9565,
+          "seconds": 36.0,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "adjudicate:retry",
+          "prompt_tokens": 17406,
+          "completion_tokens": 14361,
+          "seconds": 51.09,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:01_Wollner_2026_Brainstorming:entailment",
+          "prompt_tokens": 13362,
+          "completion_tokens": 14044,
+          "seconds": 52.16,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:01_Wollner_2026_Brainstorming:repair",
+          "prompt_tokens": 3861,
+          "completion_tokens": 3387,
+          "seconds": 12.18,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:01_Wollner_2026_Brainstorming:recheck:entailment",
+          "prompt_tokens": 789,
+          "completion_tokens": 142,
+          "seconds": 1.1,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    "02_Bratton_2015_Microscope_Focal_Shift": {
+      "stage_seconds": {
+        "vision": 0.0,
+        "compile": 148.89,
+        "execute": 0.16,
+        "recheck": 0.0,
+        "adjudicate": 78.1,
+        "link": 45.08
+      },
+      "seconds": 272.22,
+      "llm_calls": 5,
+      "prompt_tokens": 77328,
+      "completion_tokens": 67988,
+      "estimated_usd": 0.052392,
+      "calls": [
+        {
+          "purpose": "compile",
+          "prompt_tokens": 19077,
+          "completion_tokens": 27152,
+          "seconds": 113.48,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "coverage",
+          "prompt_tokens": 20088,
+          "completion_tokens": 6717,
+          "seconds": 26.42,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "coverage repair",
+          "prompt_tokens": 20118,
+          "completion_tokens": 1727,
+          "seconds": 8.2,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "adjudicate",
+          "prompt_tokens": 7620,
+          "completion_tokens": 21473,
+          "seconds": 77.98,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:02_Bratton_2015_Microscope_Focal_Shift:entailment",
+          "prompt_tokens": 10425,
+          "completion_tokens": 10919,
+          "seconds": 44.84,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    "03_Herbicide_2015_Environmental_Impact": {
+      "stage_seconds": {
+        "vision": 0.0,
+        "compile": 151.19,
+        "execute": 0.14,
+        "recheck": 0.0,
+        "adjudicate": 72.16,
+        "link": 59.12
+      },
+      "seconds": 282.61,
+      "llm_calls": 6,
+      "prompt_tokens": 103564,
+      "completion_tokens": 72555,
+      "estimated_usd": 0.059068,
+      "calls": [
+        {
+          "purpose": "compile",
+          "prompt_tokens": 20889,
+          "completion_tokens": 31694,
+          "seconds": 119.82,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "repair",
+          "prompt_tokens": 22303,
+          "completion_tokens": 2730,
+          "seconds": 10.46,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "coverage",
+          "prompt_tokens": 22246,
+          "completion_tokens": 3731,
+          "seconds": 19.79,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "adjudicate",
+          "prompt_tokens": 13236,
+          "completion_tokens": 19932,
+          "seconds": 71.99,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:03_Herbicide_2015_Environmental_Impact:entailment",
+          "prompt_tokens": 11231,
+          "completion_tokens": 8131,
+          "seconds": 34.62,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:03_Herbicide_2015_Environmental_Impact:repair",
+          "prompt_tokens": 13659,
+          "completion_tokens": 6337,
+          "seconds": 23.99,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    "05_Iwasaki_2022_Hurdles": {
+      "stage_seconds": {
+        "vision": 0.0,
+        "compile": 165.05,
+        "execute": 0.13,
+        "recheck": 2.0,
+        "adjudicate": 125.08,
+        "link": 65.62
+      },
+      "seconds": 357.89,
+      "llm_calls": 8,
+      "prompt_tokens": 87486,
+      "completion_tokens": 93930,
+      "estimated_usd": 0.069481,
+      "calls": [
+        {
+          "purpose": "compile",
+          "prompt_tokens": 16022,
+          "completion_tokens": 29048,
+          "seconds": 104.01,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "coverage",
+          "prompt_tokens": 18093,
+          "completion_tokens": 18215,
+          "seconds": 59.78,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "recheck",
+          "prompt_tokens": 7849,
+          "completion_tokens": 189,
+          "seconds": 1.97,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "adjudicate",
+          "prompt_tokens": 13418,
+          "completion_tokens": 21283,
+          "seconds": 83.39,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "adjudicate:retry",
+          "prompt_tokens": 13705,
+          "completion_tokens": 8244,
+          "seconds": 41.41,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:05_Iwasaki_2022_Hurdles:entailment",
+          "prompt_tokens": 13761,
+          "completion_tokens": 13090,
+          "seconds": 50.53,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:05_Iwasaki_2022_Hurdles:repair",
+          "prompt_tokens": 4233,
+          "completion_tokens": 3740,
+          "seconds": 13.64,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:05_Iwasaki_2022_Hurdles:recheck:entailment",
+          "prompt_tokens": 405,
+          "completion_tokens": 121,
+          "seconds": 0.88,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    "04_Saito_2026_Discount_Curves": {
+      "stage_seconds": {
+        "vision": 129.49,
+        "compile": 55.15,
+        "execute": 0.09,
+        "recheck": 0.0,
+        "adjudicate": 29.18,
+        "link": 12.53
+      },
+      "seconds": 226.43,
+      "llm_calls": 15,
+      "prompt_tokens": 104523,
+      "completion_tokens": 67834,
+      "estimated_usd": 0.056379,
+      "calls": [
+        {
+          "purpose": "compile",
+          "prompt_tokens": 36144,
+          "completion_tokens": 16301,
+          "seconds": 52.91,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "coverage",
+          "prompt_tokens": 37057,
+          "completion_tokens": 279,
+          "seconds": 2.18,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "adjudicate",
+          "prompt_tokens": 9947,
+          "completion_tokens": 8055,
+          "seconds": 29.06,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:04_Saito_2026_Discount_Curves:entailment",
+          "prompt_tokens": 9513,
+          "completion_tokens": 3100,
+          "seconds": 12.21,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision",
+          "prompt_tokens": 1092,
+          "completion_tokens": 3584,
+          "seconds": 10.83,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision",
+          "prompt_tokens": 1092,
+          "completion_tokens": 6705,
+          "seconds": 19.56,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision",
+          "prompt_tokens": 1092,
+          "completion_tokens": 3904,
+          "seconds": 13.66,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision",
+          "prompt_tokens": 1092,
+          "completion_tokens": 4116,
+          "seconds": 13.77,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision",
+          "prompt_tokens": 1092,
+          "completion_tokens": 16000,
+          "seconds": 47.83,
+          "ok": false,
+          "error": "empty reply: finish_reason=length"
+        },
+        {
+          "purpose": "vision:no-reasoning",
+          "prompt_tokens": 1067,
+          "completion_tokens": 1239,
+          "seconds": 4.52,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision:no-reasoning",
+          "prompt_tokens": 1067,
+          "completion_tokens": 739,
+          "seconds": 3.22,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision:no-reasoning",
+          "prompt_tokens": 1067,
+          "completion_tokens": 706,
+          "seconds": 3.19,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision:no-reasoning",
+          "prompt_tokens": 1067,
+          "completion_tokens": 902,
+          "seconds": 3.44,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision:no-reasoning",
+          "prompt_tokens": 1067,
+          "completion_tokens": 947,
+          "seconds": 3.5,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "vision:no-reasoning",
+          "prompt_tokens": 1067,
+          "completion_tokens": 1257,
+          "seconds": 4.59,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    "_collection": {
+      "stage_seconds": {},
+      "seconds": 0,
+      "llm_calls": 2,
+      "prompt_tokens": 21596,
+      "completion_tokens": 6475,
+      "estimated_usd": 0.007124,
+      "calls": [
+        {
+          "purpose": "collection",
+          "prompt_tokens": 18442,
+          "completion_tokens": 4081,
+          "seconds": 15.43,
+          "ok": true,
+          "error": null
+        },
+        {
+          "purpose": "link:collection:entailment",
+          "prompt_tokens": 3154,
+          "completion_tokens": 2394,
+          "seconds": 11.38,
+          "ok": true,
+          "error": null
+        }
+      ]
+    }
+  },
+  "environment": {
+    "python": "3.12.13",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "input_dir": "multi_field_plos",
+  "papers_reviewed": [
+    "01_Wollner_2026_Brainstorming",
+    "02_Bratton_2015_Microscope_Focal_Shift",
+    "03_Herbicide_2015_Environmental_Impact",
+    "04_Saito_2026_Discount_Curves",
+    "05_Iwasaki_2022_Hurdles"
+  ],
+  "paper_filter": null,
+  "workers": 5,
+  "llm_enabled": true,
+  "dossier_paths": {
+    "01_Wollner_2026_Brainstorming": "full",
+    "02_Bratton_2015_Microscope_Focal_Shift": "full",
+    "03_Herbicide_2015_Environmental_Impact": "full",
+    "04_Saito_2026_Discount_Curves": "full",
+    "05_Iwasaki_2022_Hurdles": "full"
+  },
+  "paper_errors": {},
+  "paper_notes": {
+    "01_Wollner_2026_Brainstorming": [
+      "re-check T001: method_correct",
+      "re-check T101: revise_sir -> T9101",
+      "re-check T102: revise_sir -> T9102",
+      "re-check T104: revise_sir -> T9104",
+      "re-check T106: revise_sir -> T9106",
+      "re-check T007: method_correct",
+      "re-check T009: method_correct",
+      "re-check T005: revise_sir -> T9005"
+    ],
+    "04_Saito_2026_Discount_Curves": [
+      "vision transcribed 10 image-only page(s)"
+    ],
+    "05_Iwasaki_2022_Hurdles": [
+      "re-check T018: method_correct"
+    ]
+  },
+  "paper_stats": {
+    "01_Wollner_2026_Brainstorming": {
+      "claims": 8,
+      "tests_accepted": 30,
+      "tests_rejected": 0,
+      "reported_values": 54,
+      "dropped_values": 0,
+      "errata": 0,
+      "concerns": 8,
+      "comparisons": {
+        "exact_match": 14,
+        "mismatch": 20,
+        "unassessable": 2,
+        "tolerance_match": 1
+      },
+      "receipts_not_ok": 0,
+      "compiler_warnings": [
+        "test T019: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "test T020: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "test T101: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "test T102: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "test T103: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "test T104: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "test T105: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "test T106: category label {'mixed-anonymity': 'mixed-anonymous'} taken as the data's own spelling",
+        "coverage: 19 unchecked printed values, 10 new tests accepted, 11 values newly bound"
+      ]
+    },
+    "02_Bratton_2015_Microscope_Focal_Shift": {
+      "claims": 8,
+      "tests_accepted": 8,
+      "tests_rejected": 0,
+      "reported_values": 27,
+      "dropped_values": 0,
+      "errata": 0,
+      "concerns": 7,
+      "comparisons": {
+        "exact_match": 8,
+        "tolerance_match": 2,
+        "unassessable": 2
+      },
+      "receipts_not_ok": 1,
+      "compiler_warnings": [
+        "coverage: 9 unchecked printed values, 1 new tests accepted, 1 values newly bound"
+      ]
+    },
+    "03_Herbicide_2015_Environmental_Impact": {
+      "claims": 8,
+      "tests_accepted": 20,
+      "tests_rejected": 0,
+      "reported_values": 31,
+      "dropped_values": 0,
+      "errata": 0,
+      "concerns": 8,
+      "comparisons": {
+        "exact_match": 20,
+        "compatible_under_assumption": 2
+      },
+      "receipts_not_ok": 0,
+      "compiler_warnings": [
+        "coverage: 7 unchecked printed values, 0 new tests accepted, 0 values newly bound"
+      ]
+    },
+    "04_Saito_2026_Discount_Curves": {
+      "claims": 7,
+      "tests_accepted": 18,
+      "tests_rejected": 0,
+      "reported_values": 19,
+      "dropped_values": 0,
+      "errata": 0,
+      "concerns": 5,
+      "comparisons": {
+        "exact_match": 18,
+        "tolerance_match": 1
+      },
+      "receipts_not_ok": 0,
+      "compiler_warnings": [
+        "test T004 returns one number but was bound to 2 different printed values ('3.7%', '3.71%'); unbound for the coverage round",
+        "coverage: 2 unchecked printed values, 0 new tests accepted, 2 values newly bound"
+      ]
+    },
+    "05_Iwasaki_2022_Hurdles": {
+      "claims": 7,
+      "tests_accepted": 34,
+      "tests_rejected": 0,
+      "reported_values": 39,
+      "dropped_values": 0,
+      "errata": 0,
+      "concerns": 8,
+      "comparisons": {
+        "exact_match": 29,
+        "unassessable": 1,
+        "mismatch": 1,
+        "tolerance_match": 1
+      },
+      "receipts_not_ok": 0,
+      "compiler_warnings": [
+        "coverage: 23 unchecked printed values, 16 new tests accepted, 16 values newly bound"
+      ]
+    }
+  },
+  "firewall": {
+    "01_Wollner_2026_Brainstorming": {
+      "checked": 134,
+      "deterministic_failures": {
+        "P.L1": [
+          "numbers not found in the cited evidence: 215"
+        ]
+      },
+      "semantic_failures": {
+        "A1.L3": "The three cited receipts document the p-value mismatches (0.4158 vs 0.660, 0.7667 vs 0.842, 0.03101 vs 0.115), but the cited evidence contains no receipt for the fourth contrast, so the added claim that it 'could not be recomputed faithfully' is not supported by the evidence given.",
+        "P1": "The cited excerpt confirms the second sample had 12 participants, but it does not state that the sample was entered as a separate sample fixed effect in all regressions; that part of the assertion is not in the cited evidence.",
+        "P.L4": "The cited excerpt establishes that the quantity analysis is at the participant level (n=215), but it does not state that the novelty and user-value analyses are at the idea level, so the 'different units of analysis' conclusion is not supported by the cited evidence."
+      },
+      "semantic_status": "ok",
+      "repaired": [
+        "P.L4"
+      ],
+      "stripped": {
+        "A1.L3": [
+          "not supported by the cited evidence: The three cited receipts document the p-value mismatches (0.4158 vs 0.660, 0.7667 vs 0.842, 0.03101 vs 0.115), but the cited evidence contains no receipt for the fourth contrast, so the added claim th"
+        ],
+        "P1": [
+          "not supported by the cited evidence: The cited excerpt confirms the second sample had 12 participants, but it does not state that the sample was entered as a separate sample fixed effect in all regressions; that part of the assertion is "
+        ],
+        "P.L1": [
+          "numbers not found in the cited evidence: 215"
+        ]
+      },
+      "replaced": [],
+      "downgraded": [],
+      "notes": []
+    },
+    "02_Bratton_2015_Microscope_Focal_Shift": {
+      "checked": 63,
+      "deterministic_failures": {
+        "claim:5": [
+          "numbers not found in the cited evidence: 0.0065, 0.011"
+        ]
+      },
+      "semantic_failures": {
+        "P1": "The excerpt describes the active-contour/stretched-circle method and values, but does not establish that no analysis code is supplied or that the results cannot be reproduced from outline coordinates.",
+        "P2": "The excerpt confirms the figure caption says dashed lines are the 95% C.I., but it does not show the text reporting ±0.02, so the claimed ambiguity is not established by the cited evidence.",
+        "claim:2": "The excerpt reports αmultiBead = 0.57 but does not include the ±0.02 uncertainty asserted in the claim.",
+        "summary": "The cited excerpts support the methods and several focal-shift values, but they do not include the table comparison, bead-position width results, or the numerical-aperture trend stated in the summary."
+      },
+      "semantic_status": "ok",
+      "repaired": [],
+      "stripped": {
+        "P1": [
+          "not supported by the cited evidence: The excerpt describes the active-contour/stretched-circle method and values, but does not establish that no analysis code is supplied or that the results cannot be reproduced from outline coordinates."
+        ],
+        "P2": [
+          "not supported by the cited evidence: The excerpt confirms the figure caption says dashed lines are the 95% C.I., but it does not show the text reporting ±0.02, so the claimed ambiguity is not established by the cited evidence."
+        ]
+      },
+      "replaced": [
+        "summary",
+        "claim:2",
+        "claim:5"
+      ],
+      "downgraded": [],
+      "notes": []
+    },
+    "03_Herbicide_2015_Environmental_Impact": {
+      "checked": 94,
+      "deterministic_failures": {
+        "A1.L1": [
+          "numbers not found in the cited evidence: 16"
+        ],
+        "A1.L2": [
+          "numbers not found in the cited evidence: 0.96"
+        ],
+        "A2.L3": [
+          "numbers not found in the cited evidence: 20"
+        ],
+        "A4.L1": [
+          "numbers not found in the cited evidence: 20"
+        ],
+        "A4.L3": [
+          "numbers not found in the cited evidence: 28"
+        ],
+        "A8.L1": [
+          "numbers not found in the cited evidence: 20"
+        ],
+        "A8.L2": [
+          "numbers not found in the cited evidence: 2.1, 1.9"
+        ],
+        "P.L1": [
+          "numbers not found in the cited evidence: 28"
+        ],
+        "M.L2": [
+          "numbers not found in the cited evidence: 28"
+        ]
+      },
+      "semantic_failures": {
+        "A2.L2": "The receipts give 0.1722 and 0.06105 from senseman.csv but do not state that the maximum-use-rate exclusion was omitted or that this is the only way to reproduce the printed values.",
+        "P1": "The evidence documents imputed/unclear P values and P's 26% influence, but does not state that the imputation may bias the variance explained.",
+        "P2": "The evidence states independent draws despite likely correlation, but does not state that this may distort relative influence or explained-variance estimates.",
+        "P3": "The evidence gives a herbicide-specific conclusion; it does not support that the conclusion is broader or that no external risk benchmark was evaluated.",
+        "P4": "The evidence only says Field EIQ may largely reflect use rate; it does not define Field EIQ as EIQ times use rate or state that the correlation is built into the metric.",
+        "P5": "The code shows b=1.57, but the evidence does not include the scoring rule or any explanation of an inconsistency or its effect on atrazine EIQ.",
+        "P6": "The evidence reports the medians and 100,000 draws but does not state whether a random seed or simulated dataset was supplied.",
+        "P7": "The evidence reports <1% for leaching/runoff but does not say these estimates come only from the independent-draw simulation or lack validation against actual data."
+      },
+      "semantic_status": "ok",
+      "repaired": [],
+      "stripped": {
+        "A1.L1": [
+          "numbers not found in the cited evidence: 16"
+        ],
+        "A1.L2": [
+          "numbers not found in the cited evidence: 0.96"
+        ],
+        "A2.L2": [
+          "not supported by the cited evidence: The receipts give 0.1722 and 0.06105 from senseman.csv but do not state that the maximum-use-rate exclusion was omitted or that this is the only way to reproduce the printed values."
+        ],
+        "A2.L3": [
+          "numbers not found in the cited evidence: 20"
+        ],
+        "A4.L1": [
+          "numbers not found in the cited evidence: 20"
+        ],
+        "A4.L3": [
+          "numbers not found in the cited evidence: 28"
+        ],
+        "A8.L1": [
+          "numbers not found in the cited evidence: 20"
+        ],
+        "A8.L2": [
+          "numbers not found in the cited evidence: 2.1, 1.9"
+        ],
+        "P1": [
+          "not supported by the cited evidence: The evidence documents imputed/unclear P values and P's 26% influence, but does not state that the imputation may bias the variance explained."
+        ],
+        "P2": [
+          "not supported by the cited evidence: The evidence states independent draws despite likely correlation, but does not state that this may distort relative influence or explained-variance estimates."
+        ],
+        "P3": [
+          "not supported by the cited evidence: The evidence gives a herbicide-specific conclusion; it does not support that the conclusion is broader or that no external risk benchmark was evaluated."
+        ],
+        "P4": [
+          "not supported by the cited evidence: The evidence only says Field EIQ may largely reflect use rate; it does not define Field EIQ as EIQ times use rate or state that the correlation is built into the metric."
+        ],
+        "P5": [
+          "not supported by the cited evidence: The code shows b=1.57, but the evidence does not include the scoring rule or any explanation of an inconsistency or its effect on atrazine EIQ."
+        ],
+        "P6": [
+          "not supported by the cited evidence: The evidence reports the medians and 100,000 draws but does not state whether a random seed or simulated dataset was supplied."
+        ],
+        "P7": [
+          "not supported by the cited evidence: The evidence reports <1% for leaching/runoff but does not say these estimates come only from the independent-draw simulation or lack validation against actual data."
+        ],
+        "P.L1": [
+          "numbers not found in the cited evidence: 28"
+        ],
+        "M.L2": [
+          "numbers not found in the cited evidence: 28"
+        ]
+      },
+      "replaced": [],
+      "downgraded": [],
+      "notes": []
+    },
+    "04_Saito_2026_Discount_Curves": {
+      "checked": 67,
+      "deterministic_failures": {},
+      "semantic_failures": {
+        "P1": "The cited p15 excerpt confirms only the 4.8%/40% schedule; it contains nothing about a p17 pricing section or code using 15% for 70-80 and 40% for 80-100, so the alleged inconsistency is not evidenced.",
+        "P4": "The cited p20 evidence shows 3.71% in Table 3 but does not contain the 3.7% figure from the text/Table 1, so the cross-table inconsistency is not established by the supplied evidence."
+      },
+      "semantic_status": "ok",
+      "repaired": [],
+      "stripped": {
+        "P1": [
+          "not supported by the cited evidence: The cited p15 excerpt confirms only the 4.8%/40% schedule; it contains nothing about a p17 pricing section or code using 15% for 70-80 and 40% for 80-100, so the alleged inconsistency is not evidenced"
+        ],
+        "P4": [
+          "not supported by the cited evidence: The cited p20 evidence shows 3.71% in Table 3 but does not contain the 3.7% figure from the text/Table 1, so the cross-table inconsistency is not established by the supplied evidence."
+        ]
+      },
+      "replaced": [],
+      "downgraded": [],
+      "notes": []
+    },
+    "05_Iwasaki_2022_Hurdles": {
+      "checked": 109,
+      "deterministic_failures": {},
+      "semantic_failures": {
+        "A1.L1": "Receipts cover the present-study R2 and MSE endpoints only; no MAE endpoint receipts are supplied.",
+        "A1.L2": "Receipts cover the Miyashiro R2 and MSE endpoints only; no upper MAE endpoint receipt is supplied.",
+        "A3.L1": "Receipts cover count, mean, SD and minimum, but not the maximum race time (14.47 s).",
+        "P1": "The evidence only quotes the paper's 'adjusted coefficient of determination' description; no code excerpt shows sklearn r2_score or supports the mislabelling conclusion.",
+        "P3": "The excerpt states the N = 81 reaction-time subsample, but does not show that the supplied observations file lacks a reaction-time column.",
+        "P4": "The code excerpt only shows dataset[:, 1:] slicing; there is no observations.csv schema evidence showing eleven columns or that TD10 is absent.",
+        "P6": "The excerpt shows an N = 9 world-50th-ranking test set used to compare generalization to elite hurdlers, but does not establish 'non-elite' or a better-generalization claim.",
+        "P.L2": "The code excerpt only shows slicing after the race-time column; it does not show that this fails to correspond to the ten analysed touchdown times.",
+        "summary": "The cited excerpts support most summary points, but the characteristic R2 trend across hurdles is not present in the cited evidence."
+      },
+      "semantic_status": "ok",
+      "repaired": [
+        "P.L2"
+      ],
+      "stripped": {
+        "A1.L1": [
+          "not supported by the cited evidence: Receipts cover the present-study R2 and MSE endpoints only; no MAE endpoint receipts are supplied."
+        ],
+        "A1.L2": [
+          "not supported by the cited evidence: Receipts cover the Miyashiro R2 and MSE endpoints only; no upper MAE endpoint receipt is supplied."
+        ],
+        "A3.L1": [
+          "not supported by the cited evidence: Receipts cover count, mean, SD and minimum, but not the maximum race time (14.47 s)."
+        ],
+        "P1": [
+          "not supported by the cited evidence: The evidence only quotes the paper's 'adjusted coefficient of determination' description; no code excerpt shows sklearn r2_score or supports the mislabelling conclusion."
+        ],
+        "P3": [
+          "not supported by the cited evidence: The excerpt states the N = 81 reaction-time subsample, but does not show that the supplied observations file lacks a reaction-time column."
+        ],
+        "P4": [
+          "not supported by the cited evidence: The code excerpt only shows dataset[:, 1:] slicing; there is no observations.csv schema evidence showing eleven columns or that TD10 is absent."
+        ],
+        "P6": [
+          "not supported by the cited evidence: The excerpt shows an N = 9 world-50th-ranking test set used to compare generalization to elite hurdlers, but does not establish 'non-elite' or a better-generalization claim."
+        ]
+      },
+      "replaced": [
+        "summary"
+      ],
+      "downgraded": [],
+      "notes": []
+    }
+  },
+  "collection": {
+    "errors": [],
+    "path": "llm",
+    "signals": [
+      {
+        "kind": "named_cohort",
+        "key": "csv",
+        "papers": [
+          "02_Bratton_2015_Microscope_Focal_Shift",
+          "03_Herbicide_2015_Environmental_Impact"
+        ]
+      }
+    ],
+    "firewall": {
+      "checked": 9,
+      "deterministic_failures": {
+        "FE5": [
+          "the quote does not occur in any cited anchor"
+        ],
+        "FE7": [
+          "numbers not found in the cited evidence: 20000"
+        ]
+      },
+      "semantic_failures": {
+        "SD1": "The cited excerpts are unrelated paper text and do not mention a shared-data signal, pairing of these two samples, or a cohort keyed 'csv'."
+      },
+      "semantic_status": "ok",
+      "repaired": [],
+      "stripped": {
+        "SD1": [
+          "not supported by the cited evidence: The cited excerpts are unrelated paper text and do not mention a shared-data signal, pairing of these two samples, or a cohort keyed 'csv'."
+        ],
+        "FE5": [
+          "the quote does not occur in any cited anchor"
+        ],
+        "FE7": [
+          "numbers not found in the cited evidence: 20000"
+        ]
+      },
+      "replaced": [],
+      "downgraded": [],
+      "notes": []
+    }
+  },
+  "missing_outputs": [],
+  "errors": [],
+  "stragglers": false
+}
