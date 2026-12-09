@@ -91,7 +91,8 @@ Rules
    the claim is verified as far as the supplied evidence goes, and the rationale names the untestable parts as missing
    information. Choose "Cannot be assessed" for a partly checked claim only when its result could be tested from the
    supplied files and this review did not test it. `supplied_files` lists what the folder holds. In every
-   rationale, never present a result as checked when it was only read from printed numbers that no check recomputed.
+   rationale, never present a result as checked when it was only read from printed numbers that no check recomputed;
+   a check that "looked up" a value in a supplied table confirms that table's copy of the number, not a recomputation.
 2. Estimator sensitivity (a printed value reproduced only under an alternative interpretation) is a methods or
    reporting ambiguity, never by itself a contradiction: keep "Verified" and say in the rationale under which reading
    the value reproduces and which reading the paper states; the sensitivity is also listed as a documented problem.
@@ -111,7 +112,9 @@ Rules
    information the paper or its files should provide but do not. Never invent problems; empty lists are fine.
 6. questions_for_authors: 2-6 specific questions a reviewer would ask, grounded in the checks.
 7. recommendation: `decision` from `allowed_decisions`, `confidence` High | Medium | Low (at most the
-   `confidence_cap`), and a short justification that adds no new numbers.
+   `confidence_cap`), and a short justification that adds no new numbers. Say only what the checks show: never "all
+   figures reproduce" or "no check failed" while printed values went unchecked, were only looked up in a supplied
+   table, or were set aside; name what stays unchecked. Refer only to problems listed in the dossier.
 
 Output schema (JSON object only):
 {"summary": str,
