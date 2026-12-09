@@ -149,7 +149,7 @@ def test_a_script_can_confirm_a_printed_value_but_never_refute_it(store):
     assert t201.match_status == "unassessable" and CODE_NOTE in t201.notes
 
 
-def test_a_scripts_discrepancy_is_reported_as_an_unconfirmed_problem_not_hidden(store):
+def test_a_scripts_discrepancy_is_reported_in_the_checks_not_as_a_problem_of_the_paper(store):
     from reviewer.adjudication.facts import FactBook, data_and_code_items, documented_problems
     from reviewer.adjudication.uncertainty import assess_claim
 
@@ -164,8 +164,7 @@ def test_a_scripts_discrepancy_is_reported_as_an_unconfirmed_problem_not_hidden(
     assert any("a script the compiler wrote recomputed 60" in r for r in a.reasons)
     book = FactBook(compiled, execution, [])
     problems = [p.text for p in documented_problems(book, [a])]
-    assert any(p.startswith("Unconfirmed discrepancy, claim 2 (found only by a script") and "60" in p and "33%" in p
-               for p in problems), problems
+    assert not any("33%" in p and "60" in p for p in problems), problems  # a script's reading may be the script's fault
     failed = [x.text for x in data_and_code_items(book)["failed"]]
     assert any("script the compiler wrote" in f and "does not count against the claim" in f for f in failed), failed
 

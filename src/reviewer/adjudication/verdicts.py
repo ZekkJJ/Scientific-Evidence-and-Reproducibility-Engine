@@ -108,7 +108,9 @@ Rules
    say that a page or file lacks something, or shows one thing rather than another, because its excerpt does not
    show it.
 4. summary: what the paper claims, at most 120 words, no numbers that are not in the claim quotes.
-5. documented_problems: further problems the evidence shows (beyond `already_included`). missing_information:
+5. documented_problems: further problems the evidence shows (beyond `already_included`), including those your
+   rationales name: a statistic the paper describes as something it is not, a result stated for a sample, group or
+   period it does not cover, two places that print different values for the same quantity. missing_information:
    information the paper or its files should provide but do not. Never invent problems; empty lists are fine.
 6. questions_for_authors: 2-6 specific questions a reviewer would ask, grounded in the checks.
 7. recommendation: `decision` from `allowed_decisions`, `confidence` High | Medium | Low (at most the

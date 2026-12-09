@@ -128,8 +128,10 @@ Rules
    estimator that differs from the one described, numbers that do not add up, a conclusion stronger than its
    test, a subgroup difference claimed without a significant interaction test, many tests with no correction for
    multiple comparisons, repeated or clustered observations analysed as independent, performance measured on the
-   data used to build the model, a count of observations described as a count of subjects, a key result without
-   supplied data or code). Rank them by how much they matter to the main claims. When the problem involves values printed in more than
+   data used to build the model, a count of observations described as a count of subjects, a statistic described
+   as something it is not (an index, odds ratio or relative measure read as a share of subjects or an absolute
+   risk), a predictor measured after the outcome it is used to predict, two tables or sections that print different
+   values for the same quantity, a key result without supplied data or code). Rank them by how much they matter to the main claims. When the problem involves values printed in more than
    one place (two totals that disagree, a count in the text and another in a table, cases and controls), quote
    each further place under `more` as {{"quote", "anchor"}} (at most 2), so that every number in the
    description is in one of the quotes. Before raising a discrepancy, check that the paper does not explain it

@@ -339,9 +339,10 @@ def documented_problems(book: FactBook, assessments: list[ClaimAssessment]) -> l
         caveats = ((ca.assumed, "the paper does not fix how this value is computed, so the test's procedure is an "
                                 "assumption"),
                    (ca.systematic, "these values all differ from the recomputation by one shared factor"),
-                   (ca.outside, "this value is printed beside the claim, not in its statement"),
-                   (ca.scripted, "found only by a script the compiler wrote, which may not follow the paper's exact "
-                                 "procedure"))
+                   (ca.outside, "this value is printed beside the claim, not in its statement"))
+        # a discrepancy found only by a script the compiler wrote stays in the data and code check ("does not count
+        # against the claim") and in the claim's reasons: audits found such scripts often misread the files (a wrong
+        # denominator, a sample the paper excludes), so it is not presented as a problem of the paper
         for pairs, why in caveats:
             for rv, cmp in pairs:
                 a = book.comparison("P", rv, cmp)
