@@ -37,6 +37,7 @@ from reviewer.compiler.validation import (
     mask_prose_leaks,
     reanchor_reported,
     unlink_inputs,
+    printed_percent,
     validate_reported,
 )
 from reviewer.evidence.store import EvidenceStore
@@ -49,6 +50,7 @@ from reviewer.evidence.quotes import locate_fuzzy, locate_quote
 MAX_CLAIMS = 8
 MAX_TESTS = 20  # room for the significance tests beside the descriptive ones
 COVERAGE_TESTS = 16  # extra tests the coverage round may add for printed values no test checks
+CODE_TESTS = 8  # checked scripts the code round may add for values no built-in operator could test
 MAX_ERRATA = 6
 MAX_CONCERNS = 8
 CONCERN_KINDS = ("methods", "results", "data", "code", "reporting")
@@ -183,6 +185,48 @@ rest. Never bind a value to a test that computes something else, and never put t
 test. Skip values the files cannot recompute; an empty reply is fine.
 
 Reply with JSON: {{"tests": [<test objects>], "bindings": [{{"value_id": int, "test_id": str}}]}}"""
+
+
+CODE_PROMPT = """CODE ROUND. The built-in operators could not test these printed values:
+{values}
+
+Their claims (testable=false means the first round found no operator for any of the claim's values):
+{claims}
+
+Accepted tests (do not repeat them):
+{accepted}
+
+Where the supplied data tables hold what a value needs and only the operators fell short (counting per subject or per
+sample from long-format rows, combining or joining tables or sheets, a regression with fixed effects or dummies, a curve
+or geometric fit, cross-validation, a statistic no operator offers), write a test with operation "python_code"
+(test_ids from T201, at most {room} tests). Rules:
+- parameters: {{"code": str, "scale": "raw" | "percent" | "proportion" | "count", "report": short name of the number}}.
+- input_evidence: the anchors of the supplied tables the code reads, in order; method_evidence as for every test.
+- The code receives `tables` (one pandas DataFrame per input_evidence anchor, in order) and `df` (= tables[0]). Columns
+  are named by their header text as the manifest prints it after the column letter ("B: Age" -> df["Age"]); a blank or
+  repeated header is named by its letter (df["B"]). A column whose every non-blank cell is a number is numeric, others
+  hold text (None for blank cells). Modules provided: pd, np, stats (scipy.stats), optimize (scipy.optimize), math.
+- No import statements, no file, network or process access, no names or attributes starting with an underscore, no
+  eval/exec/getattr/query. Assign the one computed number to `result`. At most 120 lines.
+- Compute everything from the tables. Never write a value the paper prints into the code (filters on category labels
+  and thresholds the methods define are fine). Reproduce the paper's own method: the same rows, exclusions, unit of
+  analysis and estimator. When that method cannot be reproduced faithfully from the tables (a mixed model, a random
+  seed, data not supplied), skip the value.
+- Bind each value to the test that computes exactly it. Skip values the tables cannot recompute; an empty reply is fine.
+
+Reply with JSON: {{"tests": [<test objects>], "bindings": [{{"value_id": int, "test_id": str}}]}}"""
+
+CODE_REPAIR_PROMPT = """These python_code tests could not run. Fix each one using its error and the columns the code
+receives (name: type, first values), keeping its test_id and claim_id, or drop it with a reason. Every rule of the code
+round still holds, and a test must never contain the value it recomputes.
+
+Tests and errors:
+{failed}
+
+Columns as the code receives them:
+{columns}
+
+Reply with JSON: {{"tests": [<corrected test objects>], "dropped": [{{"test_id": str, "reason": str}}]}}"""
 
 
 def system_prompt() -> str:
@@ -367,6 +411,103 @@ class Compiler:
                             f"{n_bound} values newly bound")
         return fixed
 
+    def _code_round(self, ctx, out: CompiledPaper, tests: list[SIRTestSpec], reported: list[ReportedValue],
+                    claim_ids: set[int], taken: set[str]) -> list[SIRTestSpec]:
+        """One code round: printed values still bound to no test, of any claim, may get a checked script
+        (operation python_code) when the supplied tables hold what they need. Each accepted script is run once here
+        (its value is not looked at) and the ones that fail get one repair call with their errors. A claim with an
+        accepted script becomes testable. `reported` is updated in place. Best-effort: on failure nothing changes."""
+        ids = {t.test_id for t in tests}
+        open_values = [i for i, rv in enumerate(reported) if rv.test_id not in ids and rv.role == "claimed"
+                       and rv.value is not None]
+        if not open_values or ctx.manifest_block.startswith("(no tabular data"):
+            return []
+        claims = {reported[i].claim_id for i in open_values}
+        listing = json.dumps([{"value_id": i, "claim_id": reported[i].claim_id, "text": reported[i].text,
+                               "anchor": reported[i].anchor, "group": reported[i].group} for i in open_values], indent=1)
+        claim_lines = "\n".join(f"claim {c.claim_id} (testable={str(c.testable).lower()}): {c.statement}"
+                                 + (f" [not testable: {c.not_testable_reason}]" if not c.testable and c.not_testable_reason else "")
+                                 for c in out.claims if c.claim_id in claims)
+        accepted = "\n".join(f"{t.test_id} (claim {t.claim_id}, {t.operation}): {t.description}" for t in tests) or "(none)"
+        try:
+            draft = complete_json(self.llm, system_prompt(), user_prompt(ctx) + "\n\n" + CODE_PROMPT.format(
+                values=listing, claims=claim_lines, accepted=accepted, room=CODE_TESTS), CoverageDraft, purpose="code")
+        except Exception as exc:
+            out.warnings.append(f"code round call failed: {type(exc).__name__}: {str(exc)[:200]}")
+            return []
+        new_raws = [r for r in draft.tests[:CODE_TESTS] if isinstance(r, dict) and r.get("operation") == "python_code"]
+        before = {i: reported[i] for i in open_values}
+        bound: dict[str, list[int]] = {}
+        for b in draft.bindings:
+            if b.value_id not in before or reported[b.value_id] is not before[b.value_id]:
+                continue
+            claim = before[b.value_id].claim_id
+            if any(r.get("test_id") == b.test_id and r.get("claim_id") == claim for r in new_raws):
+                reported[b.value_id] = before[b.value_id].model_copy(update={"test_id": b.test_id})
+                bound.setdefault(b.test_id, []).append(b.value_id)
+        new_raws = [r for r in new_raws if r.get("test_id") in bound]  # a script bound to no printed value checks nothing
+        fixed, bad = self._accept_tests(new_raws, reported, claim_ids, taken, out.warnings)
+        fixed, broken = self._dry_run(fixed, taken)
+        if broken:
+            fixed += self._repair_code(ctx, broken, reported, claim_ids, taken, out.warnings)
+        accepted_ids = {t.test_id for t in fixed}
+        for tid, idx in bound.items():
+            if tid not in accepted_ids:
+                for i in idx:
+                    reported[i] = before[i]
+        for r in bad:
+            out.warnings.append(f"code test {r.test_id} rejected: {r.errors[0][:160] if r.errors else ''}")
+        now_testable = {t.claim_id for t in fixed}
+        out.claims = [c.model_copy(update={"testable": True, "not_testable_reason": None})
+                      if c.claim_id in now_testable and not c.testable else c for c in out.claims]
+        out.warnings.append(f"code round: {len(open_values)} untested printed values, {len(new_raws)} scripts drafted, "
+                            f"{len(fixed)} accepted after a trial run")
+        return fixed
+
+    def _dry_run(self, specs: list[SIRTestSpec], taken: set[str]) -> tuple[list[SIRTestSpec], list[tuple[SIRTestSpec, str]]]:
+        """Run each script once and keep those that produce a number. The number itself is not used here."""
+        from reviewer.execution.executor import execute_spec
+        ok, broken = [], []
+        for spec in specs:
+            receipt = execute_spec(spec, self.store, self.paper_id)
+            if receipt.status == "ok":
+                ok.append(spec)
+            else:
+                taken.discard(spec.test_id)
+                broken.append((spec, (receipt.stderr or receipt.status)[:400]))
+        return ok, broken
+
+    def _repair_code(self, ctx, broken: list[tuple[SIRTestSpec, str]], reported: list[ReportedValue], claim_ids: set[int],
+                     taken: set[str], warnings: list[str]) -> list[SIRTestSpec]:
+        from reviewer.execution.checked_code import frame_for_code
+        from reviewer.execution.tables import load_table
+        failed = json.dumps([{"test": s.model_dump(mode="json"), "error": err} for s, err in broken], indent=1, default=str)
+        lines = []
+        for anchor in dict.fromkeys(a for s, _ in broken for a in s.input_evidence):
+            try:
+                frame = frame_for_code(load_table(self.store, anchor))
+            except Exception:
+                continue
+            cols = "; ".join(f"{c}: {'number' if pd_numeric(frame[c]) else 'text'} {frame[c].dropna().head(3).tolist()}"
+                             for c in list(frame.columns)[:60])
+            lines.append(f"{anchor} ({len(frame)} rows): {cols}")
+        try:
+            repair = complete_json(self.llm, system_prompt(), user_prompt(ctx) + "\n\n" + CODE_REPAIR_PROMPT.format(
+                failed=failed, columns="\n".join(lines) or "(no tables)"), RepairDraft, purpose="code repair")
+        except Exception as exc:
+            warnings.append(f"code repair call failed: {type(exc).__name__}: {str(exc)[:200]}")
+            return []
+        wanted = {s.test_id: s.claim_id for s, _ in broken}
+        raws = [r for r in repair.tests if isinstance(r, dict) and r.get("operation") == "python_code"
+                and wanted.get(r.get("test_id")) == r.get("claim_id")]
+        fixed, bad = self._accept_tests(raws, reported, claim_ids, taken, warnings)
+        fixed, still = self._dry_run(fixed, taken)
+        for s, err in still:
+            warnings.append(f"code test {s.test_id} dropped: still failing after repair ({err[:160]})")
+        for r in bad:
+            warnings.append(f"code test {r.test_id} rejected in repair: {r.errors[0][:160] if r.errors else ''}")
+        return fixed
+
     def _verified_anchor(self, quote: str, hint: str, what: str, warnings: list[str]) -> str | None:
         found = locate_quote(self.store, self.paper_id, quote, hint or None)
         if found is None:
@@ -440,6 +581,10 @@ class Compiler:
                 except ValidationError as exc:
                     out.dropped_values.append(DroppedValue(claim_id=i, raw=drv.model_dump(), errors=[e["msg"] for e in exc.errors()[:3]]))
                     continue
+                restored = printed_percent(rv)
+                if restored is not rv:
+                    out.warnings.append(f"claim {i}: {rv.text!r} was given as {rv.value:g}; compared as the printed {restored.value:g}%")
+                    rv = restored
                 exact = reanchor_reported(rv, self.store)
                 if exact.anchor != rv.anchor:
                     out.warnings.append(f"claim {i}: {rv.text!r} re-cited from the table {rv.anchor} to {exact.anchor}, where it is printed")
@@ -462,6 +607,7 @@ class Compiler:
         for i, tid in former.items():  # left open by the coverage round: back to the old binding (the comparator sorts it)
             if reported[i].test_id is None:
                 reported[i] = reported[i].model_copy(update={"test_id": tid})
+        tests += self._code_round(ctx, out, tests, reported, claim_ids, taken)
         ids = {t.test_id for t in tests}
         tests = [t if t.alternative_to in (None, *ids) else t.model_copy(update={"alternative_to": None}) for t in tests]
         out.tests = sorted(tests, key=lambda t: t.test_id)
@@ -471,6 +617,11 @@ class Compiler:
         out.llm_calls = records_as_dicts(self.llm)
         out.seconds = round(time.perf_counter() - started, 2)
         return out
+
+
+def pd_numeric(series) -> bool:
+    import pandas as pd
+    return bool(pd.api.types.is_numeric_dtype(series))
 
 
 def unbind_crowded(tests: list[SIRTestSpec], reported: list[ReportedValue], warnings: list[str]) -> dict[int, str]:

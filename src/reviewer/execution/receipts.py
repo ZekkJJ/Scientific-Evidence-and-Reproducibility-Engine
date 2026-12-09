@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Lane = Literal["builtin_operator", "docker_sandbox", "disabled"]
+Lane = Literal["builtin_operator", "checked_code", "docker_sandbox", "disabled"]
 ExecStatus = Literal["ok", "runtime_error", "timeout", "missing_data", "missing_dependency", "cannot_run"]
 MatchStatus = Literal[
     "exact_match",

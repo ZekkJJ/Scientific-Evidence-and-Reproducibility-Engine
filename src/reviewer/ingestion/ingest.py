@@ -15,6 +15,7 @@ import os
 import time
 from concurrent.futures import Future, ProcessPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -132,8 +133,38 @@ def unreadable_files(index: PaperEvidenceIndex) -> list[dict[str, str]]:
             for a in index.anchors if a.location.get("unreadable")]
 
 
+# Numeric libraries start one thread per core in every worker, each with its own buffers; on a machine short of
+# memory one worker can die, and a dead worker breaks the whole pool. Profiling a table needs no parallel maths.
+WORKER_THREAD_VARS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
+
+
+def _rerun_isolated(job, args: tuple) -> dict[str, Any]:
+    """Parse one data file again in a fresh one-worker pool: never in this process, which a crash would end."""
+    with ProcessPoolExecutor(max_workers=1) as solo:
+        return solo.submit(job, *args).result(timeout=JOB_TIMEOUT_SECONDS)
+
+
+def heavy_result(fut: Future, rerun: tuple | None, source_path: str, warnings: list[str]) -> dict[str, Any]:
+    """A data file's profile from the pool. If the pool broke (a worker died, often from lack of memory), the file is
+    parsed again on its own instead of being lost with every other file still queued in that pool."""
+    try:
+        return fut.result(timeout=JOB_TIMEOUT_SECONDS)
+    except FutureTimeout:
+        return {"error": f"timed out after {JOB_TIMEOUT_SECONDS}s"}
+    except BrokenProcessPool:
+        if rerun is None:
+            return {"error": "the worker process parsing it was lost"}
+        warnings.append(f"{source_path}: its worker process was lost (another file may have exhausted memory); "
+                        f"parsed again on its own")
+        try:
+            return _rerun_isolated(*rerun)
+        except Exception as exc:  # noqa: BLE001 - lost twice: the file is reported unparsed, the paper goes on
+            return {"error": f"the worker process was lost twice ({type(exc).__name__})"}
+
+
 def _ingest_files(pid: str, root: Path, files: list[DiscoveredFile], hashes: dict[Path, str],
-                  futures: dict[Path, Future], main_pdf: str | None, timings: list[dict]) -> PaperEvidenceIndex:
+                  futures: dict[Path, Future], main_pdf: str | None, timings: list[dict],
+                  reruns: dict[Path, tuple] | None = None) -> PaperEvidenceIndex:
     anchors: list[EvidenceAnchor] = []
     cells: list[QualifiedCell] = []
     warnings: list[str] = []
@@ -182,10 +213,7 @@ def _ingest_files(pid: str, root: Path, files: list[DiscoveredFile], hashes: dic
             elif f.kind in ("excel", "rdata"):
                 fut = futures[f.abs_path]
                 t_wait = time.perf_counter()
-                try:
-                    prof = fut.result(timeout=JOB_TIMEOUT_SECONDS)
-                except FutureTimeout:
-                    prof = {"error": f"timed out after {JOB_TIMEOUT_SECONDS}s"}
+                prof = heavy_result(fut, (reruns or {}).get(f.abs_path), f.source_path, warnings)
                 t0 = t_wait
                 if prof.get("error"):
                     warnings.append(f"{f.source_path}: could not be parsed ({prof['error']})")
@@ -255,16 +283,21 @@ def ingest_collection(input_dir: str | Path, output_dir: str | Path, max_workers
 
     indexes: dict[str, PaperEvidenceIndex] = {}
     timings: list[dict] = []
+    for var in WORKER_THREAD_VARS:
+        os.environ.setdefault(var, "1")  # read by the workers' numeric libraries when they start
     with ProcessPoolExecutor(max_workers=max_workers or _default_workers()) as pool:
         futures: dict[Path, Future] = {}
+        reruns: dict[Path, tuple] = {}
         for f in heavy:
             job = profile_workbook_job if f.kind == "excel" else profile_rdata_job
-            futures[f.abs_path] = pool.submit(job, str(f.abs_path), f.source_path, hashes[f.abs_path], str(cache.base))
+            args = (str(f.abs_path), f.source_path, hashes[f.abs_path], str(cache.base))
+            futures[f.abs_path] = pool.submit(job, *args)
+            reruns[f.abs_path] = (job, args)
         # light files first in every paper, heavy results collected last
         for pid, root, files, main_pdf in groups:
             ordered = sorted(files, key=lambda f: f.abs_path in futures)
             try:
-                index = _ingest_files(pid, root, ordered, hashes, futures, main_pdf, timings)
+                index = _ingest_files(pid, root, ordered, hashes, futures, main_pdf, timings, reruns)
             except Exception as exc:
                 index = PaperEvidenceIndex(paper_id=pid, root_dir=str(root), main_pdf=main_pdf,
                                            warnings=[f"paper ingestion failed: {type(exc).__name__}: {exc}"])

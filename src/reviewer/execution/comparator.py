@@ -287,6 +287,7 @@ def _compare_vector(receipt: ExecutionReceipt, reported: ReportedValue, store: E
 NEVER_P_VALUE = {"cohort_count", "grouped_aggregate", "log2_fold_change", "binomial_se", "sum_check", "sign_consistency",
                  "classification_metrics"}
 P_VALUE_REPORTS = {"p_value", "f_p_value"}
+P_VALUE_NAME = re.compile(r"\bp[\s_-]*val", re.IGNORECASE)  # a script's free-text report name: "two-sided p-value"
 
 
 def computes_p_value(receipt: ExecutionReceipt) -> bool:
@@ -296,6 +297,8 @@ def computes_p_value(receipt: ExecutionReceipt) -> bool:
     op, report = md.get("operation"), md.get("report")
     if op in NEVER_P_VALUE:
         return False
+    if op == "python_code":  # a script names its number in free text
+        return report is None or bool(P_VALUE_NAME.search(str(report)))
     if report is not None and op not in ("formula", "lookup_value", "erratum_check"):
         return report in P_VALUE_REPORTS
     return True
@@ -553,7 +556,39 @@ def compare_bound(receipt: ExecutionReceipt, values: list[ReportedValue], *, sto
                     f"[{res.match_status}: {res.notes}]")
             results[i] = res.model_copy(update={"match_status": "unassessable", "notes": note})
     _another_number_of_the_claim(receipt, values, results, claim_values)
+    _model_written_code(receipt, values, results)
     return results
+
+
+CODE_NOTE = ("not counted against the claim: the value was computed by a script the compiler wrote, and a script can "
+             "misread the paper's method in ways no check here catches, so it may confirm a printed value but never refute it")
+
+
+CODE_P_NOTE = ("the value is a p-value, and nothing here establishes that the script's statistical test, sidedness (one- "
+               "or two-sided) and sample or denominators are the paper's")
+CODE_P_MATCH = "consistent but not counted"
+
+
+def _model_written_code(receipt: ExecutionReceipt, values: list[ReportedValue], results: list[ComparisonResult]) -> None:
+    """Confirm-only lane for checked code (operation python_code). A failed comparison never counts against the claim:
+    it becomes unassessable and is reported as an unconfirmed discrepancy. A p-value is stricter still: whether two
+    p-values come from the same procedure (test, sidedness, sample) cannot be told from the numbers, and the script's
+    own name for its result is no evidence of it, so a script's p-value neither refutes nor verifies a printed one; a
+    match is noted, never counted."""
+    if receipt.computed_metadata.get("operation") != "python_code" and receipt.lane != "checked_code":
+        return
+    for i, (rv, res) in enumerate(zip(values, results)):
+        p_value = value_kind(rv) == "p_value"
+        if res.match_status in ("mismatch", "direction_reversed"):
+            extra = f"; {CODE_P_NOTE}" if p_value else ""
+            results[i] = res.model_copy(update={"match_status": "unassessable", "delta": None, "notes": (
+                f"{CODE_NOTE}{extra}; recomputed {res.recomputed_value!r} [{res.match_status}: {res.notes}]")[:900]})
+        elif p_value and res.match_status in MATCHED:  # a bound ("P < 0.001") that holds is graded a match too
+            got = res.recomputed_value
+            shown = f"{got:.4g}" if isinstance(got, (int, float)) and not isinstance(got, bool) else repr(got)
+            results[i] = res.model_copy(update={"match_status": "unassessable", "delta": None, "notes": (
+                f"{CODE_P_MATCH}: a script the compiler wrote computed {shown}, in line with the printed {rv.text!r}, "
+                f"but {CODE_P_NOTE}, so it does not verify it [{res.match_status}: {res.notes}]")[:900]})
 
 
 def _significant(text: str) -> int:

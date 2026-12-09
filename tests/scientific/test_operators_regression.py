@@ -241,3 +241,39 @@ def test_validator_accepts_correct_specs_and_rejects_traps(starter_run, starter_
     lit = _spec("T001", operation="formula", input_evidence=[sp3], method_evidence=[sp3], parameters={
         "expression": "sqrt(p * (1 - p) / (2 * n))", "variables": {"p": {"literal": 0.50, "anchor": sp3}, "n": {"literal": 30, "anchor": sp3}}})
     assert sv.validate(lit) == []
+
+
+# ---------------------------------------------------------------- Strittmatter: a script's p-value is never trusted by its name
+
+
+TWO_PROPORTION_Z = """p1 = float(df['reported_e4_allele_frequency'].iloc[0])
+p2 = float(df['reported_e4_allele_frequency'].iloc[1])
+n1 = 2 * float(df['people'].iloc[0])
+n2 = 2 * float(df['people'].iloc[1])
+z = (p1 - p2) / math.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
+result = 2 * (1 - stats.norm.cdf(abs(z)))
+"""
+
+
+def test_strittmatter_script_p_value_is_an_unconfirmed_discrepancy_never_a_verdict(starter_run, starter_root):
+    # The paper prints Z = 2.44, P = 0.014 for the e4 frequency difference and cites another paper for the test. An
+    # unpooled two-proportion z test on the printed frequencies gives a far smaller p-value. Whether that is the paper's
+    # test, sidedness and sample cannot be established, so the gap is reported as unconfirmed, never as a contradiction;
+    # and the same script landing inside a printed bound does not verify the bound either.
+    from reviewer.execution.comparator import CODE_NOTE, CODE_P_MATCH, CODE_P_NOTE, compare_bound
+
+    stritt = find_paper(starter_root, "Strittmatter").name
+    p1 = pdf_anchor_id(stritt, "paper.pdf", 1)
+    csv = f"{stritt}:data/reported_e4_frequency_one_patient_per_family.csv"
+    receipt = execute_spec(_spec("T201", operation="python_code", input_evidence=[csv], method_evidence=[p1], parameters={
+        "code": TWO_PROPORTION_Z, "scale": "raw", "report": "two-sided p-value of a two-proportion z test"}),
+        starter_run.store, stritt)
+    assert receipt.status == "ok", receipt.stderr
+    assert receipt.lane == "checked_code" and receipt.computed_value < 1e-4
+
+    printed = compare_bound(receipt, [_rv("P = 0.014", 0.014, p1)])[0]
+    assert printed.match_status == "unassessable"
+    assert printed.notes.startswith(CODE_NOTE) and CODE_P_NOTE in printed.notes
+
+    bound = compare_bound(receipt, [_rv("P < 0.05", 0.05, p1, relation="<")])[0]
+    assert bound.match_status == "unassessable" and bound.notes.startswith(CODE_P_MATCH)

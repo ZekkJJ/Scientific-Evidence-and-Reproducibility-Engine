@@ -36,6 +36,7 @@ from reviewer.execution.tables import (
     Table,
     TableError,
     cell_labels,
+    row_mask,
     cell_value,
     load_table,
     norm_text,
@@ -377,6 +378,12 @@ class FormulaParams(_Strict):
     scale: Scale = Field(default="raw", description="unit of the result: proportion (0-1), percent, count or raw")
 
 
+class CodeParams(_Strict):
+    code: str = Field(min_length=1, max_length=4000, description="script that assigns one computed number to `result`")
+    scale: Scale = Field(default="raw", description="unit of the result: proportion (0-1), percent, count or raw")
+    report: str | None = Field(default=None, max_length=120, description="what the number is (a mean, a coefficient, a p-value)")
+
+
 # ---------------------------------------------------------------- execution context
 
 
@@ -455,7 +462,7 @@ class OpContext:
             return float(ref.literal)
         if ref.column is not None:
             table = self.table(ref.anchor)
-            sel = table.series(ref.row.column).map(norm_text) == norm_text(ref.row.equals)
+            sel = pd.Series(row_mask(table.series(ref.row.column), ref.row.equals))
             hits = int(sel.sum())
             if hits != 1:
                 raise TableError(f"row selector {ref.row.column}={ref.row.equals!r} matched {hits} rows in {ref.anchor}, need exactly 1")
@@ -709,7 +716,7 @@ def op_log2_fold_change(ctx: OpContext, p: Log2FoldChangeParams) -> OpResult:
     meta["n_rows"] = int(pop.sum())
     meta["n_valid"] = int(ok.sum())
     if p.select is not None:
-        sel = table.series(p.select.column).map(norm_text).to_numpy() == norm_text(p.select.equals)
+        sel = row_mask(table.series(p.select.column), p.select.equals)
         hits = np.flatnonzero(sel & pop)
         if len(hits) != 1:
             raise TableError(f"select {p.select.column}={p.select.equals!r} matched {len(hits)} rows, need exactly 1")
@@ -1392,6 +1399,15 @@ def op_formula(ctx: OpContext, p: FormulaParams) -> OpResult:
     return OpResult(out, p.scale, {"expression": p.expression, "inputs": values})
 
 
+def op_python_code(ctx: OpContext, p: CodeParams) -> OpResult:
+    """A checked script (execution/checked_code.py) over the supplied tables named in input_evidence, in order."""
+    from reviewer.execution.checked_code import frame_for_code, run_checked
+    tables = [ctx.table(a) for a in ctx.spec.input_evidence]
+    frames = [frame_for_code(t) for t in tables]
+    value = run_checked(p.code, frames, timeout=max(5.0, ctx.spec.execution_budget_seconds - 3))
+    return OpResult(value, p.scale, {"code": p.code, "rows": [len(f) for f in frames], "lane_note": "model-written code"})
+
+
 # ---------------------------------------------------------------- registry
 
 
@@ -1470,8 +1486,11 @@ OPERATORS: dict[str, OperatorDef] = {
                     summary="read the value an erratum is about, so the comparator can tell corrected from original"),
         OperatorDef("formula", FormulaParams, op_formula, _NEVER,
                     summary="arithmetic (+ - * / ** sqrt log log2 log10 exp abs min max) over named cited values"),
+        OperatorDef("python_code", CodeParams, op_python_code, _ALWAYS,
+                    summary="checked script over the input tables (offered only in the code round)"),
     ]
 }
+CODE_ONLY = frozenset({"python_code"})  # never listed in the main compiler prompt: only the code round offers it
 
 
 def _type_name(spec: dict[str, Any]) -> str:
@@ -1501,6 +1520,8 @@ def operator_catalogue() -> str:
     """Compact description of every operator and its parameters, for the compiler prompt."""
     lines = []
     for d in OPERATORS.values():
+        if d.name in CODE_ONLY:
+            continue
         schema = d.params.model_json_schema()
         req = set(schema.get("required", []))
         args = [f"{name}{'' if name in req else '?'}: {_type_name(spec)}" for name, spec in schema.get("properties", {}).items()]

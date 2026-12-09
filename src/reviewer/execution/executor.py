@@ -79,7 +79,8 @@ def execute_spec(spec: SIRTestSpec, store: EvidenceStore, paper_id: str) -> Exec
     state, payload = _run_with_deadline(call, spec.execution_budget_seconds)
     duration = int((time.perf_counter() - started) * 1000)
     anchors = list(dict.fromkeys(list(spec.input_evidence) + ctx.anchors_used))
-    base = dict(run_id=run_id, test_id=spec.test_id, claim_id=spec.claim_id, lane="builtin_operator",
+    lane = "checked_code" if spec.operation == "python_code" else "builtin_operator"
+    base = dict(run_id=run_id, test_id=spec.test_id, claim_id=spec.claim_id, lane=lane,
                 input_anchors=anchors, code_hash=op.code_hash, duration_ms=duration)
     meta_common = {"operation": spec.operation, "qualifier_policy": spec.qualifier_policy, "qualifier_counts": _jsonable(ctx.qualifier_counts)}
     if state == "timeout":

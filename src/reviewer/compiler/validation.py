@@ -26,10 +26,11 @@ from pydantic import BaseModel, ValidationError
 
 from reviewer.compiler.ir import SIRTestSpec
 from reviewer.evidence.store import EvidenceStore
-from reviewer.execution.operators import (AGGREGATIONS, OPERATORS, Filter, FormulaParams, RowSelector, ValueRef, formula_names,
+from reviewer.execution.operators import (AGGREGATIONS, OPERATORS, CodeParams, Filter, FormulaParams, RowSelector, ValueRef, formula_names,
                                           safe_eval)
 from reviewer.execution.receipts import ReportedValue
-from reviewer.execution.tables import Column, Table, TableError, cell_anchor_of, cells_printing, load_table, norm_text
+from reviewer.execution.tables import (Column, Table, TableError, cell_anchor_of, cells_printing, load_table, norm_text,
+                                       row_mask)
 from reviewer.ingestion.discovery import COLLECTION_ID
 from reviewer.textnorm import blind_targets, contains, half_unit, mask_numbers, normalize, number_printed_in, printed_numbers
 
@@ -180,7 +181,7 @@ class SpecValidator:
             key = self._column(table, ref.row.column, errors, where)
             if col is None or key is None:
                 return
-            n = int((table.series(ref.row.column).map(norm_text) == norm_text(ref.row.equals)).sum())
+            n = int(row_mask(table.series(ref.row.column), ref.row.equals).sum())
             if n != 1:
                 errors.append(f"{where}: row selector {ref.row.column}={ref.row.equals!r} matches {n} rows, need exactly 1")
             if col.group and key.group and col.group != key.group:
@@ -189,6 +190,9 @@ class SpecValidator:
         anchor = self.store.resolve(ref.anchor)
         if anchor.source_type != "excel_cell" or len(anchor.location.get("values", [[]])) != 1 or len(anchor.location["values"][0]) != 1:
             errors.append(f"{where}: {ref.anchor!r} is not a single spreadsheet cell; use a table lookup or a literal")
+
+    def _code(self, spec: SIRTestSpec, params: CodeParams) -> list[str]:
+        return _code_errors(self, spec, params)
 
     @staticmethod
     def _formula(params: FormulaParams) -> list[str]:
@@ -322,6 +326,8 @@ class SpecValidator:
                 self._value_ref(model, errors, "parameters")
         if isinstance(params, FormulaParams):
             errors += self._formula(params)
+        if isinstance(params, CodeParams):
+            errors += self._code(spec, params)
 
         targets = [rv for rv in reported if rv.test_id == spec.test_id]
         for path, number in _numbers(spec.parameters, "parameters"):
@@ -332,6 +338,13 @@ class SpecValidator:
             for rv in targets:
                 if _same_number(number, rv):
                     errors.append(f"target leakage: {path} = {number:g} is the reported value {rv.text!r} this test must recompute")
+        if isinstance(params, CodeParams):
+            for number, _ in printed_numbers(params.code):
+                if number in HARMLESS_CONSTANTS:
+                    continue
+                for rv in targets:
+                    if _same_number(number, rv) or (rv.value is not None and math.isclose(number, rv.value, rel_tol=1e-9)):
+                        errors.append(f"target leakage: the code contains {rv.text!r}, the value this test must recompute")
         for field_name, text in [("description", spec.description)] + [(f"assumptions[{i}]", a) for i, a in enumerate(spec.assumptions)]:
             for number, _ in printed_numbers(text):
                 if number in HARMLESS_CONSTANTS:
@@ -340,6 +353,20 @@ class SpecValidator:
                     if _same_number(number, rv) or (rv.value is not None and math.isclose(number, rv.value, rel_tol=1e-9)):
                         errors.append(f"target leakage: {field_name} mentions {rv.text!r}, the value this test must recompute")
         return errors
+
+
+def _code_errors(validator: "SpecValidator", spec: SIRTestSpec, params: CodeParams) -> list[str]:
+    """A checked script reads only supplied tables (every input_evidence anchor) and passes the static allowlist."""
+    from reviewer.execution.checked_code import check_code
+    errors = []
+    for i, anchor in enumerate(spec.input_evidence):
+        try:
+            validator.table(anchor)
+        except TableError as exc:
+            errors.append(f"input_evidence[{i}] must be a supplied table for python_code: {str(exc)[:160]}")
+    if spec.population.get("filters") or spec.group_by:
+        errors.append("python_code takes no population filters or group_by: select rows inside the code")
+    return errors + [f"parameters.code: {e}" for e in check_code(params.code)]
 
 
 def one_input_among_many(params: Any, path: str) -> bool:
@@ -402,6 +429,18 @@ def bind_formula_literals(raw: dict[str, Any]) -> dict[str, Any]:
     out = copy.deepcopy(raw)
     out["parameters"]["expression"] = new
     return out
+
+
+def printed_percent(rv: ReportedValue) -> ReportedValue:
+    """A printed percentage the model wrote as a proportion ('75%' with value 0.75): the printed number is restored
+    (75, unit percent), so the value is compared as printed instead of being dropped as 'not in its text'. Only when
+    the text carries a percent sign, the value itself is not printed and 100 times it is."""
+    if rv.value is None or "%" not in (rv.text or "") or half_unit(rv.text, rv.value) is not None:
+        return rv
+    scaled = round(float(rv.value) * 100, 9)
+    if half_unit(rv.text, scaled) is None:
+        return rv
+    return rv.model_copy(update={"value": scaled, "unit": "percent"})
 
 
 def validate_reported(rv: ReportedValue, store: EvidenceStore, paper_id: str, ocr_pages: set[str] = frozenset()) -> list[str]:

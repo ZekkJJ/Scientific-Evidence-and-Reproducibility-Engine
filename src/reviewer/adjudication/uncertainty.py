@@ -49,7 +49,7 @@ from reviewer.adjudication.corrections import ErratumResolution
 from reviewer.adjudication.models import Confidence, Decision, Verdict, VerificationScope
 from reviewer.compiler.claims import CompiledClaim, CompiledPaper
 from reviewer.compiler.ir import SIRTestSpec
-from reviewer.execution.comparator import value_kind
+from reviewer.execution.comparator import CODE_NOTE, CODE_P_NOTE, value_kind
 from reviewer.execution.operators import OPERATORS
 from reviewer.execution.receipts import ComparisonResult, ExecutionReceipt, RecheckResult, ReportedValue
 from reviewer.execution.run import PaperExecution
@@ -59,7 +59,8 @@ CONTRA = ("mismatch", "direction_reversed")
 COMPATIBLE = "compatible_under_assumption"
 ASSESSABLE = MATCH + CONTRA + (COMPATIBLE,)
 ROW_OPERATORS = {"cohort_count", "grouped_rate", "grouped_aggregate", "two_group_test", "correlation", "sign_consistency",
-                 "linear_regression", "classification_metrics", "paired_test", "k_group_test", "logistic_regression"}
+                 "linear_regression", "classification_metrics", "paired_test", "k_group_test", "logistic_regression",
+                 "python_code"}
 RECORD_COUNTS = {"cohort_count"}  # operators whose value is how many records the supplied file holds
 CONFIDENCE_ORDER = ("Low", "Medium", "High")
 Pair = tuple[ReportedValue, ComparisonResult]
@@ -98,6 +99,7 @@ class ClaimAssessment:
     outside: list[Pair] = field(default_factory=list)  # failed values the claim's statement does not print: never counted
     systematic: list[Pair] = field(default_factory=list)  # raw-data failures sharing one factor: claim not verified
     assumed: list[Pair] = field(default_factory=list)  # failed statistics whose procedure the paper only cites or omits
+    scripted: list[Pair] = field(default_factory=list)  # failed values recomputed only by a model-written script
     unchecked: list[ReportedValue] = field(default_factory=list)  # printed values of the claim no counted check reached
     rechecks: list[RecheckResult] = field(default_factory=list)
     failed_receipts: list[ExecutionReceipt] = field(default_factory=list)
@@ -130,7 +132,7 @@ def _bounds(a: ClaimAssessment) -> tuple[tuple[Verdict, ...], Verdict]:
         # the claim's own numbers fail by one shared factor, or a statistic fails under a procedure the paper does not
         # fix: neither verified nor contradicted (see _set_aside_raw_gaps and _assumed_procedures)
         return ("Cannot be assessed",), "Cannot be assessed"
-    if a.unreplaced or a.unconfirmed or a.coverage or a.outside:
+    if a.unreplaced or a.unconfirmed or a.coverage or a.outside or a.scripted:
         # a value that could not be recomputed faithfully from the supplied files: that part of the claim is unchecked
         return ("Cannot be assessed", "Verified"), "Cannot be assessed"
     if a.unchecked:
@@ -371,6 +373,9 @@ def assess_claim(claim: CompiledClaim, compiled: CompiledPaper, execution: Paper
             if is_record_count_gap(cmp, specs):
                 a.coverage.append((rv, cmp))
                 continue
+            if cmp.match_status == "unassessable" and cmp.notes.startswith(CODE_NOTE):
+                a.scripted.append((rv, cmp))  # a discrepancy only a model-written script found: reported, never counted
+                continue
             if cmp.match_status in CONTRA and not printed_in_claim(rv, claim):
                 a.outside.append((rv, cmp))
                 if cmp.test_id in specs:
@@ -395,7 +400,7 @@ def assess_claim(claim: CompiledClaim, compiled: CompiledPaper, execution: Paper
         a.scope = "raw_reproduction" if "raw" in levels else "summary_arithmetic"
         a.reasons.append(f"compared {len(a.matches) + len(a.contradictions) + len(a.compatible)} reported value(s) "
                          f"at {'observation' if a.scope == 'raw_reproduction' else 'summary'} level")
-    elif claim.testable and (a.tests or a.uncompared or a.failed_receipts or has_code or a.errata):
+    elif claim.testable and (a.tests or a.uncompared or a.scripted or a.failed_receipts or has_code or a.errata):
         a.scope = "static_inspection"
         a.reasons.append("tests or supplied code exist, but no reported value could be compared")
     else:
@@ -446,6 +451,15 @@ def assess_claim(claim: CompiledClaim, compiled: CompiledPaper, execution: Paper
         a.reasons.append(f"{rv.text!r}: recomputed as {shown} under the test's reading of the method, but {how}, so the "
                          f"test's formula is an assumption and methodological equivalence with the paper's procedure is "
                          f"not established. The discrepancy is reported as a problem, not as a confirmed contradiction")
+    for rv, cmp in a.scripted:
+        got = cmp.recomputed_value
+        shown = f"{got:.4g}" if isinstance(got, (int, float)) and not isinstance(got, bool) else "a different value"
+        why = ("whether its statistical test, sidedness (one- or two-sided) and sample match the paper's procedure is not "
+               "established" if CODE_P_NOTE in cmp.notes else
+               "a script can misread the paper's method in ways no check here catches")
+        a.reasons.append(f"{rv.text!r}: a script the compiler wrote recomputed {shown} from the supplied data, but {why}, so "
+                         f"the discrepancy is reported as a question for the authors and that part of the claim is left "
+                         f"unchecked, not contradicted")
     if a.coverage:
         a.reasons.append(f"{len(a.coverage)} record count(s) or column total(s) of a supplied table differ from the printed "
                          f"total; counting or summing the rows shows which records the file holds (it may list only part of "
@@ -457,7 +471,7 @@ def assess_claim(claim: CompiledClaim, compiled: CompiledPaper, execution: Paper
         a.reasons.append("a reported value is reproduced only under an alternative interpretation (estimator sensitivity)")
     if levels:
         counted = {_value_key(rv) for rv, _ in a.matches + a.contradictions + a.compatible + a.outside + a.systematic
-                   + a.assumed}
+                   + a.assumed + a.scripted}
         # printed inputs of a check that matched (18 and 149 in '12% (18 of 149)') took part in what it verified
         inputs = {x for _, cmp in a.matches + a.compatible if cmp.test_id in specs
                   for x in _literals(specs[cmp.test_id].parameters)}

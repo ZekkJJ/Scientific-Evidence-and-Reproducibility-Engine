@@ -193,6 +193,8 @@ def failed_tests(compiled: CompiledPaper, execution: PaperExecution) -> list[Fai
         spec = specs.get(cmp.test_id)
         if rv.role == "original" or rv.value is None or spec is None or spec.alternative_to is not None:
             continue
+        if spec.operation == "python_code":
+            continue  # confirm-only lane: its failures are never findings, so there is nothing to audit
         if cmp.match_status in FAILED or (is_ambiguous(cmp) and cmp.test_id not in matched):
             if cmp.test_id not in ids:
                 ids.append(cmp.test_id)

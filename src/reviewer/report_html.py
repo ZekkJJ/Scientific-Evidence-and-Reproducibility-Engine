@@ -131,6 +131,11 @@ def _receipt_panel(r: ExecutionReceipt, ctx: LinkContext) -> tuple[str, str]:
         label += " (did not run)"
     rows.append(("Code hash", r.code_hash[:16]))
     body = ['<dl class="kv">'] + [f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in rows] + ["</dl>"]
+    script = r.computed_metadata.get("code")
+    if r.lane == "checked_code" and isinstance(script, str):
+        body.append("<p>Script written by the compiler (checked, run in a separate process; it can confirm a printed "
+                    "value but never refute one):</p>")
+        body.append(f'<pre class="code">{esc(script[:4000])}</pre>')
     comps = ctx.comparisons.get(r.run_id, [])
     if comps:
         body.append('<table class="cmp"><thead><tr><th>Printed</th><th>Where printed</th><th>Outcome</th><th>Note</th>'

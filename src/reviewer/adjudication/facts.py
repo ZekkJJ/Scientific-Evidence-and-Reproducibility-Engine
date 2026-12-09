@@ -12,10 +12,10 @@ from typing import Callable
 from reviewer.adjudication.corrections import ErratumResolution
 from reviewer.adjudication.formatting import fmt_value
 from reviewer.adjudication.models import Assertion, EvidenceRole
-from reviewer.adjudication.uncertainty import COMPATIBLE, CONTRA, MATCH, RECORD_COUNTS, ClaimAssessment
+from reviewer.adjudication.uncertainty import COMPATIBLE, CONTRA, MATCH, RECORD_COUNTS, ClaimAssessment, inferential
 from reviewer.compiler.claims import CompiledPaper, ConcernItem, ErratumItem
 from reviewer.compiler.ir import SIRTestSpec
-from reviewer.execution.comparator import WRONG_CELL
+from reviewer.execution.comparator import CODE_NOTE, CODE_P_NOTE, WRONG_CELL
 from reviewer.execution.receipts import ComparisonResult, ExecutionReceipt, RecheckResult, ReportedValue
 from reviewer.execution.run import PaperExecution
 
@@ -93,9 +93,10 @@ class FactBook:
         desc = "; ".join(x for x in (label, spec.description if spec else "") if x)
         return f"{test_id} ({desc})" if desc else test_id
 
-    def _confirmed(self, cmp: ComparisonResult) -> bool:
+    def _recheck_agrees(self, cmp: ComparisonResult):
         r = self.execution.recheck(cmp.test_id) if self.execution else None
-        return r is not None and r.outcome == "method_correct" and r.original_run_id == cmp.receipt_run_id
+        return r if r is not None and r.outcome == "method_correct" and r.original_run_id == cmp.receipt_run_id else None
+
 
     def comparison(self, prefix: str, rv: ReportedValue, cmp: ComparisonResult) -> Assertion | None:
         receipt = self.receipt(cmp.receipt_run_id)
@@ -116,11 +117,25 @@ class FactBook:
             v = cmp.recomputed_value
             core = (f"recomputed the reported column {rv.text!r} row by row: {v.get('n_match')} of {v.get('n_rows_compared')} "
                     f"rows agree and {v.get('n_reversed')} are reversed")
+        elif cmp.match_status == "unassessable" and cmp.notes.startswith(CODE_NOTE):
+            core = (f"recomputed {fmt_value(cmp.recomputed_value, scale)} with a script the compiler wrote, which does not "
+                    f"match {rv.text!r}")
+        elif receipt is not None and receipt.computed_metadata.get("operation") == "lookup_value":
+            # a value read back from a supplied table checks the transcription; nothing is recomputed
+            core = f"looked up {fmt_value(cmp.recomputed_value, scale)} in a supplied table, which {phrase(cmp.match_status, rv)} {rv.text!r}"
         else:
             core = f"recomputed {fmt_value(cmp.recomputed_value, scale)}, which {phrase(cmp.match_status, rv)} {rv.text!r}"
-        confirm = (" A blind re-check, made without the printed value, found that the test follows the paper's described method."
-                   if cmp.match_status in CONTRA and self._confirmed(cmp) else "")
         spec = self.spec(cmp.test_id)
+        agreed = self._recheck_agrees(cmp) if cmp.match_status in CONTRA else None
+        # a descriptive value's definition is its procedure; a statistic's procedure must be stated by the paper itself
+        # (the same rule decides whether the failure counts, see uncertainty._assumed_procedures)
+        open_method = agreed is not None and agreed.procedure != "stated" and spec is not None and inferential(spec, rv)
+        confirm = ("" if agreed is None else
+                   " A blind re-check, made without the printed value, found that the test follows the paper's described method."
+                   if not open_method else
+                   " A blind re-check, made without the printed value, found the test a reasonable reading, but the paper "
+                   f"{'names its procedure only by reference to another publication' if agreed.procedure == 'cited_only' else 'does not state its procedure'}, "
+                   "so the test cannot be confirmed to follow it.")
         if cmp.match_status == "mismatch" and spec is not None and spec.operation in RECORD_COUNTS:
             confirm += (" A count of the supplied rows shows which records the file holds, not that the printed total is "
                         "wrong (the file may list only part of the population), so this does not count against the claim.")
@@ -131,6 +146,11 @@ class FactBook:
                 evidence.append(other)
             confirm = (f" The printed value appears in another cell of the same table{f' ({other})' if other else ''}, so the "
                        f"test most likely read the wrong cell; this does not count against the claim.")
+        if cmp.match_status == "unassessable" and cmp.notes.startswith(CODE_NOTE):
+            confirm = (" Whether the script's statistical test, sidedness and sample are the paper's is not established, so "
+                       "this is a question for the authors and does not count against the claim." if CODE_P_NOTE in cmp.notes
+                       else " The script may not follow the paper's exact procedure, so this is a question for the authors "
+                       "and does not count against the claim.")
         if cmp.match_status in CONTRA and self.corrected_from(cmp.test_id) is not None:
             confirm = (" This corrected test was not itself confirmed by a re-check, so the mismatch is left unchecked and does "
                        "not count against the claim.")
@@ -215,8 +235,8 @@ def data_and_code_items(book: FactBook) -> dict[str, list[Assertion]]:
                 continue
             if cmp.match_status in MATCH or cmp.match_status == COMPATIBLE:
                 key = "verified"
-            elif cmp.match_status in CONTRA:
-                key = "failed"
+            elif cmp.match_status in CONTRA or (cmp.match_status == "unassessable" and cmp.notes.startswith(CODE_NOTE)):
+                key = "failed"  # a script's discrepancy is listed with the failed checks; its text says it is not counted
             elif cmp.test_id in matched:
                 continue
             else:
@@ -244,7 +264,8 @@ def data_and_code_items(book: FactBook) -> dict[str, list[Assertion]]:
 
 def claim_facts(book: FactBook, a: ClaimAssessment) -> list[Assertion]:
     facts = []
-    for rv, cmp in a.matches + a.compatible + a.contradictions + a.outside + a.systematic + a.assumed + a.unconfirmed + a.coverage:
+    for rv, cmp in (a.matches + a.compatible + a.contradictions + a.outside + a.systematic + a.assumed + a.unconfirmed
+                    + a.coverage + a.scripted):
         f = book.comparison(f"A{a.claim_id}.", rv, cmp)
         if f:
             facts.append(f)
@@ -285,7 +306,9 @@ def documented_problems(book: FactBook, assessments: list[ClaimAssessment]) -> l
         caveats = ((ca.assumed, "the paper does not fix how this value is computed, so the test's procedure is an "
                                 "assumption"),
                    (ca.systematic, "these values all differ from the recomputation by one shared factor"),
-                   (ca.outside, "this value is printed beside the claim, not in its statement"))
+                   (ca.outside, "this value is printed beside the claim, not in its statement"),
+                   (ca.scripted, "found only by a script the compiler wrote, which may not follow the paper's exact "
+                                 "procedure"))
         for pairs, why in caveats:
             for rv, cmp in pairs:
                 a = book.comparison("P", rv, cmp)
@@ -314,8 +337,9 @@ def missing_information(book: FactBook, assessments: list[ClaimAssessment]) -> l
         if not c.quote_verified:
             continue
         if ca.scope == "summary_arithmetic":
-            a = book.make("M", [f"Claim {c.claim_id} could be checked only against printed or summary-level values; the "
-                                f"observation-level data needed to reproduce it fully are not among the supplied files."],
+            # what was done, not a claim about what the files lack: observation-level data may be supplied and unused
+            a = book.make("M", [f"Claim {c.claim_id} was checked only against printed or summary-level values; it was not "
+                                f"recomputed from observation-level data."],
                           [c.anchor] + [cmp.receipt_run_id for _, cmp in (ca.matches + ca.contradictions + ca.compatible)[:2]],
                           "absence_of_evidence")
         elif ca.scope == "unassessable" and c.testable:
@@ -339,6 +363,11 @@ def missing_information(book: FactBook, assessments: list[ClaimAssessment]) -> l
                 why = " ".join(str(r0.reason or r0.status).split())[:160]
                 variants.append(f"Claim {c.claim_id} could only be inspected, not recomputed: {ids} did not run ({r0.status}: {why}).")
                 evidence += [r.run_id for r in ca.failed_receipts[:2]]
+            elif ca.scripted:
+                ids = ", ".join(dict.fromkeys(cmp.test_id for _, cmp in ca.scripted[:4]))
+                variants.append(f"Claim {c.claim_id} could not be confirmed: the only recomputation, {ids} (a script the compiler "
+                                f"wrote), did not reproduce the printed value, and a script alone is not enough to contradict it.")
+                evidence += [cmp.receipt_run_id for _, cmp in ca.scripted[:2]]
             elif ca.uncompared:
                 ids = ", ".join(dict.fromkeys(cmp.test_id for _, cmp in ca.uncompared[:4]))
                 variants.append(f"Claim {c.claim_id} could only be inspected, not recomputed: {ids} ran, but no result could be "

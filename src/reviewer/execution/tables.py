@@ -190,6 +190,25 @@ def norm_text(v: Any) -> str:
     return canonical_number(text) or text
 
 
+MIN_PREFIX = 8  # a shorter prefix names too little of a label to pick one row by it
+
+
+def row_mask(series: pd.Series, wanted: Any) -> np.ndarray:
+    """Rows whose cell text equals `wanted` (case and spacing ignored). When none does, a selector that was shortened
+    (labels are shown to the model cut at a fixed length, marked with '...') still names its row if it is the start of
+    exactly one row's label; an ambiguous prefix selects nothing, so the caller reports it."""
+    cells = series.map(norm_text)
+    target = norm_text(wanted)
+    exact = (cells == target).to_numpy()
+    if exact.any():
+        return exact
+    stem = re.sub(r"(?:…|\.{3})\s*$", "", target).strip()
+    if len(stem) < MIN_PREFIX:
+        return exact
+    prefix = cells.map(lambda c: c.startswith(stem)).to_numpy()
+    return prefix if int(prefix.sum()) == 1 else exact
+
+
 # ------------------------------------------------------------ loading
 
 

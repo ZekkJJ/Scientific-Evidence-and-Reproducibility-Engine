@@ -151,8 +151,18 @@ def build_code_block(store: EvidenceStore, paper_id: str, budget: int = MAX_CODE
     return "\n\n".join(parts)
 
 
+SAMPLE_CHARS = 30
+
+
 def _fmt_sample(sample: list[Any]) -> str:
-    return ", ".join((f"{s:.6g}" if isinstance(s, float) else str(s)[:30]) for s in sample[:3])
+    """Three example cells; a longer text is cut and marked with '...' so a selector built from it is known to be a
+    prefix (row selectors accept a unique prefix)."""
+    def one(s: Any) -> str:
+        if isinstance(s, float):
+            return f"{s:.6g}"
+        text = str(s)
+        return text if len(text) <= SAMPLE_CHARS else text[:SAMPLE_CHARS].rstrip() + "..."
+    return ", ".join(one(s) for s in sample[:3])
 
 
 def _sheet_entry(anchor_id: str, loc: dict[str, Any], kind: str, max_cols: int) -> str:
