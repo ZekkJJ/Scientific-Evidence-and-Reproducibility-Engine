@@ -100,7 +100,8 @@ def test_mismatch_is_contradicted(run):
     assert a.allowed == ("Contradicted",) and clamp_verdict("Contradicted", a) == ("Contradicted", None)
 
 
-def test_unrunnable_code_never_counts_against_a_claim(run):
+def test_unrunnable_code_never_counts_against_a_claim(run, monkeypatch):
+    monkeypatch.setattr("reviewer.execution.sandbox.docker_available", lambda: False)  # same result with or without Docker
     compiled = run["compiled"].model_copy(update={"tests": [], "reported_values": []})
     code = supplied_code_receipts(PID, run["tmp"], ["code/analysis.py"])
     ex = PaperExecution(PID, code_receipts=code)

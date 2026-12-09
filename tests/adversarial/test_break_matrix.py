@@ -220,7 +220,8 @@ def test_09_similar_topics_without_shared_data(paper):
 
 
 # 10 -----------------------------------------------------------------------------------------------
-def test_10_unrunnable_code_is_a_limitation_not_a_verdict(paper):
+def test_10_unrunnable_code_is_a_limitation_not_a_verdict(paper, monkeypatch):
+    monkeypatch.setattr("reviewer.execution.sandbox.docker_available", lambda: False)  # same result with or without Docker
     code = paper["tmp"] / "code" / "analysis.py"
     code.parent.mkdir(exist_ok=True)
     code.write_text("import nonexistent_package\nprint(run())\n", encoding="utf-8")
