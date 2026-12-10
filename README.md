@@ -11,6 +11,9 @@
 [![Zero AGPL/GPL](https://img.shields.io/badge/AGPL%20%2F%20GPL-None-16A34A?style=for-the-badge)](#dependencies-licenses-and-credits)
 [![Managed by uv](https://img.shields.io/badge/Managed%20by-uv-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![Operators: 19 Deterministic](https://img.shields.io/badge/Operators-19%20Deterministic-0EA5E9?style=for-the-badge)](#built-in-deterministic-operators)
+[![CI: 3 OS x 2 Python](https://img.shields.io/github/actions/workflow/status/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/actions/workflows/ci.yml)
+[![Coverage: 91%](https://img.shields.io/badge/Coverage-91%25-22C55E?style=for-the-badge)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/actions/workflows/ci.yml)
+[![Licence audit: no GPL](https://img.shields.io/badge/Licence%20Audit-No%20GPL-22C55E?style=for-the-badge)](https://github.com/ZekkJJ/Scientific-Evidence-and-Reproducibility-Engine/actions/workflows/ci.yml)
 [![Offline Tests: 689](https://img.shields.io/badge/Offline%20Tests-689%20Passing-22C55E?style=for-the-badge&logo=pytest&logoColor=white)](#test-suite)
 
 [![OpenAI gpt-6.2-sol](https://img.shields.io/badge/OpenAI-gpt--6.2--sol-10A37F?style=flat-square&logo=openai&logoColor=white)](#providers-and-configuration)
@@ -41,8 +44,8 @@ Ask an ordinary LLM whether a paper's data support its claims and you get a flue
 |---|---|---|
 | **Single command** | One paper folder or a full collection | `uv run review --input <dir> --output <dir>` |
 | **Papers tested end-to-end** | **30 papers** across 20+ scientific fields | 5 starter + 5 multi-field PLOS + 20 unseen PLOS |
-| **Speed per paper** *(5-paper parallel)* | **60–78 s** (dev, snapshot 19) · **45 s** (`claude-sonnet-5-5`, latest code) · snapshot 4: **14–32 s** (`claude-sonnet-5-5`), **68–100 s** (`gpt-6.2-sol`) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
-| **Cost per paper** | **\$0.053–\$0.063** (dev, snapshot 19) · **\$0.48** (`claude-sonnet-5-5`, latest code, estimated) · snapshot 4: **\$0.24–\$0.33** (`sonnet` / `sol`), **\$0.011** (`gpt-6-luna`) | Recorded per paper in `run_report.json` |
+| **Speed per paper** *(5-paper parallel)* | **60–78 s** (dev, snapshot 19) · **44 s** (`claude-sonnet-5-5`, latest code) · snapshot 4: **14–32 s** (`claude-sonnet-5-5`), **68–100 s** (`gpt-6.2-sol`) | [Benchmarks and Live Results](#benchmarks-and-live-results) |
+| **Cost per paper** | **\$0.053–\$0.063** (dev, snapshot 19) · **\$0.50** (`claude-sonnet-5-5`, latest code, estimated) · snapshot 4: **\$0.24–\$0.33** (`sonnet` / `sol`), **\$0.011** (`gpt-6-luna`) | Recorded per paper in `run_report.json` |
 | **Built-in statistical operators** | **19 deterministic operators**, plus up to 8 confirm-only checked scripts per paper (supplied author code is never executed) | [`src/reviewer/execution/operators.py`](src/reviewer/execution/operators.py) |
 | **Pre-fix citation audit** | **0 fabricated citations** / **0 broken anchors** across 497 assertions & 905 anchors | [`docs/citation_audit.md`](docs/citation_audit.md) |
 | **False contradictions** | **0** in the latest runs (dev snapshot 19; `claude-sonnet-5-5` latest code), every verdict audited against the files | [Benchmarks and Live Results](#benchmarks-and-live-results) |
@@ -114,7 +117,7 @@ Inspect the five [open-access example dossiers and their run log](examples/multi
 > [!TIP]
 > **Which key should you use?**
 > - **`OPENAI_API_KEY` (`gpt-6.2-sol`) — Recommended for review quality.** Extracted the most claims across 10 papers (71 vs 42 for Sonnet), verified the most (25 vs 16), with **0 overclaims** on manual audit (~\$0.27–\$0.33/paper).
-> - **`ANTHROPIC_API_KEY` (`claude-sonnet-5-5`) — Fast alternative.** 14–32 s wall time/paper at ~\$0.24–\$0.30/paper on snapshot 4; on the latest code (more calls per paper: coverage and code rounds) one starter run took 45 s/paper at an estimated \$0.48/paper and verified 21 of 28 claims.
+> - **`ANTHROPIC_API_KEY` (`claude-sonnet-5-5`) — Fast alternative.** 14–32 s wall time/paper at ~\$0.24–\$0.30/paper on snapshot 4; on the latest code (more calls per paper: coverage and code rounds) one starter run took 44 s/paper at an estimated \$0.50/paper and verified 22 of 30 claims.
 > - **`REVIEWER_LLM_MODEL=gpt-6-luna` (with `OPENAI_API_KEY`) — Budget option.** ~\$0.011/paper, though more conservative (left 20 of 29 starter claims `Cannot be assessed`).
 
 ### Install and Run
@@ -506,7 +509,7 @@ All measurements below were recorded on **2026-12-09** on a Windows 11 laptop (`
 
 ### 1. Judges' Providers (10 Papers: 5 Starter + 5 Multi-Field PLOS)
 
-**Latest code, `claude-sonnet-5-5`, 5 starter papers:** 5/5 full dossiers, 0 errors, 39 model calls (7–8 per paper, 2 for the collection), 744k input / 89k output tokens. **21 Verified · 0 Contradicted · 7 Cannot be assessed** (28 claims), 25 documented problems. Wall time **226 s** (45 s/paper; papers 119–190 s each). Estimated cost **\$2.38** (**\$0.48/paper**, max \$0.74), from token counts at the listed \$2 / \$10 per million tokens. Three runs of the code before the latest changes verified 21 of 27, 26 of 31 and 23 of 28 claims; claim extraction varies from run to run.
+**Latest code, `claude-sonnet-5-5`, 5 starter papers:** 5/5 full dossiers, 0 errors, 40 model calls (7–9 per paper, 2 for the collection), 738k input / 103k output tokens. **22 Verified · 0 Contradicted · 8 Cannot be assessed** (30 claims), 29 documented problems. Wall time **221 s** (44 s/paper; papers 122–187 s each). Estimated cost **\$2.51** (**\$0.50/paper**, max \$0.67), from token counts at the listed \$2 / \$10 per million tokens. Earlier runs since the checked code lane verified 21 of 27, 26 of 31, 23 of 28 and 21 of 28 claims; claim extraction varies from run to run.
 
 > [!NOTE]
 > These calls went through a local test harness that routes the model calls via the Claude Code CLI on a subscription (not in the repository), not an API key; the pipeline code was the same as with a key.
@@ -520,8 +523,10 @@ All measurements below were recorded on **2026-12-09** on a Windows 11 laptop (`
 - A claim that states a trend or a shape ("rose to a maximum, then fell") is not Verified when only values beside it matched, such as a mean and an SD. Replayed over 248 saved claims, the rule changes exactly 2, both correctly.
 - The compiler prefers recomputation over reading a number back from a supplied table that copies the paper (Meigs: all three net reclassification improvements are recomputed from the Table 4 counts, and C statistics are checked against their confidence-interval midpoints), and before raising a discrepancy it checks that the paper does not explain it.
 - A supplied zip containing a README or other text file no longer crashes context building (it had left that paper with a minimal dossier); the documents block has a 36,000-character budget, READMEs first.
+- The compile and adjudicator prompts name more kinds of interpretation error: a statistic described as something it is not (a relative measure read as a share of subjects), a predictor measured after the outcome it predicts, and two tables that print different values for the same quantity.
+- A discrepancy found only by a model-written script is no longer listed under documented problems; it stays in the data and code check, marked as not counting against the claim.
 
-A hand audit of this run, by independent AI agents reading each paper, rated its 25 documented problems as 17 correct, 5 correct but trivial, 2 overstated and 1 wrong (68% correct and 12% overstated or wrong, against 49% and 24% in the previously audited run). Of its 21 Verified verdicts, 14 were justified and 7 too generous, mostly a looked-up value counted as a check; none was too harsh (previously audited run: 15 justified, 13 too generous).
+A hand audit of the latest run, by independent AI agents reading each paper, rated its 29 documented problems as 17 correct, 6 correct but trivial, 3 overstated and 3 wrong; two of the wrong ones were discrepancies found only by a model-written script, which the latest code no longer lists as documented problems. Of its 22 Verified verdicts, 14 were justified and 8 too generous, mostly a looked-up value counted as a check; none was too harsh. These counts are within run-to-run variation of the run just before the last prompt change (25 documented problems, 17 correct; 21 Verified, 14 justified). The latest run also documented a problem no earlier run found: Meigs et al. collected family history at the sixth examination (1995 to 1998) but use it to predict periods starting in 1971 and 1979, so it is partly measured after the outcome it predicts.
 
 **Audit of an earlier `claude-sonnet-5-5` starter run:** ten AI agents checked all 27 verdicts against the papers and data, with a second agent trying to refute each finding. They found **zero false `Verified` verdicts**; the errors were 4 claims left `Cannot be assessed` that should have been `Verified`. Fixes: a printed percent written as a proportion (`75%` as `0.75`) is restored instead of dropped; a row label cut short in the table summary selects its row when it begins exactly one row's label; lookups of a supplied table are worded "looked up", not "recomputed"; "a blind re-check found the test follows the paper's described method" is written only when the paper states the method (not when it only cites another paper); the scope sentence no longer claims observation-level data is missing; and the adjudicator never writes "all figures reproduce" while values went unchecked.
 
@@ -680,9 +685,11 @@ uv run pytest                  # Full offline suite: 689 tests (24 starter regre
 uv run pytest -m "not slow"    # Fast feedback subset
 ```
 
+**Continuous integration** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push, offline and with no key: the suite on Ubuntu, Windows and macOS with Python 3.12 and 3.13; a CLI smoke test that reviews three synthetic papers with `--no-llm` and validates every output; line coverage (91%, measured in-process); a licence audit that fails on any GPL-family or unknown licence; pip-audit on the locked dependencies; and gitleaks over the full git history.
+
 | Suite | Tests | What It Verifies |
 |---|---:|---|
-| [`tests/unit/`](tests/unit) | **625** | Ingestion formats, all 19 operators, exact comparator bindings, compiler repairs & validator, blind re-check, verdict clamping, citation linker, HTML report builder, cache concurrency, and real OpenAI/Anthropic SDK portability against mock endpoints |
+| [`tests/unit/`](tests/unit) | **629** | Ingestion formats, all 19 operators, exact comparator bindings, compiler repairs & validator, blind re-check, verdict clamping, citation linker, HTML report builder, cache concurrency, and real OpenAI/Anthropic SDK portability against mock endpoints |
 | [`tests/integration/`](tests/integration) | **22** | Full end-to-end pipeline with a fake LLM: parallel execution, per-paper failure isolation, deadline fallbacks, `--resume`, `--paper` filters, single-folder vs collection input, non-biomedical papers, and CLI exit codes |
 | [`tests/adversarial/`](tests/adversarial/test_break_matrix.py) | **14** | **14-case synthetic break matrix:** wrong estimator, shifted spreadsheet coordinates, reversed groups, resolved vs active errata, censored values (`<0.10`), correct quote with wrong conclusion, hardcoded expected targets, summary-only data, similar topics without shared data, unrunnable code, **prompt injection inside paper text**, renamed folders, shuffled columns, and a clean control |
 | [`tests/scientific/`](tests/scientific) | **24** | Starter-collection ingestion & operator regression checks (automatically skipped unless `REVIEWER_STARTER_COLLECTION` points to local starter data) |
