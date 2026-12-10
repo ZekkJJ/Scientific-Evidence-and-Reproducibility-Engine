@@ -1,0 +1,103 @@
+name: CI
+
+# Offline, deterministic and free: no API keys and no live model calls on any job.
+# The 24 starter-paper regressions skip here because the competition data is never in the repository.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # this action publishes exact tags only
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Offline tests
+        run: uv run pytest -q --junitxml=test-results.xml
+      - name: CLI smoke test (three synthetic papers, no key, outputs validated)
+        run: uv run python .github/ci/smoke_test.py smoke
+        env:
+          PYTHONPATH: .
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            test-results.xml
+            smoke/output
+          if-no-files-found: ignore
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Tests with coverage
+        run: uv run --with pytest-cov pytest -q --cov=reviewer --cov-report=term --cov-report=xml
+      - name: Coverage to the job summary
+        run: |
+          echo "**Line coverage of \`src/reviewer\` (offline suite, in-process): $(uv run --with coverage coverage report --format=total)%**" >> "$GITHUB_STEP_SUMMARY"
+          uv run --with coverage coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.xml
+
+  licenses:
+    name: licence audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: No GPL-family or unknown licence in any installed package
+        run: uv run python .github/ci/check_licenses.py
+
+  security:
+    name: security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Known vulnerabilities in the locked dependencies (pip-audit)
+        run: |
+          uv export --locked --format requirements-txt --no-hashes --no-emit-project > requirements-audit.txt
+          uvx pip-audit -r requirements-audit.txt --progress-spinner off
+      - name: Secrets in the full git history (gitleaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
